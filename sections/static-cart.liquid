@@ -78,7 +78,7 @@
               <span id='revy-cart-subtotal-label'><span id='revy-cart-subtotal-label'>{{ 'cart.general.subtotal' | t }}</span></span>
 
               <span class="money" data-cart-total>
-                <span id='revy-cart-subtotal-price'><span id='revy-cart-subtotal-price'>{{ cart.total_price | money }}</span></span>
+                <span id='revy-cart-subtotal-price'><span id='revy-cart-subtotal-price'><span class="bcpo-cart-original-total">{{ cart.total_price | money }}</span></span></span>
               </span>
             </div>
           </div>
@@ -147,7 +147,7 @@
             {%- comment -%}Display final total{%- endcomment -%}
             <div class="cart-total-final">
               <span>{{ 'cart.general.total' | t }}</span>
-              <span class="money" data-cart-total><span id='revy-cart-total-price'>{{ cart.total_price | money }}</span></span>
+              <span class="money" data-cart-total><span id='revy-cart-total-price'><span class="bcpo-cart-original-total">{{ cart.total_price | money }}</span></span></span>
             </div>
           </div>
 
@@ -412,7 +412,7 @@
           <div class="cart-summary-row">
             <span class="cart-summary-label">{{ 'cart.general.subtotal' | t }}</span>
             <span class="money cart-summary-value" data-cart-total>
-              {{ cart.total_price | money }}
+              <span class="bcpo-cart-original-total">{{ cart.total_price | money }}</span>
             </span>
           </div>
 
@@ -540,7 +540,7 @@
                                 {% if product.compare_at_price > product.price %}
                                   <span class="cart-recommendation-compare-price">{{ product.compare_at_price | money }}</span>
                                 {% endif %}
-                                <span class="cart-recommendation-price">{{ product.price | money }}</span>
+                                <span class="cart-recommendation-price"><span class="bcpo-cart-item-price" data-key="{{product.key}}">{{ product.price | money }}</span></span>
                               </div>
                             </div>
                             <button
@@ -823,7 +823,7 @@
             <div class="cart-summary-row">
               <span class="cart-summary-label">{{ 'cart.general.subtotal' | t }}</span>
               <span class="money cart-summary-value" data-cart-total>
-                {{ cart.total_price | money }}
+                <span class="bcpo-cart-original-total">{{ cart.total_price | money }}</span>
               </span>
             </div>
 
@@ -960,7 +960,7 @@
                                   {% if product.compare_at_price > product.price %}
                                     <span class="cart-recommendation-compare-price">{{ product.compare_at_price | money }}</span>
                                   {% endif %}
-                                  <span class="cart-recommendation-price">{{ product.price | money }}</span>
+                                  <span class="cart-recommendation-price"><span class="bcpo-cart-item-price" data-key="{{product.key}}">{{ product.price | money }}</span></span>
                                 </div>
                               </div>
                               <button
@@ -1017,7 +1017,7 @@
           <div class="cart-bottom-summary-row">
             <span class="cart-bottom-summary-label">{{ 'cart.general.subtotal' | t }}</span>
             <span class="money cart-bottom-summary-value" data-cart-total>
-              {{ cart.total_price | money }}
+              <span class="bcpo-cart-original-total">{{ cart.total_price | money }}</span>
             </span>
           </div>
         </div>
@@ -5389,3 +5389,4 @@ END OF COMMENTED OUT CODE */
   }
 })();
 </script>
+<!-- bcpo done -->
