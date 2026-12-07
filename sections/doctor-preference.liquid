@@ -1,0 +1,803 @@
+{%- comment -%}
+  Doctor Preference
+  Shop by doctor type — click a doctor tab to see products from that collection only.
+{%- endcomment -%}
+
+{%- assign products_limit = section.settings.products_per_doctor -%}
+
+<section
+  class="dpref dpref--{{ section.id }}"
+  data-dpref-section
+>
+  <div class="dpref__container">
+
+    {%- comment -%} Header {%- endcomment -%}
+    {% if section.settings.subtitle != blank or section.settings.title_normal != blank or section.settings.title_highlight != blank %}
+      <div class="dpref__header">
+        {% if section.settings.subtitle != blank %}
+          <p class="dpref__subtitle">{{ section.settings.subtitle }}</p>
+        {% endif %}
+        {% if section.settings.title_normal != blank or section.settings.title_highlight != blank %}
+          <h2 class="dpref__title">
+            <span class="dpref__title-normal">{{ section.settings.title_normal }}</span>
+            <span class="dpref__title-highlight">{{ section.settings.title_highlight }}</span>
+          </h2>
+        {% endif %}
+        {% if section.settings.description != blank %}
+          <div class="dpref__description">{{ section.settings.description }}</div>
+        {% endif %}
+      </div>
+    {% endif %}
+
+    {%- comment -%} Doctor Tabs {%- endcomment -%}
+    <div class="dpref__tabs-wrapper">
+      <button type="button" class="ccc__circle-arrow ccc__circle-arrow--prev dpref__tabs-arrow dpref__tabs-arrow--prev" data-dpref-tabs-prev aria-label="Scroll tabs left" hidden>
+        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M15 18L9 12L15 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+
+      <div class="dpref__tabs" role="tablist" aria-label="Doctor types" data-dpref-tabs>
+        {% for block in section.blocks %}
+          {%- assign coll = collections[block.settings.collection] -%}
+          {% if coll != blank %}
+            {%- assign doctor_label = block.settings.doctor_name | default: coll.title -%}
+            <button
+              class="dpref__tab{% if forloop.first %} is-active{% endif %}"
+              type="button"
+              role="tab"
+              data-dpref-tab="{{ forloop.index0 }}"
+              aria-selected="{% if forloop.first %}true{% else %}false{% endif %}"
+              {{ block.shopify_attributes }}
+            >
+              <span class="dpref__tab-icon">
+                {% if block.settings.doctor_icon != blank %}
+                  <img
+                    src="{{ block.settings.doctor_icon | image_url: width: 160 }}"
+                    alt="{{ doctor_label | escape }}"
+                    width="80"
+                    height="80"
+                    loading="lazy"
+                  >
+                {% elsif coll.image != blank %}
+                  <img
+                    src="{{ coll.image | image_url: width: 160 }}"
+                    alt="{{ doctor_label | escape }}"
+                    width="80"
+                    height="80"
+                    loading="lazy"
+                  >
+                {% else %}
+                  {{ 'collection-1' | placeholder_svg_tag }}
+                {% endif %}
+              </span>
+              <span class="dpref__tab-label">{{ doctor_label }}</span>
+            </button>
+          {% endif %}
+        {% endfor %}
+      </div>
+
+      <button type="button" class="ccc__circle-arrow ccc__circle-arrow--next dpref__tabs-arrow dpref__tabs-arrow--next" data-dpref-tabs-next aria-label="Scroll tabs right" hidden>
+        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M9 18L15 12L9 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+    </div>
+
+    {%- comment -%} Product Panels {%- endcomment -%}
+    <div class="dpref__panels">
+      {% for block in section.blocks %}
+        {%- assign coll = collections[block.settings.collection] -%}
+        {%- assign panel_is_first = forloop.first -%}
+        {% if coll != blank %}
+          {%- assign doctor_label = block.settings.doctor_name | default: coll.title -%}
+          {%- comment -%}
+            Only the first (visible) tab renders its products here. Other panels
+            are empty and carry data-lazy-collection; the script below fetches
+            sections/lazy-product-cards.liquid for them on first open
+            (assets/lazy-product-cards.js).
+          {%- endcomment -%}
+          <div
+            class="dpref__panel{% if panel_is_first %} is-active{% else %} is-lazy-loading{% endif %}"
+            data-dpref-panel="{{ forloop.index0 }}"
+            {% unless panel_is_first %}data-lazy-collection="{{ coll.handle }}"{% endunless %}
+            role="tabpanel"
+          >
+            {% if coll.all_products_count == 0 %}
+              <p class="dpref__empty">No products available for {{ doctor_label }} yet.</p>
+            {% else %}
+              <div class="ccc dpref__carousel">
+                <div class="ccc__products-wrapper">
+                  {% if section.settings.show_arrows %}
+                    <button type="button" class="ccc__product-arrow ccc__product-arrow--prev" data-dpref-prev aria-label="Previous products">
+                      <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M15 18L9 12L15 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                      </svg>
+                    </button>
+                  {% endif %}
+
+                  <div class="ccc__products-track-container" data-dpref-track-container>
+                    <div class="ccc__products-track"{% unless panel_is_first %} style="min-height: 320px;"{% endunless %}>
+                      {% if panel_is_first %}
+                      {%- comment -%} Sold-out products are skipped; loops the first page so it still fills to products_limit. {%- endcomment -%}
+                      {%- assign shown_count = 0 -%}
+                      {% for product in coll.products %}
+                        {%- if product.available == false -%}{%- continue -%}{%- endif -%}
+                        {%- if shown_count >= products_limit -%}{%- break -%}{%- endif -%}
+                        {%- assign shown_count = shown_count | plus: 1 -%}
+                        {%- assign current_variant = product.selected_or_first_available_variant -%}
+                        {%- assign variant_price = current_variant.price -%}
+                        {%- assign variant_compare_price = current_variant.compare_at_price -%}
+                        {%- assign has_discount = false -%}
+                        {%- if variant_compare_price != blank and variant_compare_price > variant_price -%}
+                          {%- assign has_discount = true -%}
+                        {%- endif -%}
+
+                        {%- comment -%}
+                          Same sold-out marker the category carousel uses. The hover
+                          modal (assets/sold-out-hover-modal.js) keys off this class,
+                          and the shared styling lives in assets/custom.css.
+                        {%- endcomment -%}
+                        <div class="ccc__card{% if product.available == false %} ccc__card--soldout{% endif %}">
+                          {%- comment -%}
+                            Shared product card - the same product-grid-item the
+                            collection grid, search and the category carousel
+                            render, so the two home-page carousels cannot drift
+                            apart from each other or from the collection page.
+
+                            The .ccc__card wrapper stays: this section's own
+                            script measures it to size a scroll step, and
+                            sold-out-hover-modal.js keys off .ccc__card and
+                            .ccc__card--soldout.
+
+                            The list is structural - the snippet's root is an
+                            <li>. Deliberately not .productgrid--items, whose
+                            percentage widths and nth-child margins would fight
+                            the carousel's fixed card width.
+
+                            Add to Cart and the stepper come from the global
+                            product-card-buttons.js, so the section's own
+                            data-bsc-atc handler has nothing left to bind to.
+                          {%- endcomment -%}
+                          <ul class="ccc__card-list">
+                            {% include 'product-grid-item', product: product %}
+                          </ul>
+                        </div>
+                      {% endfor %}
+                      {% endif %}
+                    </div>
+                  </div>
+
+                  {% if section.settings.show_arrows %}
+                    <button type="button" class="ccc__product-arrow ccc__product-arrow--next" data-dpref-next aria-label="Next products">
+                      <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M9 18L15 12L9 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                      </svg>
+                    </button>
+                  {% endif %}
+                </div>
+              </div>
+
+              {% if section.settings.show_view_all %}
+                <div class="dpref__footer">
+                  <a href="{{ coll.url }}" class="dpref__view-all">
+                    {{ section.settings.view_all_text | replace: '[doctor]', doctor_label }}
+                  </a>
+                </div>
+              {% endif %}
+            {% endif %}
+          </div>
+        {% endif %}
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<style>
+  .dpref--{{ section.id }} {
+    --dpref-bg: {{ section.settings.background_color }};
+    --dpref-text: {{ section.settings.text_color }};
+    --dpref-accent: {{ section.settings.accent_color }};
+    --dpref-card-bg: {{ section.settings.card_background }};
+    --dpref-card-radius: {{ section.settings.card_border_radius }}px;
+    --dpref-tab-size: {{ section.settings.tab_size }}px;
+    /* Wire up the existing .ccc__ card + carousel styles in custom.css */
+    --ccc-card-bg: {{ section.settings.card_background }};
+    --ccc-card-border-radius: {{ section.settings.card_border_radius }};
+    --ccc-card-width: {{ section.settings.card_width }}px;
+    --ccc-card-gap: {{ section.settings.card_gap }}px;
+    --ccc-primary-color: {{ section.settings.accent_color }};
+    --ccc-secondary-color: {{ section.settings.accent_color }};
+    background-color: var(--dpref-bg);
+    color: var(--dpref-text);
+    padding: {{ section.settings.padding_top }}px 0 {{ section.settings.padding_bottom }}px;
+  }
+  .dpref--{{ section.id }} .dpref__container {
+    max-width: {{ section.settings.max_width }}px;
+    margin: 0 auto;
+    padding: 0 16px;
+  }
+  .dpref__header { text-align: center; margin-bottom: 28px; }
+  .dpref__subtitle {
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    font-size: 12px;
+    color: var(--dpref-accent);
+    margin: 0 0 8px;
+    font-weight: 600;
+  }
+  .dpref__title {
+    font-size: clamp(24px, 4vw, 36px);
+    margin: 0 0 8px;
+    line-height: 1.2;
+  }
+  .dpref__title-normal { color: var(--dpref-text); }
+  .dpref__title-highlight { color: var(--dpref-accent);}
+  .dpref__description { max-width: 640px; margin: 0 auto; opacity: 0.8; font-size: 15px; }
+
+  .dpref__tabs-wrapper {
+    position: relative;
+    margin-bottom: 25px;
+    padding: 0 60px;
+  }
+  .dpref__tabs {
+    display: flex;
+    gap: 24px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 12px 8px 20px;
+    scroll-behavior: smooth;
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    /* Center tabs when they fit; "safe" prevents clipping the first item when overflowing */
+    justify-content: safe center;
+  }
+  .dpref__tabs::-webkit-scrollbar { display: none; }
+
+  .dpref__tab {
+    flex: 0 0 auto;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 4px;
+    color: inherit;
+    font: inherit;
+    scroll-snap-align: start;
+    position: relative;
+    transition: transform 0.2s ease;
+    min-width: calc(var(--dpref-tab-size) + 24px);
+  }
+  .dpref__tab:hover { transform: translateY(-2px); }
+  .dpref__tab:focus-visible { outline: 2px solid var(--dpref-accent); outline-offset: 4px; border-radius: 12px; }
+
+  .dpref__tab-icon {
+    width: var(--dpref-tab-size);
+    height: var(--dpref-tab-size);
+    border-radius: 50%;
+    overflow: hidden;
+    background: var(--dpref-card-bg);
+    border: 2px solid rgba(0, 0, 0, 0.06);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
+  }
+  .dpref__tab-icon img,
+  .dpref__tab-icon svg {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .dpref__tab:hover .dpref__tab-icon {
+    border-color: rgba(0, 0, 0, 0.15);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
+  }
+  .dpref__tab.is-active .dpref__tab-icon {
+    border-color: var(--dpref-accent);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.10);
+  }
+  .dpref__tab-label {
+    font-size: 14px;
+    font-weight: 500;
+    text-align: center;
+    line-height: 1.3;
+    color: var(--dpref-text);
+    max-width: calc(var(--dpref-tab-size) + 40px);
+    transition: color 0.2s ease;
+  }
+  .dpref__tab.is-active .dpref__tab-label { color: var(--dpref-accent); font-weight: 700; }
+
+  /* Tabs scroll arrows — uses ccc__circle-arrow base styles */
+  .dpref__tabs-arrow {
+    position: absolute;
+    top: calc(12px + 6px + (var(--dpref-tab-size) / 2));
+    transform: translateY(-50%);
+    z-index: 2;
+  }
+  .dpref__tabs-arrow[hidden] { display: none; }
+  .dpref__tabs-arrow--prev { left: 0; }
+  .dpref__tabs-arrow--next { right: 0; }
+
+  /* Edge fade so users see content extends beyond viewport */
+  .dpref__tabs-wrapper::before,
+  .dpref__tabs-wrapper::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 40px;
+    pointer-events: none;
+    z-index: 1;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+  }
+  .dpref__tabs-wrapper::before {
+    left: 0;
+    background: linear-gradient(to right, var(--dpref-bg), transparent);
+  }
+  .dpref__tabs-wrapper::after {
+    right: 0;
+    background: linear-gradient(to left, var(--dpref-bg), transparent);
+  }
+  .dpref__tabs-wrapper.has-overflow-start::before { opacity: 1; }
+  .dpref__tabs-wrapper.has-overflow-end::after { opacity: 1; }
+
+  /* Mobile — keep horizontal scroll, hide arrows (touch scroll) */
+  @media (max-width: 749px) {
+    .dpref--{{ section.id }} .dpref__tabs-wrapper {
+      margin: 0 -16px 24px;
+    }
+    .dpref--{{ section.id }} .dpref__tabs {
+      gap: 14px;
+      padding: 8px 16px 14px;
+    }
+    .dpref--{{ section.id }} .dpref__tab {
+      min-width: calc(var(--dpref-tab-size) + 8px);
+    }
+    .dpref--{{ section.id }} .dpref__tabs-arrow {
+      top: calc(8px + 6px + (var(--dpref-tab-size) / 2));
+    }
+    .dpref--{{ section.id }} .dpref__tab-label { font-size: 13px; }
+  }
+
+  .dpref__panel { display: none; }
+  .dpref__panel.is-active { display: block; }
+
+  /* Carousel — uses .ccc__products-wrapper / .ccc__products-track from custom.css */
+  .dpref--{{ section.id }} .dpref__carousel {
+    /* Neutralise base .ccc { background; padding-top: 40px } */
+    background: transparent;
+    padding: 0;
+  }
+
+  /* Reviews — Judge.me preview badge (hidden when product has no reviews) */
+  .dpref--{{ section.id }} .dpref__reviews { margin-bottom: 8px; }
+  .dpref--{{ section.id }} .dpref__reviews:empty { display: none; margin: 0; }
+  .dpref--{{ section.id }} .dpref__reviews .jdgm-preview-badge { font-size: 12px !important; }
+  .dpref--{{ section.id }} .dpref__reviews .jdgm-prev-badge__stars { color: #ffc107 !important; }
+  /* Judge.me marks zero-review badges with data-number-of-reviews="0" — hide wrapper entirely */
+  .dpref--{{ section.id }} .dpref__reviews:has(.jdgm-prev-badge[data-number-of-reviews="0"]) { display: none; margin: 0; }
+  .dpref--{{ section.id }} .dpref__reviews .jdgm-prev-badge[data-number-of-reviews="0"] { display: none; }
+
+  /* Quantity selector + buttons — scoped so styles work even without best-selling-carousel on the page */
+  .dpref--{{ section.id }} .dpref__buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: auto; }
+  .dpref--{{ section.id }} .dpref__buttons .btn--sold-out,
+  .dpref--{{ section.id }} .dpref__buttons .btn--rx-required { grid-column: 1 / -1; width: 100%; }
+
+  .dpref--{{ section.id }} .bsc-qty-selector {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #f5f5f5;
+    border: 1px solid #e0e0e0;
+    border-radius: 6px;
+    overflow: hidden;
+    width: 100%;
+    height: 38px;
+  }
+  .dpref--{{ section.id }} .bsc-qty-btn {
+    width: 32px;
+    height: 38px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    color: #333;
+    font-size: 16px;
+    font-weight: 600;
+    transition: background 0.2s ease;
+  }
+  .dpref--{{ section.id }} .bsc-qty-btn:hover:not(:disabled) { background: #e0e0e0; }
+  .dpref--{{ section.id }} .bsc-qty-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .dpref--{{ section.id }} .bsc-qty-input {
+    color: #333;
+    font-size: 12px;
+    font-weight: 700;
+    min-width: 30px;
+    max-width: 50px;
+    text-align: center;
+    border: none;
+    background: transparent;
+    padding: 0 4px;
+    height: 36px;
+    -moz-appearance: textfield;
+  }
+  .dpref--{{ section.id }} .bsc-qty-input::-webkit-outer-spin-button,
+  .dpref--{{ section.id }} .bsc-qty-input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  .dpref--{{ section.id }} .bsc-qty-input:focus { outline: none; background: #fff; }
+
+  .dpref__empty { text-align: center; padding: 32px; opacity: 0.7; }
+
+  .dpref__footer { text-align: center; margin-top: 28px; }
+  .dpref__view-all {
+    display: inline-block;
+    padding: 12px 28px;
+    border: 2px solid var(--dpref-accent);
+    color: var(--dpref-accent);
+    border-radius: 30px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background 0.2s ease, color 0.2s ease;
+  }
+  .dpref__view-all:hover { background: var(--dpref-accent); color: #fff; }
+</style>
+
+<script src="{{ 'lazy-product-cards.js' | asset_url }}" defer></script>
+<script>
+  (function () {
+    var root = document.querySelector('.dpref--{{ section.id }}');
+    if (!root) return;
+
+    // Tab switching
+    var tabs = root.querySelectorAll('[data-dpref-tab]');
+    var panels = root.querySelectorAll('[data-dpref-panel]');
+    tabs.forEach(function (tab) {
+      tab.addEventListener('click', function () {
+        var idx = tab.getAttribute('data-dpref-tab');
+        tabs.forEach(function (t) {
+          t.classList.remove('is-active');
+          t.setAttribute('aria-selected', 'false');
+        });
+        panels.forEach(function (p) { p.classList.remove('is-active'); });
+        tab.classList.add('is-active');
+        tab.setAttribute('aria-selected', 'true');
+        var target = root.querySelector('[data-dpref-panel="' + idx + '"]');
+        if (target) {
+          target.classList.add('is-active');
+          // Panels other than the first ship empty; fetch their cards on first open.
+          if (window.msmLazyCards && target.hasAttribute('data-lazy-collection')) {
+            window.msmLazyCards.load(target, {
+              limit: {{ products_limit | default: 8 }},
+              track: target.querySelector('.ccc__products-track')
+            });
+          }
+        }
+
+        // Keep clicked tab in view if scrolled off-screen
+        if (typeof tab.scrollIntoView === 'function') {
+          tab.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
+        }
+      });
+    });
+
+    // Tabs horizontal scroller — arrows + edge fades
+    var tabsWrapper = root.querySelector('.dpref__tabs-wrapper');
+    var tabsTrack = root.querySelector('[data-dpref-tabs]');
+    var tabsPrev = root.querySelector('[data-dpref-tabs-prev]');
+    var tabsNext = root.querySelector('[data-dpref-tabs-next]');
+
+    if (tabsTrack && tabsWrapper) {
+      function updateTabsOverflow() {
+        var maxScroll = tabsTrack.scrollWidth - tabsTrack.clientWidth;
+        var hasOverflow = maxScroll > 1;
+        var atStart = tabsTrack.scrollLeft <= 1;
+        var atEnd = tabsTrack.scrollLeft >= maxScroll - 1;
+
+        tabsWrapper.classList.toggle('has-overflow-start', hasOverflow && !atStart);
+        tabsWrapper.classList.toggle('has-overflow-end', hasOverflow && !atEnd);
+
+        if (tabsPrev) tabsPrev.hidden = !hasOverflow || atStart;
+        if (tabsNext) tabsNext.hidden = !hasOverflow || atEnd;
+      }
+
+      function getTabsStep() {
+        var firstTab = tabsTrack.querySelector('.dpref__tab');
+        if (!firstTab) return tabsTrack.clientWidth * 0.8;
+        var style = getComputedStyle(tabsTrack);
+        var gap = parseInt(style.gap, 10) || 0;
+        var tabWidth = firstTab.getBoundingClientRect().width + gap;
+        // Scroll roughly the visible width, snapping on tab boundaries
+        var visibleTabs = Math.max(1, Math.floor(tabsTrack.clientWidth / tabWidth));
+        return tabWidth * visibleTabs;
+      }
+
+      if (tabsPrev) tabsPrev.addEventListener('click', function () {
+        tabsTrack.scrollBy({ left: -getTabsStep(), behavior: 'smooth' });
+      });
+      if (tabsNext) tabsNext.addEventListener('click', function () {
+        tabsTrack.scrollBy({ left: getTabsStep(), behavior: 'smooth' });
+      });
+
+      tabsTrack.addEventListener('scroll', updateTabsOverflow, { passive: true });
+      window.addEventListener('resize', updateTabsOverflow);
+      updateTabsOverflow();
+    }
+
+    // Carousel arrows — scoped per panel
+    panels.forEach(function (panel) {
+      var container = panel.querySelector('[data-dpref-track-container]');
+      var prev = panel.querySelector('[data-dpref-prev]');
+      var next = panel.querySelector('[data-dpref-next]');
+      if (!container) return;
+
+      function getStep() {
+        var card = container.querySelector('.ccc__card');
+        if (!card) return container.clientWidth * 0.8;
+        var style = getComputedStyle(container.querySelector('.ccc__products-track') || container);
+        var gap = parseInt(style.gap, 10) || 0;
+        return card.getBoundingClientRect().width + gap;
+      }
+
+      if (prev) prev.addEventListener('click', function () {
+        container.scrollBy({ left: -getStep(), behavior: 'smooth' });
+      });
+      if (next) next.addEventListener('click', function () {
+        container.scrollBy({ left: getStep(), behavior: 'smooth' });
+      });
+    });
+  })();
+</script>
+
+{% schema %}
+{
+  "name": "Doctor Preference",
+  "tag": "section",
+  "class": "section-doctor-preference",
+  "settings": [
+    {
+      "type": "header",
+      "content": "Heading"
+    },
+    {
+      "type": "text",
+      "id": "subtitle",
+      "label": "Subtitle",
+      "default": "Shop By"
+    },
+    {
+      "type": "text",
+      "id": "title_normal",
+      "label": "Title (normal text)",
+      "default": "Doctor"
+    },
+    {
+      "type": "text",
+      "id": "title_highlight",
+      "label": "Title (highlighted text)",
+      "default": "Preference"
+    },
+    {
+      "type": "richtext",
+      "id": "description",
+      "label": "Short description",
+      "default": "<p>Find products curated by speciality.</p>"
+    },
+    {
+      "type": "header",
+      "content": "Tabs"
+    },
+    {
+      "type": "range",
+      "id": "tab_size",
+      "label": "Doctor icon size",
+      "min": 60,
+      "max": 140,
+      "step": 5,
+      "unit": "px",
+      "default": 90
+    },
+    {
+      "type": "header",
+      "content": "Products"
+    },
+    {
+      "type": "range",
+      "id": "products_per_doctor",
+      "label": "Max products per doctor",
+      "min": 4,
+      "max": 24,
+      "step": 1,
+      "default": 8
+    },
+    {
+      "type": "range",
+      "id": "card_width",
+      "label": "Card width",
+      "min": 180,
+      "max": 350,
+      "step": 10,
+      "unit": "px",
+      "default": 240
+    },
+    {
+      "type": "range",
+      "id": "card_gap",
+      "label": "Gap between cards",
+      "min": 10,
+      "max": 40,
+      "step": 5,
+      "unit": "px",
+      "default": 15
+    },
+    {
+      "type": "checkbox",
+      "id": "show_arrows",
+      "label": "Show navigation arrows",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_vendor",
+      "label": "Show product vendor",
+      "default": false
+    },
+    {
+      "type": "checkbox",
+      "id": "show_reviews",
+      "label": "Show product reviews",
+      "info": "Displays Judge.me star rating and review count.",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_add_to_cart",
+      "label": "Show Add to Cart button",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "add_to_cart_text",
+      "label": "Add to Cart button text",
+      "default": "Add to Cart"
+    },
+    {
+      "type": "header",
+      "content": "View All Button"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_view_all",
+      "label": "Show View All button",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "view_all_text",
+      "label": "View All button text",
+      "default": "View all [doctor] products",
+      "info": "Use [doctor] as placeholder for the doctor name."
+    },
+    {
+      "type": "header",
+      "content": "Colors"
+    },
+    {
+      "type": "color",
+      "id": "background_color",
+      "label": "Section background",
+      "default": "#ffffff"
+    },
+    {
+      "type": "color",
+      "id": "text_color",
+      "label": "Text color",
+      "default": "#222222"
+    },
+    {
+      "type": "color",
+      "id": "accent_color",
+      "label": "Accent color",
+      "default": "#367b36"
+    },
+    {
+      "type": "color",
+      "id": "card_background",
+      "label": "Card background",
+      "default": "#ffffff"
+    },
+    {
+      "type": "header",
+      "content": "Layout"
+    },
+    {
+      "type": "range",
+      "id": "card_border_radius",
+      "label": "Card border radius",
+      "min": 0,
+      "max": 24,
+      "step": 2,
+      "unit": "px",
+      "default": 10
+    },
+    {
+      "type": "range",
+      "id": "max_width",
+      "label": "Section max width",
+      "min": 1000,
+      "max": 1600,
+      "step": 50,
+      "unit": "px",
+      "default": 1400
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "label": "Padding top",
+      "min": 0,
+      "max": 120,
+      "step": 5,
+      "unit": "px",
+      "default": 50
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "label": "Padding bottom",
+      "min": 0,
+      "max": 120,
+      "step": 5,
+      "unit": "px",
+      "default": 50
+    }
+  ],
+  "blocks": [
+    {
+      "type": "doctor",
+      "name": "Doctor Type",
+      "limit": 20,
+      "settings": [
+        {
+          "type": "text",
+          "id": "doctor_name",
+          "label": "Doctor name",
+          "info": "Optional. If empty, the collection title is used (e.g. 'Dental Doctor')."
+        },
+        {
+          "type": "collection",
+          "id": "collection",
+          "label": "Products collection",
+          "info": "Pick the collection of products for this doctor type (e.g. Dental Products)."
+        },
+        {
+          "type": "image_picker",
+          "id": "doctor_icon",
+          "label": "Doctor icon / image",
+          "info": "Optional. Shown inside the circle."
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Doctor Preference",
+      "blocks": [
+        { "type": "doctor" },
+        { "type": "doctor" },
+        { "type": "doctor" },
+        { "type": "doctor" }
+      ]
+    }
+  ]
+}
+{% endschema %}

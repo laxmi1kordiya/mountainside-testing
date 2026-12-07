@@ -1,6 +1,8 @@
 <!doctype html>
 <html class="no-js no-touch" lang="{{ shop.locale }}">
   <head>
+    {%- comment -%} OpenAI Pixel {%- endcomment -%}
+    {% comment %} <script>!function(w,d,s,u){if(w.oaiq)return;var q=function(){q.q.push(arguments)};q.q=[];w.oaiq=q;var j=d.createElement(s);j.async=1;j.src=u;var f=d.getElementsByTagName(s)[0];f.parentNode.insertBefore(j,f)}(window,document,"script","https://bzrcdn.openai.com/sdk/oaiq.min.js");oaiq("init",{pixelId:"4pWqSGVVd9haWgBz6FedNs",debug:true});</script> {% endcomment %}
     {% render 'ws-speed-imports' %}
 <meta name="google-site-verification" content="nCBfeZp9noW_8SIYUt8nHICeYuRvDc5yIF78p2gpPAo" />
  {%- render 'ecom_header' -%}
@@ -8,16 +10,32 @@
      {% render 'social-meta-tags' %}
     <meta charset="utf-8">
     <meta http-equiv="x-ua-compatible" content="IE=edge">
-
-    {% comment %} Critical preconnects only - reduced from 11 to 4 for better performance {% endcomment %}
-    {% comment %} <link rel="preconnect" href="https://cdn.shopify.com" crossorigin> {% endcomment %}
-    <link rel="preconnect" href="https://fonts.shopifycdn.com" crossorigin>
-    <link rel="preconnect" href="https://cdn.judge.me" crossorigin> 
+    {% comment %} Critical preconnects - optimized for LCP performance {% endcomment %}
+    <link rel="preconnect" href="https://cdn.shopify.com" crossorigin>
+    {% comment %} <link rel="preconnect" href="https://fonts.shopifycdn.com" crossorigin>
+    <link rel="preconnect" href="https://cdn.judge.me" crossorigin>  {% endcomment %}
     <link rel="dns-prefetch" href="https://searchserverapi.com">
     <link rel="dns-prefetch" href="https://cdn.shopifycloud.com">
     <link rel="dns-prefetch" href="https://upsell-app.logbase.io">
-
+    {%- if template contains 'collection' -%}
+      {%- assign extra_collection_handle = request.path
+        | remove: '/collections/'
+        | replace: '/', '-'
+      -%}
+      {%- assign extra_collection = shop.metaobjects.filter_collection[extra_collection_handle] -%}
+      {%- if extra_collection != blank -%}
+        {%- if extra_collection.seo_title != blank -%}
+          {%- assign page_title = extra_collection.seo_title -%}
+        {%- endif -%}
+        {%- if extra_collection.seo_description != blank -%}
+          {%- assign page_description = extra_collection.seo_description -%}
+        {%- endif -%}
+      {%- endif -%}
+    {%- endif -%}
     <title>
+      {%- if extra_collection != blank and extra_collection.seo_title != blank -%}
+        {{- extra_collection.seo_title -}}
+      {%- else -%}
       {{- page_title -}}
 
       {%- if current_tags -%}
@@ -49,11 +67,13 @@
       {%- unless page_title contains shop.name -%}
         {{- 'general.title.shop' | t: shop: shop.name -}}
       {%- endunless -%}
+    {%- endif -%}
     </title>
 
 
-
-     {% if page_description %}
+    {% if extra_collection != blank and extra_collection.seo_description != blank %}
+      <meta name="description" content="{{ extra_collection.seo_description | escape }}">
+     {% elsif page_description %}
       <meta
         name="description"
         content="{{ page_description |default:shop.name | escape }}{% if current_tags %} {{ 'general.meta.tagged_html' | t: tags: meta_tags | escape }}.{% endif %}{% if current_page != 1 %} {{ 'general.meta.page' | t: page_number: current_page }}.{% endif %}"
@@ -77,34 +97,56 @@
     {% if template contains 'collection' and has_query_filters %}
       <meta name="robots" content="noindex,nofollow" />
       <link rel="canonical" href="{{ shop.url }}{{ collection.url }}" />
+    {% elsif template contains 'collection' and current_tags.size == 1 %}
+      <meta name="robots" content="index,follow">
+      <link rel="canonical" href="{{ canonical_url }}" />
     {% elsif template contains 'collection' and current_tags and collection.products_count > 5 %}
       <meta name="robots" content="index,follow">
       <link rel="canonical" href="{{ canonical_url }}" />
     {% elsif template contains 'collection' and collection.products_count < 5 %}
       <link rel="canonical" href="{{ shop.url }}{{ collection.url }}" />
+      <meta name="robots" content="noindex,follow">
     {% elsif template contains 'collection' %}
       <meta name="robots" content="index,follow" />
       <link rel="canonical" href="{{ canonical_url }}" /> 
     {% else %}
       <link rel="canonical" href="{{ canonical_url }}">
     {% endif %}
-
     <meta name="viewport" content="width=device-width">
+    <link rel="preload" href="{{ 'theme.scss.css' | asset_url }}" as="style">
 
-    <link rel="preload" href="{{ settings.type_heading | font_url }}" as="font" type="font/woff2" crossorigin="anonymous">
-    <link rel="preload" href="{{ settings.type_menu | font_url }}" as="font" type="font/woff2" crossorigin="anonymous">
-
-    {%- comment -%} Preload product LCP image for faster discovery {%- endcomment -%}
-    {% if template.name == 'product' and product.featured_image != blank %}
-      <link
-        rel="preload"
-        as="image"
-        href="{{ product.featured_image | img_url: 'x700' }}"
-        imagesrcset="{{ product.featured_image | img_url: 'x700' }} 1x, {{ product.featured_image | img_url: 'x1400' }} 2x"
-        fetchpriority="high">
+  
+    {% if template.name == 'product' %}
+      {%- assign lcp_variant = product.selected_or_first_available_variant -%}
+      {%- assign lcp_image = lcp_variant.image | default: product.featured_image -%}
+      {% if lcp_image != blank %}
+        <link
+          rel="preload"
+          as="image"
+          href="{{ lcp_image | img_url: '600x' }}"
+          imagesrcset="{{ lcp_image | img_url: '300x' }} 300w, {{ lcp_image | img_url: '450x' }} 450w, {{ lcp_image | img_url: '600x' }} 600w, {{ lcp_image | img_url: '750x' }} 750w, {{ lcp_image | img_url: '900x' }} 900w, {{ lcp_image | img_url: '1200x' }} 1200w"
+          imagesizes="(max-width: 749px) 62vw, 50vw"
+          fetchpriority="high">
+      {% endif %}
     {% endif %}
 
+    <link rel="preload" href="{{ settings.type_heading | font_url }}" as="font" type="font/woff2" crossorigin="anonymous">
+    {%- if settings.type_menu != settings.type_heading -%}
+      <link rel="preload" href="{{ settings.type_menu | font_url }}" as="font" type="font/woff2" crossorigin="anonymous">
+    {%- endif -%}
+
+    {% comment %} <link rel="preload" href="{{ 'custom.css' | asset_url }}" as="style" > {% endcomment %}
+
     {% comment %} Handled by ws-defer-css snippet {% endcomment %}
+
+    {%- comment -%}
+      Mobile minimum text size, from Typography > "Minimum text size on mobile".
+      Emitted here because custom.css is a static asset and cannot read settings;
+      the mobile block there repeats the same default as a fallback.
+    {%- endcomment -%}
+    <style>
+      :root { --mns-text: {{ settings.mobile_text_size | default: 14 }}px; }
+    </style>
 
     <!-- Critical CSS for LCP element (collection description) -->
     <style>
@@ -136,6 +178,21 @@
       .rte { display: block; }
       body { margin: 0; }
       * { box-sizing: border-box; }
+      {%- if template.name == 'product' -%}
+      .product-shipping-sidebar,
+      .product-refund-sidebar,
+      .product-icon-row-sidebar { display: none; }
+      @media screen and (min-width: 1024px) {
+        .product-shipping-sidebar,
+        .product-refund-sidebar,
+        .product-icon-row-sidebar { display: block; margin-bottom: 15px; }
+        .layout--three-col .product-shipping-mobile,
+        .layout--three-col .product-refund-mobile,
+        .layout--three-col .product-icon-row-mobile { display: none; }
+        .product-icon-row-sidebar .product-icon-row .product-icon-row__grid { grid-template-columns: repeat(2, 1fr); }
+        .product-app--sidebar:not(:has(.shopify-app-block > *)) { min-height: 870px; }
+      }
+      {% endif %}
     </style>
 
     {{ content_for_header }}
@@ -145,17 +202,101 @@
       if(window.Shopify&&window.Shopify.designMode)document.documentElement.className+=' in-theme-editor';
       if(('ontouchstart' in window)||window.DocumentTouch&&document instanceof DocumentTouch)document.documentElement.className=document.documentElement.className.replace(/\bno-touch\b/,'has-touch');
     </script>
-
-    {% render 'ws-defer-css', filename: 'theme.scss.css', pages: 'collection,index,product', minify: false, local: true %}
-    {% render 'ws-defer-css', filename: 'custom.css', pages: 'collection,index,product', minify: false, local: true %}
-    {% include 'judgeme_core' %}
+    {%- comment -%}
+      One-time bust of the Recently Viewed sessionStorage cache so cards
+      re-fetch with the current July badge markup (the 3-state cart badge).
+      Bump JCB_BADGE_VER whenever the badge markup changes. Runs in <head>
+      before the recently-viewed bundle reads its cache.
+    {%- endcomment -%}
+    {%- if settings.july_card_badge_enabled -%}
+    <script>
+      (function(){
+        try {
+          var V = 'jcb-cart-v1';
+          if (localStorage.getItem('jcb_badge_ver') === V) return;
+          for (var i = sessionStorage.length - 1; i >= 0; i--) {
+            var k = sessionStorage.key(i);
+            if (k && k.indexOf('-recentlyViewed-') !== -1) sessionStorage.removeItem(k);
+          }
+          localStorage.setItem('jcb_badge_ver', V);
+        } catch (e) {}
+      })();
+    </script>
+    {%- endif -%}
+    {%- comment -%}
+      Black Friday (Theme settings > Black Friday): colour variables for the
+      pills, box, bar and cart row, and a one-time clear of the Recently Viewed
+      card cache so cached cards pick up the pill markup. Bump V when the card
+      markup changes.
+    {%- endcomment -%}
+    {%- include 'black-friday-state' -%}
+    {%- if bf_active -%}
+    <style>
+      {{ 'black-friday.css' | inline_asset_content }}
+      :root {
+        --bf-bg: {{ settings.bf_color_bg | default: '#0E1411' }};
+        --bf-accent: {{ settings.bf_color_accent | default: '#388138' }};
+        --bf-accent-light: color-mix(in srgb, var(--bf-accent) 82%, white);
+        --bf-accent-dark: color-mix(in srgb, var(--bf-accent) 78%, black);
+      }
+    </style>
+    <script>
+      (function(){
+        try {
+          var V = 'bf-2026-v2';
+          if (localStorage.getItem('bf_badge_ver') === V) return;
+          for (var i = sessionStorage.length - 1; i >= 0; i--) {
+            var k = sessionStorage.key(i);
+            if (k && k.indexOf('-recentlyViewed-') !== -1) sessionStorage.removeItem(k);
+          }
+          localStorage.setItem('bf_badge_ver', V);
+        } catch (e) {}
+      })();
+    </script>
+    {%- if settings.bf_upsell_enabled -%}
+    {%- comment -%} "You pay" box on the app-rendered "You Might Also Like" rows (assets/black-friday-upsell.js). {%- endcomment -%}
+    <script>
+      window.BF_YP = {
+        percent: {{ bf_percent }},
+        format: {{ shop.money_format | json }},
+        label: {{ settings.bf_card_label | default: 'Black Friday' | json }},
+        extra: {{ bf_extra_text | json }},
+        payLabel: {{ settings.bf_card_price_label | default: 'You pay' | json }}
+      };
+    </script>
+    <script defer src="{{ 'black-friday-upsell.js' | asset_url }}"></script>
+    {%- endif -%}
+    {%- endif -%}
+    {%- comment -%}
+      Product, collection and home pages inline their critical CSS
+      (snippets/critical-css-*.liquid via ws-critical-css), so the full theme
+      stylesheet can load without blocking first paint: it is preloaded above
+      and swapped in on load. Other templates keep it blocking.
+    {%- endcomment -%}
+    {%- if template.name == 'product' or template.name == 'collection' or template.name == 'index' -%}
+      <link href="{{ 'theme.scss.css' | asset_url }}" rel="stylesheet" type="text/css" media="print" onload="this.media='all'; this.onload = null" />
+      <noscript><link href="{{ 'theme.scss.css' | asset_url }}" rel="stylesheet" type="text/css" media="all" /></noscript>
+    {%- else -%}
+      <link href="{{ 'theme.scss.css' | asset_url }}" rel="stylesheet" type="text/css" media="all" />
+    {%- endif -%}
+    <link href="{{ 'wishlist.css' | asset_url }}" rel="stylesheet" type="text/css" media="print" onload="this.media='all'; this.onload = null" />
+    <link href="{{ 'custom.css' | asset_url }}" rel="stylesheet" type="text/css" media="print" onload="this.media='all'; this.onload = null"  />
+    {% comment %} {% render 'ws-defer-css', filename: 'theme.scss.css', pages: 'collection,index,product', minify: false, local: true %} {% endcomment %}
+    {%- comment -%}
+      Judge.me is loaded by its app embed (theme app extension: judgeme_core block).
+      The legacy theme include here was a DUPLICATE — it double-injected the
+      ~33KB jdgmSettings inline script and a second render-blocking shopify_v2.css.
+      Removed to cut inline head JS + one render-blocking stylesheet on every page.
+    {%- endcomment -%}
+    {% comment %} {% include 'judgeme_core' %} {% endcomment %}
     {% include 'header-scripts' %}
 
     <meta name="robots" content="max-image-preview:large">
     
   </head>
 
-  <body class="template-{{ template.name }}">
+  {%- assign jcb_threshold_cents = settings.july_card_badge_threshold | default: 100 | times: 100 -%}
+  <body class="template-{{ template.name }}{% if settings.july_card_badge_enabled and cart.total_price >= jcb_threshold_cents %} cart-qualified{% endif %}{% if bf_active %} bf-active{% endif %}">
     <a class="skip-to-main" href="#site-main">{{ 'general.accessibility.skip_to_content' | t }}</a>
 
     {% if template.name == 'password' %}
@@ -163,52 +304,45 @@
         {{ content_for_layout }}
       </main>
     {% else %}
-      {% section 'rotating-announcement-bar' %}
       {% comment %} {% section 'static-announcement' %} {% endcomment %}
       <header
         class="site-header site-header-nav--open"
         role="banner"
         data-site-header
       >
-        {% section 'static-header' %}
+        {% section 'rotating-announcement-bar' %}
+        {% if settings.use_static_header %}
+          {% section 'static-header' %}
+        {% endif %}
+        {% if settings.use_custom_header %}
+          {% section 'custom-header' %}
+        {% endif %}
       </header>
 
+      {% section 'cart-drawer' %}
+
       {% comment %}
-        Cart Notification - Positioned immediately after header
+        After the drawer, so window.fireCartConfetti exists by the time a cart
+        write can complete. Global rather than cart-only: adding the item that
+        crosses the threshold usually happens on a product or collection page.
       {% endcomment %}
-      <div class="cart-notification-wrapper" data-cart-notification-wrapper style="position: relative;">
-        <div class="cart-notification" id="cart-notification" data-cart-notification>
-          <button type="button" class="cart-notification__close" data-cart-notification-close aria-label="Close">&times;</button>
-          <div class="cart-notification__inner">
-            <div class="cart-notification__content">
-              <div class="cart-notification__header">
-                <svg class="cart-notification__check" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <polyline points="20 6 9 17 4 12"></polyline>
-                </svg>
-                <h3 class="cart-notification__title">Added to your cart:</h3>
-              </div>
-              <div class="cart-notification__product" data-cart-notification-product>
-                <div class="cart-notification__image" data-cart-notification-image></div>
-                <div class="cart-notification__product-info">
-                  <p class="cart-notification__product-title" data-cart-notification-title></p>
-                  <p class="cart-notification__product-variant" data-cart-notification-variant></p>
-                  <p class="cart-notification__product-qty" data-cart-notification-qty></p>
-                </div>
-              </div>
-            </div>
-            <div class="cart-notification__actions">
-              <div class="cart-notification__subtotal">
-                <p class="cart-notification__subtotal-label">Cart subtotal</p>
-                <p class="cart-notification__subtotal-value" data-cart-notification-subtotal></p>
-              </div>
-              <div class="cart-notification__buttons">
-                <a href="/cart" class="cart-notification__btn cart-notification__btn--view-cart">View cart (2)</a>
-                <a href="/checkout" class="cart-notification__btn cart-notification__btn--checkout">Checkout</a>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
+      {% render 'cart-shipping-celebrate' %}
+      {%- comment -%}
+        Rx verify/login popup for gated product cards on non-product pages
+        (collection, search, etc.). Product pages already render it via
+        sections/static-product.liquid, so skip there to avoid a duplicate.
+      {%- endcomment -%}
+      {%- unless template.name == 'product' -%}
+        {% render 'rx-verify-modal' %}
+      {%- endunless -%}
+      {%- comment -%} Peek mini-cart: "Added to cart" page only, when enabled in theme settings. {%- endcomment -%}
+      {%- if settings.show_cart_peek -%}
+        {%- if template.name == 'page' and template.suffix == 'added-to-cart' -%}
+          <link href="{{ 'cart-peek.css' | asset_url }}" rel="stylesheet" type="text/css" media="all" onload="this.media='all'; this.onload = null" />
+          {% render 'cart-peek' %}
+        {%- endif -%}
+      {%- endif -%}
+      {% render 'independence-sticky-badge' %}
 
       {% if template.name == 'collection' or template.name == 'product' %}
         {% section 'collection-bar' %}
@@ -241,7 +375,10 @@
     {%- endif -%}
 
     <script defer src="{{ 'vendors-main.bundle.js' | asset_url }}"></script>
-    <script defer src="{{ 'Account.bundle.js' | asset_url }}"></script>
+    {%- comment -%} Account.bundle is the account-area chunk (address/customer forms); only load it on customer pages {%- endcomment -%}
+    {%- if template contains 'customer' or template.name == 'account' -%}
+      <script defer src="{{ 'Account.bundle.js' | asset_url }}"></script>
+    {%- endif -%}
 
     {% if settings.enable_currency_converter %}
       <script defer src="//cdn.shopify.com/s/javascripts/currencies.js"></script>
@@ -264,15 +401,80 @@
     {%- comment -%} Cart line total updater - updates data-cartitem-total on quantity change {%- endcomment -%}
     <script defer src="{{ 'cart-line-total-updater.js' | asset_url }}"></script>
 
+    {%- comment -%}
+      What happens after a successful add to cart. Driven by Theme settings >
+      "Open cart drawer on add to cart": on = the cart drawer opens in place,
+      off = the shopper goes to the "Added to cart" page. The flag has to be
+      inline because added-to-cart-action.js is a static asset and cannot read
+      settings; it defaults to the drawer if the flag is ever missing.
+    {%- endcomment -%}
+    <script>
+      window.MSM_ATC_OPEN_DRAWER = {% if settings.open_drawer_on_add %}true{% else %}false{% endif %};
+    </script>
+    <script defer src="{{ 'added-to-cart-action.js' | asset_url }}"></script>
+    
+    <script defer src="{{ 'atc-feedback.js' | asset_url }}"></script>
+
+    {%- comment -%} Site-wide cart drawer {%- endcomment -%}
+    <script defer src="{{ 'cart-drawer.js' | asset_url }}"></script>
+
+    {%- comment -%} Desktop right-edge peek mini-cart (shown while drawer closed) {%- endcomment -%}
+    <script defer src="{{ 'cart-peek.js' | asset_url }}"></script>
+
     {%- comment -%} Product card buttons (Add to Cart & Buy Now) for collection pages {%- endcomment -%}
     <script defer src="{{ 'product-card-buttons.js' | asset_url }}"></script>
 
-    {%- comment -%} Notify Me When Available - Back in stock notifications {%- endcomment -%}
-    <script defer src="{{ 'notify-me-stock.js' | asset_url }}"></script>
-
-    {%- comment -%} Newsletter popup handler - Shows correct popup for newsletter vs back-in-stock {%- endcomment -%}
-    {%- comment -%} Note: No defer so it runs immediately to hide wrong popup {%- endcomment -%}
+    {%- comment -%} Newsletter popup handler - stays eager (runs early to hide the wrong popup) {%- endcomment -%}
     <script defer src="{{ 'newsletter-popup-handler.js' | asset_url }}"></script>
+
+    {%- comment -%} Names the Shopify Forms popup dialog and hides the Dakaas honeypot from the a11y tree {%- endcomment -%}
+    <script defer src="{{ 'app-a11y-patches.js' | asset_url }}"></script>
+
+    {%- comment -%}
+      LCP: notify-me, wishlist and the sold-out hover modal are interaction-only —
+      none of them are needed for the first paint. Load them once the main thread
+      is idle after load so their parse/exec doesn't compete with the initial
+      render. They are still ordinary deferred scripts — only WHEN they load changes.
+
+      Deliberately NOT triggered by the first tap or scroll any more: doing that
+      made three scripts fetch, parse and run right on top of the user's first
+      interaction, which is exactly the window INP measures. On mobile collection
+      pages that tap is usually a product card or a filter, which none of these
+      scripts are needed for.
+    {%- endcomment -%}
+    <script>
+      (function () {
+        var done = false;
+        var srcs = [
+          "{{ 'notify-me-stock.js' | asset_url }}",
+          "{{ 'wishlist.js' | asset_url }}",
+          "{{ 'sold-out-hover-modal.js' | asset_url }}"
+        ];
+        function load() {
+          if (done) return;
+          done = true;
+          srcs.forEach(function (src) {
+            var s = document.createElement('script');
+            s.src = src;
+            s.defer = true;
+            document.body.appendChild(s);
+          });
+        }
+        // Not gated on window.load: hung third-party requests can hold that
+        // event back for a long time, and these scripts should not wait on it.
+        if ('requestIdleCallback' in window) {
+          requestIdleCallback(load, { timeout: 4000 });
+        } else {
+          setTimeout(load, 2000);
+        }
+      })();
+    </script>
+
+    {%- comment -%} Live cart-total swap for the July price badge {%- endcomment -%}
+    {%- if settings.july_card_badge_enabled -%}
+      <script>window.JULY_BADGE_THRESHOLD = {{ settings.july_card_badge_threshold | default: 100 | times: 100 }};</script>
+      <script defer src="{{ 'july-cart-badge.js' | asset_url }}"></script>
+    {%- endif -%}
 
     {%- comment -%} Notify Me Popup Modal - Uses Shopify customer form to create customers {%- endcomment -%}
     <div class="notify-me-modal" id="notify-me-modal" data-notify-me-modal>
@@ -376,7 +578,7 @@
     {% if customer %}
     window.CUSTOMER_ID = "{{ customer.id }}";
     {% endif %}
-    window.CUSTOMER_HAS_LICENSE = {% if customer.tags contains 'doctor-only' %}true{% else %}false{% endif %};
+    window.CUSTOMER_HAS_LICENSE = {% if customer.tags contains 'doctor-only' or customer.tags contains 'rx-review-approved-auto' %}true{% else %}false{% endif %};
 
     // Fix bfcache: reload when browser restores a cached page
     window.addEventListener('pageshow', function(event) {
@@ -415,28 +617,203 @@
     {% include 'structured-data' %}
 
   {%- render "ecom_footer"-%}{% render 'spdn2' %}<!-- WPD Start -->
-                {% if customer.tags.size > 0 and template != 'cart' %}
+                {% comment %} {% if customer.tags.size > 0 and template != 'cart' %}
                 <script>
-                    document.addEventListener('DOMContentLoaded', function() {
-                      let checkoutbtninterval = setInterval(function(){
-                        var x=document.querySelectorAll("input[name='checkout'], button[name='checkout'], input[name='goto_pp'], button[name='goto_pp'], input[name='goto_gc'], button[name='goto_gc'], [href$='checkout']");
-                        var WPD_RedirectToCart = function(e) {
-                          	e.stopPropagation();
-                            e.preventDefault();
-                            window.location = '/cart';
-                            };
-                            for (var i = 0; i < x.length; i++) {
-                                x[i].addEventListener('click', WPD_RedirectToCart, false);
-                            }
-                        },500)
-                });
+                  // Delegate once on document instead of polling every 500ms and re-binding.
+                  (function() {
+                    var selector = "input[name='checkout'], button[name='checkout'], input[name='goto_pp'], button[name='goto_pp'], input[name='goto_gc'], button[name='goto_gc'], [href$='checkout']";
+                    document.addEventListener('click', function(e) {
+                      var target = e.target.closest(selector);
+                      if (!target) return;
+                      e.stopPropagation();
+                      e.preventDefault();
+                      window.location = '/cart';
+                    }, true);
+                  })();
               </script>
-               {% endif %}
-         
+               {% endif %} {% endcomment %}
+
 
                {% if customer.tags.size > 0 and template == 'cart' %}
                  {% include 'wcp_cart' %}
                {% endif %}
                <!-- WPD End -->
+
+  {% comment %} Checkout Abandonment Popup {% endcomment %}
+   <div id="checkout-abandon-popup" style="display:none;">
+    <div class="checkout-abandon__overlay"></div>
+    <div class="checkout-abandon__modal">
+      <button type="button" class="checkout-abandon__close" aria-label="Close">&times;</button>
+      <div class="checkout-abandon__icon">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#e67e22" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      </div>
+      <h3 class="checkout-abandon__title">Wait! Your order is not complete</h3>
+      <p class="checkout-abandon__text">Are you sure you want to cancel your payment? Your cart is still saved.</p>
+      <div class="checkout-abandon__actions">
+        <a href="/checkout" class="checkout-abandon__btn checkout-abandon__btn--primary">Return to Checkout</a>
+        <button type="button" class="checkout-abandon__btn checkout-abandon__btn--secondary" data-checkout-abandon-dismiss>Continue Browsing</button>
+      </div>
+    </div>
+  </div>
+
+  <style>
+    .checkout-abandon__overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      z-index: 99998;
+    }
+    .checkout-abandon__modal {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 99999;
+      background: #fff;
+      border-radius: 14px;
+      padding: 36px 32px;
+      max-width: 420px;
+      width: 90%;
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+      animation: checkout-abandon-in 0.3s ease;
+    }
+    @keyframes checkout-abandon-in {
+      from { opacity: 0; transform: translate(-50%, -50%) scale(0.9); }
+      to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    }
+    .checkout-abandon__close {
+      position: absolute;
+      top: 12px;
+      right: 14px;
+      background: none;
+      border: none;
+      font-size: 26px;
+      color: #999;
+      cursor: pointer;
+      line-height: 1;
+    }
+    .checkout-abandon__close:hover { color: #333; }
+    .checkout-abandon__icon { margin-bottom: 16px; }
+    .checkout-abandon__title {
+      font-size: 20px;
+      font-weight: 700;
+      color: #1a1a1a;
+      margin: 0 0 10px;
+    }
+    .checkout-abandon__text {
+      font-size: 14px;
+      color: #666;
+      margin: 0 0 24px;
+      line-height: 1.5;
+    }
+    .checkout-abandon__actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .checkout-abandon__btn {
+      display: block;
+      width: 100%;
+      padding: 14px 20px;
+      font-size: 15px;
+      font-weight: 600;
+      border-radius: 8px;
+      text-align: center;
+      text-decoration: none;
+      cursor: pointer;
+      border: none;
+      transition: background 0.2s ease;
+    }
+    .checkout-abandon__btn--primary {
+      background: #f8971c;
+      color: #fff;
+    }
+    .checkout-abandon__btn--primary:hover { background: #e0880f; }
+    .checkout-abandon__btn--secondary {
+      background: #f0f0f0;
+      color: #333;
+    }
+    .checkout-abandon__btn--secondary:hover { background: #e0e0e0; }
+  </style>
+
+  <script>
+  (function() {
+    var popup = document.getElementById('checkout-abandon-popup');
+    if (!popup) return;
+
+    popup.querySelector('.checkout-abandon__close').addEventListener('click', closePopup);
+    popup.querySelector('.checkout-abandon__overlay').addEventListener('click', closePopup);
+    var dismissBtn = popup.querySelector('[data-checkout-abandon-dismiss]');
+    if (dismissBtn) dismissBtn.addEventListener('click', closePopup);
+
+    // When user goes to checkout again, allow popup to show on next abandon
+    try {
+      var checkoutSelectors = [
+        "input[name='checkout']",
+        "button[name='checkout']",
+        "input[name='goto_pp']",
+        "button[name='goto_pp']",
+        "input[name='goto_gc']",
+        "button[name='goto_gc']",
+        "[href$='/checkout']",
+        "[href*='/checkout']",
+        "[href*='/checkouts/']"
+      ].join(',');
+
+      document.addEventListener('click', function(e) {
+        var el = e.target && e.target.closest ? e.target.closest(checkoutSelectors) : null;
+        if (!el) return;
+        sessionStorage.setItem('checkout_abandon_started', '1');
+        sessionStorage.removeItem('checkout_abandon_dismissed');
+      }, { capture: true });
+    } catch (e) {}
+
+    function closePopup() {
+      popup.style.display = 'none';
+      sessionStorage.setItem('checkout_abandon_dismissed', '1');
+    }
+
+    function checkAndShow() {
+      if (sessionStorage.getItem('checkout_abandon_dismissed')) return;
+
+      var ref = document.referrer || '';
+      var isFromCheckout = ref.indexOf('/checkouts/') !== -1 || ref.indexOf('/checkout') !== -1;
+      var startedCheckout = sessionStorage.getItem('checkout_abandon_started');
+      var isCheckoutPage = window.location.pathname.indexOf('/checkout') !== -1;
+
+      if ((isFromCheckout || startedCheckout) && !isCheckoutPage && {{ cart.item_count }} > 0) {
+        popup.style.display = 'block';
+      }
+    }
+
+    // Runs on every real page load. No bfcache (back button) handler here on
+    // purpose: the global pageshow handler near the top of <body> reloads
+    // bfcache-restored pages, so showing the popup there made it flash, vanish
+    // on the reload, then appear again.
+    checkAndShow();
+  })();
+  </script>
+{% comment %}  end Checkout Abandonment Popup {% endcomment %}
+    {%- comment -%} Wishlist login-required modal (shown when guest taps the heart) {%- endcomment -%}
+    <div class="wishlist-login-modal" data-wishlist-login-modal role="dialog" aria-modal="true" aria-labelledby="wishlist-login-title">
+      <div class="wishlist-login-modal__overlay" data-wishlist-login-overlay></div>
+      <div class="wishlist-login-modal__box">
+        <button type="button" class="wishlist-login-modal__close" data-wishlist-login-close aria-label="Close">&times;</button>
+        <div class="wishlist-login-modal__icon">
+          <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+          </svg>
+        </div>
+        <h3 class="wishlist-login-modal__title" id="wishlist-login-title">Please log in to save items</h3>
+        <p class="wishlist-login-modal__text">You need an account to add products to your wishlist. Log in or create an account to start saving your favorites.</p>
+        <div class="wishlist-login-modal__actions">
+          <a href="/account/login" class="wishlist-login-modal__btn wishlist-login-modal__btn--primary" data-wishlist-login-link>Log in</a>
+          <button type="button" class="wishlist-login-modal__btn wishlist-login-modal__btn--secondary" data-wishlist-login-close>Cancel</button>
+        </div>
+      </div>
+    </div>
+
+    {%- comment -%} Sold Out Hover Modal Feature — now loaded by the interaction/idle loader above (LCP) {%- endcomment -%}
   </body>
 </html>

@@ -47,14 +47,12 @@
 
         <div class="site-footer-right">
           {% if section.settings.payment_icons and shop.enabled_payment_types.size > 0 %}
-            <script src="https://static.legitscript.com/seals/641639.js"></script>
-            <ul class="payment-icons">
-              {% for type in shop.enabled_payment_types %}
-
-              {% endfor %}
-            </ul>
+            {% comment %} <script src="https://static.legitscript.com/seals/641639.js"></script> {% endcomment %}
+            <a href="https://www.legitscript.com/websites/?w=mountainside-medical.com" target="_blank" rel="noopener" title="Verify LegitScript Approval">
+              <img src="https://static.legitscript.com/seals/641639.png" alt="LegitScript approved" width="100" height="100" loading="lazy">
+            </a>
           {% endif %}
-
+         <div class="footer-icons">
           {% if section.settings.show_social_icons %}
             <div class="footer-social-icons">
               {% if section.settings.social_facebook_url != blank %}
@@ -147,6 +145,14 @@
               }
             </style>
           {% endif %}
+          <ul class="payment-icons">
+            {% for type in shop.enabled_payment_types %}
+              <li class="payment-icons-item">
+                {{ type | payment_type_svg_tag | replace: '<title', '<desc' | replace: '</title>', '</desc>'}}
+              </li>
+            {% endfor %}
+          </ul>
+        </div>
         </div>
       </div>
     </div>

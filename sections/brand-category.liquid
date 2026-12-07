@@ -1,0 +1,1188 @@
+{%- comment -%}
+  Shop by Brand – brand/vendor category section for collection pages.
+  - "Collection" source: auto-lists vendors in the current collection, using
+    logos from the blocks (matched by vendor name), with filter links
+    from the native vendor filter when available.
+  - "Blocks" source: shows only the brands added as blocks.
+{%- endcomment -%}
+
+{%- liquid
+  assign on_collection = false
+  if collection.handle != blank or request.page_type == 'collection'
+    assign on_collection = true
+  endif
+
+  assign source = section.settings.source
+  unless on_collection
+    assign source = 'blocks'
+  endunless
+
+  assign has_vendor_filter = false
+  if on_collection
+    for filter in collection.filters
+      if filter.param_name == 'filter.p.vendor'
+        assign vendor_filter = filter
+        assign has_vendor_filter = true
+      endif
+    endfor
+  endif
+
+  assign rendered = '|'
+  assign total = 0
+  assign any_active = false
+  assign max_items = section.settings.max_brands | default: 24
+-%}
+
+{%- capture cards -%}
+  {%- comment -%} Pass 1: brands added as blocks (in block order) {%- endcomment -%}
+  {%- for block in section.blocks -%}
+    {%- liquid
+      assign name = block.settings.vendor_name | strip
+      assign h = name | handleize
+      assign key = '|' | append: h | append: '|'
+      assign show = true
+      assign in_collection = false
+      assign has_fv = false
+
+      assign logo_only = false
+      if name == blank
+        if block.settings.bw_image or block.settings.color_image
+          assign logo_only = true
+        else
+          assign show = false
+        endif
+      elsif rendered contains key
+        assign show = false
+      elsif total >= max_items
+        assign show = false
+      endif
+
+      if show and on_collection and logo_only == false
+        if has_vendor_filter
+          for value in vendor_filter.values
+            assign vh = value.label | handleize
+            if vh == h
+              assign fv = value
+              assign has_fv = true
+              if value.count > 0 or value.active
+                assign in_collection = true
+              endif
+            endif
+          endfor
+        else
+          for v in collection.all_vendors
+            assign vh = v | handleize
+            if vh == h
+              assign in_collection = true
+            endif
+          endfor
+        endif
+
+        if source == 'collection' and in_collection == false
+          assign show = false
+        endif
+      endif
+
+      if show
+        assign active = false
+        assign url = ''
+        if logo_only == false
+          assign url = name | url_for_vendor
+        endif
+        if has_fv
+          assign active = fv.active
+          if fv.active
+            assign url = fv.url_to_remove
+            assign any_active = true
+          else
+            assign url = fv.url_to_add
+          endif
+        endif
+
+        assign new_tab = false
+        if block.settings.link != blank
+          assign url = block.settings.link
+          assign new_tab = block.settings.open_new_tab
+        endif
+
+        unless logo_only
+          assign rendered = rendered | append: h | append: '|'
+        endunless
+        assign total = total | plus: 1
+
+        render 'brand-category-card', name: name, url: url, logo: block.settings.bw_image, logo_hover: block.settings.color_image, active: active, new_tab: new_tab, cta: section.settings.card_cta, block: block
+      endif
+    -%}
+  {%- endfor -%}
+
+  {%- comment -%} Pass 2: other vendors in this collection without a block {%- endcomment -%}
+  {%- if source == 'collection' and section.settings.show_other_vendors -%}
+    {%- if has_vendor_filter -%}
+      {%- for value in vendor_filter.values -%}
+        {%- liquid
+          assign h = value.label | handleize
+          assign key = '|' | append: h | append: '|'
+          assign show = true
+          if total >= max_items
+            assign show = false
+          elsif value.count == 0 and value.active == false
+            assign show = false
+          elsif rendered contains key
+            assign show = false
+          endif
+
+          if show
+            if value.active
+              assign url = value.url_to_remove
+              assign any_active = true
+            else
+              assign url = value.url_to_add
+            endif
+            assign rendered = rendered | append: h | append: '|'
+            assign total = total | plus: 1
+            render 'brand-category-card', name: value.label, url: url, active: value.active, new_tab: false, cta: section.settings.card_cta
+          endif
+        -%}
+      {%- endfor -%}
+    {%- else -%}
+      {%- for v in collection.all_vendors -%}
+        {%- liquid
+          assign h = v | handleize
+          assign key = '|' | append: h | append: '|'
+          assign show = true
+          if total >= max_items
+            assign show = false
+          elsif v == blank
+            assign show = false
+          elsif rendered contains key
+            assign show = false
+          endif
+
+          if show
+            assign url = v | url_for_vendor
+            assign rendered = rendered | append: h | append: '|'
+            assign total = total | plus: 1
+            render 'brand-category-card', name: v, url: url, active: false, new_tab: false, cta: section.settings.card_cta
+          endif
+        -%}
+      {%- endfor -%}
+    {%- endif -%}
+  {%- endif -%}
+{%- endcapture -%}
+
+{%- liquid
+  # Don't leave empty columns when there are fewer brands than columns
+  assign cols = section.settings.columns_desktop | at_most: total | at_least: 1
+  assign cols_tablet = section.settings.columns_desktop | minus: 2 | at_least: 3 | at_most: cols
+
+  assign scrollable = false
+  if section.settings.layout == 'carousel'
+    assign scrollable = true
+  elsif section.settings.layout == 'grid' and section.settings.grid_scrollable
+    assign scrollable = true
+  endif
+-%}
+
+{%- if total >= section.settings.min_brands or request.design_mode -%}
+  <section
+    class="bcs bcs--{{ section.settings.layout }} bcs--style-{{ section.settings.style | default: 'panel' }}{% if section.settings.layout == 'grid' and scrollable %} bcs--grid-scroll{% endif %}{% if section.settings.layout == 'marquee' %}{% if section.settings.marquee_pause %} bcs--pause{% endif %}{% if section.settings.marquee_direction == 'right' %} bcs--reverse{% endif %}{% endif %}{% if section.settings.grayscale %} bcs--grayscale{% endif %}{% if section.settings.card_cta != blank %} bcs--has-cta{% endif %}"
+    data-brand-category
+    aria-labelledby="bcs-title-{{ section.id }}"
+  >
+    <div class="bcs__inner">
+      <div class="bcs__panel">
+        {%- liquid
+          assign has_header = false
+          if section.settings.eyebrow != blank or section.settings.title != blank or section.settings.subtitle != blank or scrollable
+            assign has_header = true
+          elsif section.settings.view_all_link != blank or any_active and has_vendor_filter
+            assign has_header = true
+          endif
+        -%}
+        {%- if has_header -%}
+        <div class="bcs__header">
+          <div class="bcs__heading">
+            {%- if section.settings.eyebrow != blank -%}
+              <p class="bcs__eyebrow">
+                <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5l5.5 2v4.2c0 3.2-2.3 5.9-5.5 6.8-3.2-.9-5.5-3.6-5.5-6.8V3.5L8 1.5z" fill="currentColor" opacity=".18"/><path d="M8 1.5l5.5 2v4.2c0 3.2-2.3 5.9-5.5 6.8-3.2-.9-5.5-3.6-5.5-6.8V3.5L8 1.5z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M5.6 8.1l1.7 1.7 3.2-3.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                {{ section.settings.eyebrow | escape }}
+              </p>
+            {%- endif -%}
+            {%- if section.settings.title != blank -%}
+              <h2 class="bcs__title" id="bcs-title-{{ section.id }}">
+                {%- if on_collection and section.settings.title contains '[collection]' -%}
+                  {{ section.settings.title | replace: '[collection]', collection.title | escape }}
+                {%- else -%}
+                  {{ section.settings.title | replace: '[collection]', '' | strip | escape }}
+                {%- endif -%}
+              </h2>
+            {%- endif -%}
+            {%- if section.settings.subtitle != blank -%}
+              <p class="bcs__subtitle">{{ section.settings.subtitle | escape }}</p>
+            {%- endif -%}
+          </div>
+
+          <div class="bcs__actions">
+            {%- if any_active and has_vendor_filter -%}
+              <a class="bcs__clear" href="{{ vendor_filter.url_to_remove }}">
+                <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 1l8 8M9 1L1 9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                Clear brand
+              </a>
+            {%- endif -%}
+            {%- if section.settings.view_all_link != blank -%}
+              <a class="bcs__view-all" href="{{ section.settings.view_all_link }}">
+                {{ section.settings.view_all_label | escape }}
+                <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </a>
+            {%- endif -%}
+            {%- if scrollable -%}
+              <div class="bcs__nav">
+                <button type="button" class="bcs__arrow" data-bcs-prev aria-label="Previous brands" disabled>
+                  <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
+                <button type="button" class="bcs__arrow" data-bcs-next aria-label="Next brands">
+                  <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
+              </div>
+            {%- endif -%}
+          </div>
+        </div>
+        {%- endif -%}
+
+        {%- if total > 0 and section.settings.layout == 'marquee' -%}
+          {%- liquid
+            # Repeat the brands so one group is always wider than the screen,
+            # then show that group twice and slide by half for a seamless loop.
+            assign reps = 12 | divided_by: total | plus: 1
+            assign cards_clone = cards | replace: 'data-shopify-editor-block', 'data-bcs-clone'
+            assign rows = section.settings.marquee_rows | default: 1 | plus: 0
+          -%}
+          <div class="bcs__marquees">
+            {%- for r in (1..rows) -%}
+              <div
+                class="bcs__marquee{% if r == 2 %} bcs__marquee--alt{% endif %}"
+                data-bcs-marquee
+                data-total="{% if r == 1 %}{{ total }}{% else %}0{% endif %}"
+                {% if r == 2 %}aria-hidden="true"{% endif %}
+              >
+                <div class="bcs__track">
+                  <ul class="bcs__group" role="list">
+                    {%- if r == 1 -%}{{ cards }}{%- else -%}{{ cards_clone }}{%- endif -%}
+                    {%- if reps > 1 -%}{%- for i in (2..reps) -%}{{ cards_clone }}{%- endfor -%}{%- endif -%}
+                  </ul>
+                  <ul class="bcs__group" role="list" aria-hidden="true">
+                    {%- for i in (1..reps) -%}{{ cards_clone }}{%- endfor -%}
+                  </ul>
+                </div>
+              </div>
+            {%- endfor -%}
+          </div>
+        {%- elsif total > 0 -%}
+          <ul class="bcs__list" data-bcs-track role="list">
+            {{ cards }}
+          </ul>
+        {%- else -%}
+          <p class="bcs__empty">No brands to show yet. Add brand blocks with a vendor name, or turn on "Also show vendors without a logo block".</p>
+        {%- endif -%}
+      </div>
+    </div>
+  </section>
+{%- endif -%}
+
+<style>
+  #shopify-section-{{ section.id }} {
+    --bcs-accent: {{ section.settings.accent_color }};
+    --bcs-bg: {{ section.settings.background_color }};
+    --bcs-panel-bg: {{ section.settings.panel_bg | default: '#f6f7f9' }};
+    --bcs-panel-border: color-mix(in srgb, var(--bcs-panel-bg) 88%, #000);
+    --bcs-card-bg: {{ section.settings.card_bg }};
+    --bcs-border: {{ section.settings.card_border }};
+    --bcs-title: {{ section.settings.title_color }};
+    --bcs-text: {{ section.settings.text_color }};
+    --bcs-logo-h: {{ section.settings.logo_height }}px;
+    --bcs-radius: {{ section.settings.card_radius }}px;
+    --bcs-cols: {{ cols }};
+    --bcs-cols-m: {{ section.settings.columns_mobile }};
+    --bcs-rows: {{ section.settings.grid_rows | default: 2 }};
+    --bcs-card-w: {{ section.settings.marquee_card_width | default: 190 }}px;
+    --bcs-speed: {{ section.settings.marquee_speed | default: 35 }}s;
+    --bcs-gap: 12px;
+    --bcs-accent-soft: color-mix(in srgb, var(--bcs-accent) 10%, #fff);
+    --bcs-shadow: 0 1px 2px rgba(16, 24, 40, .04), 0 1px 3px rgba(16, 24, 40, .06);
+  }
+  #shopify-section-{{ section.id }} .bcs,
+  #shopify-section-{{ section.id }} .bcs *,
+  #shopify-section-{{ section.id }} .bcs *::before,
+  #shopify-section-{{ section.id }} .bcs *::after { box-sizing: border-box; }
+  #shopify-section-{{ section.id }} .bcs {
+    background: var(--bcs-bg);
+    padding: {{ section.settings.padding_top }}px 0 {{ section.settings.padding_bottom }}px;
+  }
+  #shopify-section-{{ section.id }} .bcs__inner {
+    {% comment %} max-width: 1350px; {% endcomment %}
+    max-width: 100%;
+    margin: 0 auto;
+    padding: 0 20px;
+  }
+
+  /* Panel */
+  #shopify-section-{{ section.id }} .bcs--style-panel .bcs__panel {
+    position: relative;
+    padding: 24px 28px;
+    border-radius: 22px;
+    border: 1px solid var(--bcs-panel-border);
+    background: var(--bcs-panel-bg);
+    overflow: hidden;
+  }
+  /* Auto-scroll runs edge to edge; only the header keeps side padding */
+  #shopify-section-{{ section.id }} .bcs--marquee.bcs--style-panel .bcs__panel { padding-left: 0; padding-right: 0; }
+  #shopify-section-{{ section.id }} .bcs--marquee.bcs--style-panel .bcs__header { padding: 0 28px; }
+
+  /* Header */
+  #shopify-section-{{ section.id }} .bcs__header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  #shopify-section-{{ section.id }} .bcs__eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    margin: 0 0 10px;
+    padding: 5px 12px 5px 9px;
+    border-radius: 999px;
+    background: var(--bcs-accent);
+    box-shadow: 0 6px 14px -8px color-mix(in srgb, var(--bcs-accent) 80%, transparent);
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.4;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: #fff;
+  }
+  #shopify-section-{{ section.id }} .bcs__title {
+    margin: 0;
+    font-size: {{ section.settings.title_size | default: 28 }}px;
+    line-height: 1.2;
+    font-weight: 700;
+    letter-spacing: -.01em;
+    color: var(--bcs-title);
+  }
+  #shopify-section-{{ section.id }} .bcs__subtitle {
+    margin: 4px 0 0;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--bcs-text);
+  }
+  #shopify-section-{{ section.id }} .bcs__actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+  }
+  #shopify-section-{{ section.id }} .bcs__view-all,
+  #shopify-section-{{ section.id }} .bcs__clear {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1;
+    text-decoration: none;
+    white-space: nowrap;
+    border-radius: 999px;
+    transition: background .2s ease, color .2s ease, border-color .2s ease;
+  }
+  #shopify-section-{{ section.id }} .bcs__view-all {
+    padding: 9px 16px;
+    border: 1.5px solid var(--bcs-accent);
+    background: #fff;
+    color: var(--bcs-accent);
+  }
+  #shopify-section-{{ section.id }} .bcs__view-all:hover {
+    background: var(--bcs-accent);
+    color: #fff;
+  }
+  #shopify-section-{{ section.id }} .bcs__view-all svg { transition: transform .2s ease; }
+  #shopify-section-{{ section.id }} .bcs__view-all:hover svg { transform: translateX(3px); }
+  #shopify-section-{{ section.id }} .bcs__clear {
+    padding: 8px 12px;
+    background: var(--bcs-accent-soft);
+    color: var(--bcs-accent);
+  }
+  #shopify-section-{{ section.id }} .bcs__clear:hover { background: color-mix(in srgb, var(--bcs-accent) 18%, #fff); }
+  #shopify-section-{{ section.id }} .bcs__nav { display: flex; gap: 8px; }
+  #shopify-section-{{ section.id }} .bcs__arrow {
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    border: 1px solid var(--bcs-border);
+    background: #fff;
+    color: var(--bcs-title);
+    box-shadow: var(--bcs-shadow);
+    cursor: pointer;
+    transition: background .2s ease, color .2s ease, border-color .2s ease, opacity .2s ease;
+  }
+  #shopify-section-{{ section.id }} .bcs__arrow:hover:not(:disabled) {
+    background: var(--bcs-accent);
+    border-color: var(--bcs-accent);
+    color: #fff;
+  }
+  #shopify-section-{{ section.id }} .bcs__arrow:disabled { opacity: .4; cursor: default; box-shadow: none; }
+
+  /* List */
+  #shopify-section-{{ section.id }} .bcs__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  #shopify-section-{{ section.id }} .bcs--grid .bcs__list {
+    display: grid;
+    grid-template-columns: repeat(var(--bcs-cols), minmax(0, 1fr));
+    gap: var(--bcs-gap);
+  }
+  #shopify-section-{{ section.id }} .bcs--carousel .bcs__list {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: calc((100% - (var(--bcs-cols) - 1) * var(--bcs-gap)) / var(--bcs-cols));
+    gap: var(--bcs-gap);
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-behavior: smooth;
+    scrollbar-width: none;
+    padding: 8px 2px 12px;
+    margin: -8px -2px -12px;
+  }
+  #shopify-section-{{ section.id }} .bcs--carousel .bcs__list::-webkit-scrollbar { display: none; }
+
+  /* Scrollable grid: fixed number of rows, scrolls sideways */
+  #shopify-section-{{ section.id }} .bcs--grid-scroll .bcs__list {
+    grid-template-columns: none;
+    grid-template-rows: repeat(var(--bcs-rows), auto);
+    grid-auto-flow: column;
+    grid-auto-columns: calc((100% - (var(--bcs-cols) - 1) * var(--bcs-gap)) / var(--bcs-cols));
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-behavior: smooth;
+    padding: 8px 2px 16px;
+    margin: -8px -2px 0;
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--bcs-accent) 55%, transparent) transparent;
+  }
+  #shopify-section-{{ section.id }} .bcs--grid-scroll .bcs__list::-webkit-scrollbar { height: 6px; }
+  #shopify-section-{{ section.id }} .bcs--grid-scroll .bcs__list::-webkit-scrollbar-track {
+    background: color-mix(in srgb, var(--bcs-border) 70%, transparent);
+    border-radius: 999px;
+  }
+  #shopify-section-{{ section.id }} .bcs--grid-scroll .bcs__list::-webkit-scrollbar-thumb {
+    background: color-mix(in srgb, var(--bcs-accent) 55%, transparent);
+    border-radius: 999px;
+  }
+
+  /* Auto-scroll (like Vendor Showcase) */
+  #shopify-section-{{ section.id }} .bcs__marquees {
+    display: flex;
+    flex-direction: column;
+    gap: var(--bcs-gap);
+  }
+  #shopify-section-{{ section.id }} .bcs__marquee {
+    overflow: hidden;
+    padding: 8px 0 12px;
+    margin: -8px 0 -12px;
+  }
+  #shopify-section-{{ section.id }} .bcs__track {
+    display: flex;
+    width: max-content;
+    animation: bcs-marquee var(--bcs-speed) linear infinite;
+  }
+  #shopify-section-{{ section.id }} .bcs--reverse .bcs__track,
+  #shopify-section-{{ section.id }} .bcs__marquee--alt .bcs__track { animation-direction: reverse; }
+  #shopify-section-{{ section.id }} .bcs--reverse .bcs__marquee--alt .bcs__track { animation-direction: normal; }
+  #shopify-section-{{ section.id }} .bcs__marquee--alt .bcs__track { animation-delay: calc(var(--bcs-speed) * -.37); }
+  #shopify-section-{{ section.id }} .bcs--pause .bcs__marquees:hover .bcs__track,
+  #shopify-section-{{ section.id }} .bcs--pause .bcs__marquees:focus-within .bcs__track { animation-play-state: paused; }
+  #shopify-section-{{ section.id }} .bcs__group {
+    display: flex;
+    gap: var(--bcs-gap);
+    list-style: none;
+    margin: 0;
+    padding: 0 var(--bcs-gap) 0 0;
+  }
+  #shopify-section-{{ section.id }} .bcs--marquee .bcs-item {
+    flex: 0 0 var(--bcs-card-w);
+    width: var(--bcs-card-w);
+  }
+  @keyframes bcs-marquee {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+  #shopify-section-{{ section.id }} .bcs-item { scroll-snap-align: start; min-width: 0; }
+
+  /* Card */
+  #shopify-section-{{ section.id }} .bcs-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 100%;
+    min-height: calc(var(--bcs-logo-h) + 20px);
+    padding: 10px 12px;
+    border: 1px solid var(--bcs-border);
+    border-radius: var(--bcs-radius);
+    background: var(--bcs-card-bg);
+    box-shadow: 0 1px 2px rgba(16, 24, 40, .05), 0 10px 24px -16px rgba(16, 24, 40, .22);
+    text-align: center;
+    text-decoration: none;
+    color: inherit;
+    overflow: hidden;
+    transition: transform .3s cubic-bezier(.2, .7, .3, 1), box-shadow .3s ease, border-color .3s ease;
+  }
+  #shopify-section-{{ section.id }} .bcs-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 0;
+    height: 3px;
+    border-radius: 0 0 3px 3px;
+    background: var(--bcs-accent);
+    transform: translateX(-50%);
+    transition: width .35s ease;
+  }
+  #shopify-section-{{ section.id }} .bcs-card:hover,
+  #shopify-section-{{ section.id }} a.bcs-card:focus-visible {
+    transform: translateY(-5px);
+    border-color: color-mix(in srgb, var(--bcs-accent) 45%, var(--bcs-border));
+    box-shadow: 0 18px 36px -18px color-mix(in srgb, var(--bcs-accent) 55%, transparent), var(--bcs-shadow);
+    outline: none;
+  }
+  #shopify-section-{{ section.id }} .bcs-card:hover .bcs-card__logo { transform: scale(1.05); }
+  #shopify-section-{{ section.id }} .bcs-card:hover::before,
+  #shopify-section-{{ section.id }} a.bcs-card:focus-visible::before,
+  #shopify-section-{{ section.id }} .bcs-card.is-active::before { width: 46%; }
+  #shopify-section-{{ section.id }} .bcs-card.is-active {
+    border-color: var(--bcs-accent);
+    background: color-mix(in srgb, var(--bcs-accent) 5%, var(--bcs-card-bg));
+    box-shadow: 0 0 0 1px var(--bcs-accent), var(--bcs-shadow);
+  }
+  #shopify-section-{{ section.id }} .bcs-card__check {
+    position: absolute;
+    top: 9px;
+    right: 9px;
+    width: 22px;
+    height: 22px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--bcs-accent);
+    color: #fff;
+    box-shadow: 0 2px 6px color-mix(in srgb, var(--bcs-accent) 40%, transparent);
+  }
+
+  /* Logo */
+  #shopify-section-{{ section.id }} .bcs-card__logo {
+    position: relative;
+    width: 100%;
+    height: var(--bcs-logo-h);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform .3s cubic-bezier(.2, .7, .3, 1);
+  }
+  #shopify-section-{{ section.id }} .bcs-card__img {
+    max-width: 88%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    transition: opacity .3s ease, filter .3s ease;
+  }
+  #shopify-section-{{ section.id }} .bcs-card__img--hover {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    opacity: 0;
+  }
+  #shopify-section-{{ section.id }} .bcs-card.has-hover-logo:hover .bcs-card__img--default,
+  #shopify-section-{{ section.id }} .bcs-card.has-hover-logo.is-active .bcs-card__img--default { opacity: 0; }
+  #shopify-section-{{ section.id }} .bcs-card.has-hover-logo:hover .bcs-card__img--hover,
+  #shopify-section-{{ section.id }} .bcs-card.has-hover-logo.is-active .bcs-card__img--hover { opacity: 1; }
+  #shopify-section-{{ section.id }} .bcs--grayscale .bcs-card:not(.has-hover-logo) .bcs-card__img {
+    filter: grayscale(1);
+    opacity: .65;
+  }
+  #shopify-section-{{ section.id }} .bcs--grayscale .bcs-card:not(.has-hover-logo):hover .bcs-card__img,
+  #shopify-section-{{ section.id }} .bcs--grayscale .bcs-card:not(.has-hover-logo).is-active .bcs-card__img {
+    filter: none;
+    opacity: 1;
+  }
+
+  /* "Shop now" reveal */
+  #shopify-section-{{ section.id }} .bcs-card__cta {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .02em;
+    color: var(--bcs-accent);
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity .25s ease, transform .3s cubic-bezier(.2, .7, .3, 1);
+    pointer-events: none;
+  }
+  #shopify-section-{{ section.id }} .bcs--has-cta a.bcs-card:hover .bcs-card__logo,
+  #shopify-section-{{ section.id }} .bcs--has-cta a.bcs-card:focus-visible .bcs-card__logo { transform: translateY(-6px); }
+  #shopify-section-{{ section.id }} a.bcs-card:hover .bcs-card__cta,
+  #shopify-section-{{ section.id }} a.bcs-card:focus-visible .bcs-card__cta {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  #shopify-section-{{ section.id }} .bcs-card__monogram {
+    width: min(var(--bcs-logo-h), 56px);
+    height: min(var(--bcs-logo-h), 56px);
+    display: grid;
+    place-items: center;
+    border-radius: 18px;
+    background: linear-gradient(135deg, color-mix(in srgb, var(--bcs-accent) 12%, #fff), color-mix(in srgb, var(--bcs-accent) 26%, #fff));
+    color: var(--bcs-accent);
+    font-size: 21px;
+    font-weight: 800;
+    letter-spacing: .02em;
+    transition: background .3s ease, color .3s ease;
+  }
+  #shopify-section-{{ section.id }} .bcs-card:hover .bcs-card__monogram,
+  #shopify-section-{{ section.id }} .bcs-card.is-active .bcs-card__monogram {
+    background: var(--bcs-accent);
+    color: #fff;
+  }
+
+  /* Name (only shown for brands without a logo) */
+  #shopify-section-{{ section.id }} .bcs-card__body { width: 100%; }
+  #shopify-section-{{ section.id }} .bcs-card__name {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--bcs-title);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  #shopify-section-{{ section.id }} .bcs--has-cta a.bcs-card:hover .bcs-card__body { opacity: 0; }
+
+  #shopify-section-{{ section.id }} .bcs__empty {
+    margin: 0;
+    padding: 28px;
+    border: 1px dashed color-mix(in srgb, var(--bcs-accent) 30%, var(--bcs-border));
+    border-radius: 14px;
+    background: rgba(255, 255, 255, .7);
+    text-align: center;
+    color: var(--bcs-text);
+  }
+
+  @media screen and (max-width: 989px) {
+    #shopify-section-{{ section.id }} { --bcs-cols: {{ cols_tablet }}; }
+  }
+  @media screen and (max-width: 749px) {
+    #shopify-section-{{ section.id }} { --bcs-gap: 8px; }
+    #shopify-section-{{ section.id }} .bcs__inner { padding: 0 16px; }
+    #shopify-section-{{ section.id }} .bcs--style-panel .bcs__panel { padding: 14px 12px; border-radius: 14px; }
+    #shopify-section-{{ section.id }} .bcs--marquee.bcs--style-panel .bcs__panel { padding-left: 0; padding-right: 0; }
+    #shopify-section-{{ section.id }} .bcs--marquee.bcs--style-panel .bcs__header { padding: 0 12px; }
+    #shopify-section-{{ section.id }} .bcs__header { align-items: flex-start; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+    #shopify-section-{{ section.id }} .bcs__eyebrow { margin-bottom: 4px; }
+    #shopify-section-{{ section.id }} .bcs__title { font-size: calc({{ section.settings.title_size | default: 28 }}px * .72); }
+    #shopify-section-{{ section.id }} .bcs__subtitle { font-size: 13px; margin-top: 4px; }
+    #shopify-section-{{ section.id }} .bcs__nav { display: none; }
+    #shopify-section-{{ section.id }} .bcs__actions { flex-wrap: wrap; gap: 8px; }
+    #shopify-section-{{ section.id }} .bcs__view-all { padding: 9px 14px; font-size: 13px; }
+    #shopify-section-{{ section.id }} .bcs--grid .bcs__list { grid-template-columns: repeat(var(--bcs-cols-m), minmax(0, 1fr)); }
+    #shopify-section-{{ section.id }} .bcs--grid-scroll .bcs__list,
+    #shopify-section-{{ section.id }} .bcs--carousel .bcs__list {
+      grid-template-columns: none;
+      grid-auto-columns: calc((100% - var(--bcs-cols-m) * var(--bcs-gap)) / (var(--bcs-cols-m) + .4));
+    }
+    #shopify-section-{{ section.id }} .bcs--marquee .bcs-item { flex-basis: calc(var(--bcs-card-w) * .72); width: calc(var(--bcs-card-w) * .72); }
+    #shopify-section-{{ section.id }} .bcs-card { padding: 8px; min-height: calc(var(--bcs-logo-h) * .75 + 16px); border-radius: calc(var(--bcs-radius) * .8); }
+    #shopify-section-{{ section.id }} .bcs-card__logo { height: calc(var(--bcs-logo-h) * .75); }
+    #shopify-section-{{ section.id }} .bcs-card__cta { display: none; }
+    #shopify-section-{{ section.id }} .bcs--has-cta a.bcs-card:hover .bcs-card__logo { transform: none; }
+    #shopify-section-{{ section.id }} .bcs--has-cta a.bcs-card:hover .bcs-card__body { opacity: 1; }
+    #shopify-section-{{ section.id }} .bcs-card__monogram { width: min(calc(var(--bcs-logo-h) * .75), 40px); height: min(calc(var(--bcs-logo-h) * .75), 40px); font-size: 14px; border-radius: 10px; }
+    #shopify-section-{{ section.id }} .bcs-card__name { font-size: 12px; }
+  }
+  @media (hover: none) {
+    #shopify-section-{{ section.id }} .bcs-card__cta { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #shopify-section-{{ section.id }} .bcs-card,
+    #shopify-section-{{ section.id }} .bcs-card__logo,
+    #shopify-section-{{ section.id }} .bcs-card__img,
+    #shopify-section-{{ section.id }} .bcs-card__cta { transition: none; }
+    #shopify-section-{{ section.id }} .bcs--carousel .bcs__list,
+    #shopify-section-{{ section.id }} .bcs--grid-scroll .bcs__list { scroll-behavior: auto; }
+    #shopify-section-{{ section.id }} .bcs__track { animation: none; }
+    #shopify-section-{{ section.id }} .bcs__marquee { overflow-x: auto; }
+    #shopify-section-{{ section.id }} .bcs__marquee--alt { display: none; }
+  }
+</style>
+
+{%- if section.settings.layout == 'marquee' -%}
+  <script>
+    (function () {
+      function initMarquee() {
+        document.querySelectorAll('#shopify-section-{{ section.id }} [data-bcs-marquee]').forEach(function (m) {
+          var total = parseInt(m.getAttribute('data-total'), 10) || 0;
+          m.querySelectorAll('.bcs-item').forEach(function (item, i) {
+            if (i < total) return;
+            item.setAttribute('aria-hidden', 'true');
+            item.querySelectorAll('a').forEach(function (a) { a.setAttribute('tabindex', '-1'); });
+          });
+        });
+      }
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initMarquee);
+      } else {
+        initMarquee();
+      }
+      document.addEventListener('shopify:section:load', function (e) {
+        if (e.detail && e.detail.sectionId === '{{ section.id }}') initMarquee();
+      });
+    })();
+  </script>
+{%- endif -%}
+
+{%- if scrollable -%}
+  <script>
+    (function () {
+      function initBrandCarousel(root) {
+        if (!root || root.dataset.bcsReady) return;
+        var track = root.querySelector('[data-bcs-track]');
+        var prev = root.querySelector('[data-bcs-prev]');
+        var next = root.querySelector('[data-bcs-next]');
+        if (!track || !prev || !next) return;
+        root.dataset.bcsReady = 'true';
+
+        function update() {
+          var max = track.scrollWidth - track.clientWidth - 2;
+          prev.disabled = track.scrollLeft <= 2;
+          next.disabled = track.scrollLeft >= max;
+          var nav = prev.parentNode;
+          if (nav) nav.style.visibility = max <= 0 ? 'hidden' : '';
+        }
+        function step(dir) {
+          track.scrollBy({ left: dir * track.clientWidth * 0.9, behavior: 'smooth' });
+        }
+        prev.addEventListener('click', function () { step(-1); });
+        next.addEventListener('click', function () { step(1); });
+        track.addEventListener('scroll', function () { window.requestAnimationFrame(update); }, { passive: true });
+        window.addEventListener('resize', update);
+
+        // Keep the active brand in view
+        var active = track.querySelector('.bcs-card.is-active');
+        if (active) {
+          var item = active.parentNode;
+          track.scrollLeft = Math.max(0, item.offsetLeft - track.offsetLeft - 8);
+        }
+        update();
+      }
+
+      function initAll() {
+        document.querySelectorAll('#shopify-section-{{ section.id }} [data-brand-category]').forEach(initBrandCarousel);
+      }
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initAll);
+      } else {
+        initAll();
+      }
+      document.addEventListener('shopify:section:load', function (e) {
+        if (e.detail && e.detail.sectionId === '{{ section.id }}') initAll();
+      });
+    })();
+  </script>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "Shop by Brand",
+  "tag": "div",
+  "class": "brand-category-section",
+  "max_blocks": 50,
+  "enabled_on": {
+    "templates": ["collection", "index", "page", "list-collections", "search"]
+  },
+  "settings": [
+    {
+      "type": "header",
+      "content": "Content"
+    },
+    {
+      "type": "text",
+      "id": "eyebrow",
+      "label": "Eyebrow text",
+      "default": "Shop by brand"
+    },
+    {
+      "type": "text",
+      "id": "title",
+      "label": "Title",
+      "default": "Top brands in [collection]",
+      "info": "Use [collection] to insert the collection name."
+    },
+    {
+      "type": "text",
+      "id": "subtitle",
+      "label": "Subtitle",
+      "default": "Trusted manufacturers, filtered in one click"
+    },
+    {
+      "type": "range",
+      "id": "title_size",
+      "label": "Title size",
+      "min": 18,
+      "max": 44,
+      "step": 2,
+      "default": 28,
+      "unit": "px"
+    },
+    {
+      "type": "text",
+      "id": "view_all_label",
+      "label": "View all label",
+      "default": "View all brands"
+    },
+    {
+      "type": "url",
+      "id": "view_all_link",
+      "label": "View all link"
+    },
+    {
+      "type": "header",
+      "content": "Brands"
+    },
+    {
+      "type": "select",
+      "id": "source",
+      "label": "Brands to show",
+      "options": [
+        { "value": "collection", "label": "Vendors in the current collection" },
+        { "value": "blocks", "label": "Only brands added as blocks" }
+      ],
+      "default": "collection",
+      "info": "With \"Vendors in the current collection\", brand blocks are used for logos and order, and are hidden if the brand isn't in the collection."
+    },
+    {
+      "type": "checkbox",
+      "id": "show_other_vendors",
+      "label": "Also show vendors without a logo block",
+      "default": true,
+      "info": "Shown with an initials badge."
+    },
+    {
+      "type": "range",
+      "id": "max_brands",
+      "label": "Maximum brands",
+      "min": 4,
+      "max": 50,
+      "step": 1,
+      "default": 24
+    },
+    {
+      "type": "range",
+      "id": "min_brands",
+      "label": "Hide section if fewer brands than",
+      "min": 1,
+      "max": 6,
+      "step": 1,
+      "default": 2
+    },
+    {
+      "type": "header",
+      "content": "Layout"
+    },
+    {
+      "type": "select",
+      "id": "style",
+      "label": "Section style",
+      "options": [
+        { "value": "panel", "label": "Tinted panel" },
+        { "value": "plain", "label": "Plain" }
+      ],
+      "default": "panel"
+    },
+    {
+      "type": "select",
+      "id": "layout",
+      "label": "Layout",
+      "options": [
+        { "value": "marquee", "label": "Auto-scroll (like Vendor Showcase)" },
+        { "value": "carousel", "label": "Carousel" },
+        { "value": "grid", "label": "Grid" }
+      ],
+      "default": "carousel"
+    },
+    {
+      "type": "checkbox",
+      "id": "grid_scrollable",
+      "visible_if": "{{ section.settings.layout == 'grid' }}",
+      "label": "Make grid scrollable",
+      "default": true,
+      "info": "Keeps the grid to a fixed number of rows and scrolls sideways."
+    },
+    {
+      "type": "select",
+      "id": "grid_rows",
+      "visible_if": "{{ section.settings.layout == 'grid' and section.settings.grid_scrollable }}",
+      "label": "Grid rows (when scrollable)",
+      "options": [
+        { "value": "1", "label": "1" },
+        { "value": "2", "label": "2" },
+        { "value": "3", "label": "3" }
+      ],
+      "default": "2"
+    },
+    {
+      "type": "range",
+      "id": "marquee_speed",
+      "visible_if": "{{ section.settings.layout == 'marquee' }}",
+      "label": "Auto-scroll speed (seconds per loop)",
+      "min": 10,
+      "max": 80,
+      "step": 5,
+      "default": 35,
+      "unit": "s",
+      "info": "Lower = faster."
+    },
+    {
+      "type": "select",
+      "id": "marquee_direction",
+      "visible_if": "{{ section.settings.layout == 'marquee' }}",
+      "label": "Auto-scroll direction",
+      "options": [
+        { "value": "left", "label": "Right to left" },
+        { "value": "right", "label": "Left to right" }
+      ],
+      "default": "left"
+    },
+    {
+      "type": "select",
+      "id": "marquee_rows",
+      "visible_if": "{{ section.settings.layout == 'marquee' }}",
+      "label": "Auto-scroll rows",
+      "options": [
+        { "value": "1", "label": "1" },
+        { "value": "2", "label": "2 (opposite directions)" }
+      ],
+      "default": "1"
+    },
+    {
+      "type": "checkbox",
+      "id": "marquee_pause",
+      "visible_if": "{{ section.settings.layout == 'marquee' }}",
+      "label": "Pause auto-scroll on hover",
+      "default": true
+    },
+    {
+      "type": "range",
+      "id": "marquee_card_width",
+      "visible_if": "{{ section.settings.layout == 'marquee' }}",
+      "label": "Auto-scroll card width",
+      "min": 100,
+      "max": 300,
+      "step": 10,
+      "default": 190,
+      "unit": "px"
+    },
+    {
+      "type": "range",
+      "id": "columns_desktop",
+      "visible_if": "{{ section.settings.layout != 'marquee' }}",
+      "label": "Brands per row (desktop)",
+      "min": 3,
+      "max": 8,
+      "step": 1,
+      "default": 6
+    },
+    {
+      "type": "select",
+      "id": "columns_mobile",
+      "visible_if": "{{ section.settings.layout != 'marquee' }}",
+      "label": "Brands per row (mobile)",
+      "options": [
+        { "value": "2", "label": "2" },
+        { "value": "3", "label": "3" }
+      ],
+      "default": "2"
+    },
+    {
+      "type": "range",
+      "id": "logo_height",
+      "label": "Logo height",
+      "min": 24,
+      "max": 120,
+      "step": 4,
+      "default": 44,
+      "unit": "px"
+    },
+    {
+      "type": "range",
+      "id": "card_radius",
+      "label": "Card corner radius",
+      "min": 0,
+      "max": 24,
+      "step": 2,
+      "default": 14,
+      "unit": "px"
+    },
+    {
+      "type": "checkbox",
+      "id": "grayscale",
+      "label": "Grayscale logos until hover",
+      "default": false,
+      "info": "Applies to brands with only one logo. Brands with both logos swap black & white to color on hover."
+    },
+    {
+      "type": "text",
+      "id": "card_cta",
+      "label": "Card hover text",
+      "default": "Shop now",
+      "info": "Shown when hovering a brand card. Leave empty to hide."
+    },
+    {
+      "type": "header",
+      "content": "Colors"
+    },
+    {
+      "type": "color",
+      "id": "accent_color",
+      "label": "Accent",
+      "default": "#388138"
+    },
+    {
+      "type": "color",
+      "id": "background_color",
+      "label": "Section background",
+      "default": "#ffffff"
+    },
+    {
+      "type": "color",
+      "id": "panel_bg",
+      "label": "Panel background",
+      "default": "#f6f7f9",
+      "info": "Used with the \"Tinted panel\" style."
+    },
+    {
+      "type": "color",
+      "id": "card_bg",
+      "label": "Card background",
+      "default": "#ffffff"
+    },
+    {
+      "type": "color",
+      "id": "card_border",
+      "label": "Card border",
+      "default": "#e6eae6"
+    },
+    {
+      "type": "color",
+      "id": "title_color",
+      "label": "Title and brand name",
+      "default": "#1a1a1a"
+    },
+    {
+      "type": "color",
+      "id": "text_color",
+      "label": "Secondary text",
+      "default": "#6b6b6b"
+    },
+    {
+      "type": "header",
+      "content": "Spacing"
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "label": "Padding top",
+      "min": 0,
+      "max": 100,
+      "step": 4,
+      "default": 12,
+      "unit": "px"
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "label": "Padding bottom",
+      "min": 0,
+      "max": 100,
+      "step": 4,
+      "default": 12,
+      "unit": "px"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "brand",
+      "name": "Brand",
+      "settings": [
+        {
+          "type": "text",
+          "id": "vendor_name",
+          "label": "Vendor name",
+          "info": "Must match the product vendor exactly (e.g. Pfizer, Dynarex)."
+        },
+        {
+          "type": "image_picker",
+          "id": "bw_image",
+          "label": "Black & white logo",
+          "info": "Shown by default."
+        },
+        {
+          "type": "image_picker",
+          "id": "color_image",
+          "label": "Color logo",
+          "info": "Shown on hover and when the brand is selected."
+        },
+        {
+          "type": "url",
+          "id": "link",
+          "label": "Custom link (optional)",
+          "info": "Leave empty to filter the current collection by this brand."
+        },
+        {
+          "type": "checkbox",
+          "id": "open_new_tab",
+          "label": "Open custom link in new tab",
+          "default": false
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Shop by Brand",
+      "category": "Collection",
+      "blocks": [
+        { "type": "brand" },
+        { "type": "brand" },
+        { "type": "brand" },
+        { "type": "brand" }
+      ]
+    }
+  ]
+}
+{% endschema %}

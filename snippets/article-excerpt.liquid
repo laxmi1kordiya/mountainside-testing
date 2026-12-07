@@ -22,6 +22,7 @@
     {% if article.image %}
       <a
         class="article--excerpt-image" href="{{ article.url }}"
+        aria-label="{{ article.title | escape }}"
         {%
           include 'rimg',
           img: article.image,

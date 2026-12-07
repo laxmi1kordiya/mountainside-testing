@@ -1,0 +1,227 @@
+{% comment %}
+  Team Pillars Section
+  Display team members with photos, names, roles, and descriptions
+{% endcomment %}
+
+<section class="team-pillars-section">
+  <div class="container">
+    <h2 class="team-pillars-title">{{ section.settings.title }}</h2>
+
+    <div class="team-pillars-grid">
+      {% for member in section.blocks %}
+        {% if member.settings.page_url != blank %}
+          <a href="{{ member.settings.page_url }}" class="team-member-card team-member-card--link">
+        {% else %}
+          <div class="team-member-card">
+        {% endif %}
+          {% if member.settings.image %}
+            <div class="team-member-image">
+              {{ member.settings.image | image_url: width: 400 | image_tag:
+                alt: member.settings.name,
+                class: 'member-photo'
+              }}
+            </div>
+          {% endif %}
+
+          <h3 class="team-member-name">{{ member.settings.name }}</h3>
+          <p class="team-member-role">{{ member.settings.role }}</p>
+          <p class="team-member-description">{{ member.settings.description }}</p>
+        {% if member.settings.page_url != blank %}
+          </a>
+        {% else %}
+          </div>
+        {% endif %}
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<style>
+  .team-pillars-section {
+    padding: 80px 20px;
+    background: #ffffff;
+  }
+
+  .container {
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  .team-pillars-title {
+    font-size: 40px;
+    font-weight: 700;
+    color: #1a1a1a;
+    margin-bottom: 60px;
+    text-align: left;
+    letter-spacing: -0.5px;
+  }
+
+  .team-pillars-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 50px;
+  }
+
+  .team-member-card {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .team-member-card--link {
+    text-decoration: none;
+    color: inherit;
+    transition: all 0.3s ease;
+  }
+
+  .team-member-card--link:hover {
+    transform: translateY(-8px);
+  }
+
+  .team-member-card--link:hover .team-member-image {
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.15);
+  }
+
+  .team-member-image {
+    width: 100%;
+    aspect-ratio: 1;
+    overflow: hidden;
+    margin-bottom: 24px;
+    background: #f5f5f5;
+    border-radius: 8px;
+    transition: box-shadow 0.3s ease;
+  }
+
+  .member-photo {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .team-member-name {
+    font-size: 20px;
+    font-weight: 700;
+    color: #1a1a1a;
+    margin: 0 0 8px;
+    line-height: 1.2;
+  }
+
+  .team-member-role {
+    font-size: 13px;
+    font-weight: 600;
+    color: #367b36;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin: 0 0 12px;
+  }
+
+  .team-member-description {
+    font-size: 14px;
+    line-height: 1.6;
+    color: #666;
+    margin: 0;
+  }
+
+  @media (max-width: 768px) {
+    .team-pillars-section {
+      padding: 40px 20px;
+    }
+
+    .team-pillars-title {
+      font-size: 28px;
+      margin-bottom: 40px;
+    }
+
+    .team-pillars-grid {
+      grid-template-columns: repeat(2, 1fr);
+      gap: 30px;
+    }
+
+    .team-member-image {
+      margin-bottom: 16px;
+    }
+
+    .team-member-name {
+      font-size: 16px;
+    }
+
+    .team-member-role {
+      font-size: 12px;
+    }
+
+    .team-member-description {
+      font-size: 13px;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .team-pillars-grid {
+      grid-template-columns: 1fr;
+      gap: 24px;
+    }
+  }
+</style>
+
+{% schema %}
+{
+  "name": "Team Pillars",
+  "settings": [
+    {
+      "type": "text",
+      "id": "title",
+      "label": "Section Title",
+      "default": "Meet the Team"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "team_member",
+      "name": "Team Member",
+      "settings": [
+        {
+          "type": "image_picker",
+          "id": "image",
+          "label": "Photo"
+        },
+        {
+          "type": "text",
+          "id": "name",
+          "label": "Name"
+        },
+        {
+          "type": "text",
+          "id": "role",
+          "label": "Role / Title"
+        },
+        {
+          "type": "textarea",
+          "id": "description",
+          "label": "Description"
+        },
+        {
+          "type": "text",
+          "id": "page_url",
+          "label": "Team Member Detail Page URL",
+          "placeholder": "/pages/marty-sr"
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Team Pillars",
+      "blocks": [
+        {
+          "type": "team_member"
+        },
+        {
+          "type": "team_member"
+        },
+        {
+          "type": "team_member"
+        }
+      ]
+    }
+  ]
+}
+{% endschema %}

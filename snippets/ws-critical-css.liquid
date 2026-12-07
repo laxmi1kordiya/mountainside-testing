@@ -1,4 +1,45 @@
 {% if template.name == 'index' %}<style id='ws-critical-css'>{% render 'critical-css-home' %}</style>
-{% elsif template.name == 'product' %}<style id='ws-critical-css'>{% render 'critical-css-product' %}</style>
+{% elsif template.name == 'product' %}<style id='ws-critical-css'>{% render 'critical-css-product' %}
+/* Gallery CLS guard: before Flickity JS initializes, keep only the selected slide in flow so the gallery does not stack tall then collapse. Applied at first paint regardless of Sass compilation. */
+.product-gallery--image{margin:0}
+.product-gallery--slider:not(.flickity-enabled){aspect-ratio:var(--pg-ar,1)}
+.product-gallery--slider.product-gallery--has-images:not(.flickity-enabled) .product-gallery--image:not(.image--selected){position:absolute!important;opacity:0;pointer-events:none}
+/* Mobile product reorder — inlined critical to prevent CLS (blocks paint in final order at first paint). Final geometry values match async custom.css so its later re-apply causes no shift. */
+@media screen and (min-width: 721px) and (max-width: 1023px) {
+  .product--outer {
+    display: flex !important;
+    align-items: flex-start !important;
+    flex-wrap: nowrap;
+    font-size: initial;
+  } 
+}
+@media screen and (min-width: 1024px) {
+    .product--outer {
+    display: flex !important;
+    align-items: flex-start !important;
+    flex-wrap: nowrap;
+    font-size: initial;
+  }
+}
+@media screen and (max-width:720px){
+.product--outer{flex-direction:column;padding-right:10px;padding-left:10px;gap:5px}
+.layout--three-col .product-pricing-sidebar{display:none!important}
+.product-main,.product-details:not(.product-details--continued){display:contents}
+.product--outer .product-details--continued{display:contents}
+.product-gallery--slider{max-width:60%!important;margin-right:auto;margin-left:auto;padding-right:0;padding-left:0}
+.product-gallery{order:3}
+.product-gallery .flickity-viewport{min-height:0}
+.product--outer .product-details>*{order:40}
+.product--outer .product-details>.product-title-block{order:1;margin-top:12px}
+.product--outer .product-details>.product-app{order:2}
+.product--outer .product-details>.product-pricing{order:4}
+.product--outer .product-details>.edn{order:4}
+.product--outer .product-form--regular{order:5}
+.product--outer .product-details>.product-vendor-sku-row{order:6}
+.product--outer .product-details>.product-shipping-mobile{order:8}
+.product--outer .product-details>.product-icon-row--desktop-3{order:9}
+.product--outer .product-details>.product-icon-row--desktop-4{order:10}
+.product-icon-row-sidebar {display: none;}
+}</style>
 {% elsif template.name == 'collection' %}<style id='ws-critical-css'>{% render 'critical-css-collection' %}</style>
 {% endif %}

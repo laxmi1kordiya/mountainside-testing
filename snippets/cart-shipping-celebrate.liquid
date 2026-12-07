@@ -1,0 +1,84 @@
+{% comment %}
+  =============================================================================
+  cart-shipping-celebrate.liquid
+
+  Fires the confetti burst when the cart crosses the free-shipping threshold,
+  wherever that happens and whoever is drawing the progress bar.
+
+  WHY THIS EXISTS SEPARATELY
+  The burst was originally wired to the theme's own bars - the drawer's, then
+  the cart page's. That only works while the theme is the thing rendering the
+  bar, and on the cart page it is not: the visible bar comes from an app, so a
+  hook into .cart-shipping-progress-wrapper never ran.
+
+  So this watches the cart itself instead of the UI. Every Shopify cart
+  mutation goes through /cart/add, /cart/change, /cart/update or /cart/clear,
+  whatever code issues it - theme, app, or the customer's own quantity box - so
+  intercepting those and re-reading the total catches the crossing in all of
+  them. Nothing here depends on a selector anyone else owns.
+
+  The burst itself lives in cart-drawer.js and is exposed as
+  window.fireCartConfetti, so there is one implementation to tune.
+  =============================================================================
+{% endcomment %}
+
+<script>
+  (function () {
+    // Cents. Matches FREE_SHIPPING_THRESHOLD in static-cart.liquid and the
+    // cart-drawer section's free_shipping_threshold setting - change all three
+    // together, or the bar and the celebration will disagree.
+    var THRESHOLD = 12500;
+
+    // null until the first reading, so a cart already over the threshold when
+    // the page loads does not celebrate on arrival. It fires on the crossing.
+    var unlocked = null;
+
+    function check(total) {
+      if (typeof total !== 'number' || isNaN(total)) return;
+      var nowUnlocked = total >= THRESHOLD;
+      if (unlocked === false && nowUnlocked && typeof window.fireCartConfetti === 'function') {
+        window.fireCartConfetti();
+      }
+      unlocked = nowUnlocked;
+    }
+
+    function readCart() {
+      // cache: 'no-store' because a stale total would either miss the crossing
+      // or replay one that already happened.
+      return fetch('{{ routes.cart_url }}.js', { cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (c) { if (c) check(c.total_price); })
+        .catch(function () {});
+    }
+
+    var CART_WRITE = /\/cart\/(add|change|update|clear)/;
+
+    // Both transports: apps and themes are split between them, and the theme
+    // itself uses fetch in the drawer and XHR elsewhere.
+    var origFetch = window.fetch;
+    if (origFetch) {
+      window.fetch = function (input) {
+        var url = typeof input === 'string' ? input : (input && input.url) || '';
+        var result = origFetch.apply(this, arguments);
+        if (CART_WRITE.test(url)) result.then(function () { readCart(); }, function () {});
+        return result;
+      };
+    }
+
+    var origOpen = XMLHttpRequest.prototype.open;
+    XMLHttpRequest.prototype.open = function (method, url) {
+      if (CART_WRITE.test(url || '')) {
+        this.addEventListener('load', function () { readCart(); });
+      }
+      return origOpen.apply(this, arguments);
+    };
+
+    // Establish the baseline from the cart the page was loaded with, so the
+    // very next change is measured against a known state rather than null.
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', readCart);
+    } else {
+      readCart();
+    }
+  })();
+</script>

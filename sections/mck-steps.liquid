@@ -1,0 +1,54 @@
+{{ 'mck-alt.css' | asset_url | stylesheet_tag }}
+
+<section class="mck mck-blk">
+  <div class="mck-wrap">
+    <div class="mck-sh">
+      {%- if section.settings.eyebrow != blank -%}<span class="mck-eyebrow">{{ section.settings.eyebrow }}</span>{%- endif -%}
+      <h2 class="mck-h2">{{ section.settings.heading }}</h2>
+      {%- if section.settings.text != blank -%}<p>{{ section.settings.text }}</p>{%- endif -%}
+    </div>
+    <div class="mck-steps" style="--cols: {{ section.blocks.size | at_least: 1 | at_most: 4 }}">
+      {%- for block in section.blocks -%}
+        <div class="mck-card mck-step" {{ block.shopify_attributes }}>
+          <div class="n">{{ forloop.index }}</div>
+          <h3>{{ block.settings.title }}</h3>
+          <div>{{ block.settings.text }}</div>
+          {%- if block.settings.meta != blank -%}<span class="meta">{{ block.settings.meta }}</span>{%- endif -%}
+        </div>
+      {%- endfor -%}
+    </div>
+    {%- if section.settings.note != blank -%}
+      <div class="mck-keep">{% render 'mck-icon', name: 'info' %}<span>{{ section.settings.note }}</span></div>
+    {%- endif -%}
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "McKesson alt: Steps",
+  "tag": "div",
+  "class": "mck-section",
+  "settings": [
+    { "type": "text", "id": "eyebrow", "label": "Small label", "default": "How switching works" },
+    { "type": "text", "id": "heading", "label": "Heading", "default": "Switch in 3 simple steps" },
+    { "type": "text", "id": "text", "label": "Text", "default": "No sales meeting. No contract. Your team keeps ordering the same products." },
+    { "type": "richtext", "id": "note", "label": "Note under steps", "default": "<p><strong>You don't have to leave McKesson to try us.</strong> Many practices keep two suppliers. Start with one order and compare.</p>" }
+  ],
+  "max_blocks": 4,
+  "blocks": [
+    { "type": "step", "name": "Step", "settings": [
+      { "type": "text", "id": "title", "label": "Title", "default": "Send your list" },
+      { "type": "richtext", "id": "text", "label": "Text", "default": "<p>Upload a McKesson invoice or a photo of your shelf.</p>" },
+      { "type": "text", "id": "meta", "label": "Tag", "default": "Takes 2 minutes" }
+    ] }
+  ],
+  "presets": [{
+    "name": "McKesson alt: Steps",
+    "blocks": [
+      { "type": "step", "settings": { "title": "Send your list", "text": "<p>Upload a McKesson invoice, a SupplyManager export, or a photo of your shelf. Or just email it to sales@mountainside-medical.com.</p>", "meta": "Takes 2 minutes" } },
+      { "type": "step", "settings": { "title": "We match and price it", "text": "<p>Our team finds the same or equal product for every line and sends a ready-to-pay cart.</p>", "meta": "Within 1 business day" } },
+      { "type": "step", "settings": { "title": "Order your way", "text": "<p>Pay by card and ship today, or use net 30 once your practice account is approved.</p>", "meta": "Net 30 approval: 3 to 5 business days" } }
+    ]
+  }]
+}
+{% endschema %}

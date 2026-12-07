@@ -22,8 +22,8 @@
    Content Section Spacing — 30px uniform
    Excludes: header, footer, nav, announcement
    ======================================== */
-.logo-showcase--section,
-.vendor-showcase--section,
+/* .logo-showcase--section, */
+/* .vendor-showcase--section, */
 .collection-list--section,
 /* .product-recommendations--section, */
 .featured-collection--section,
@@ -48,7 +48,28 @@
   margin-top: 20px;
 }
 .site-navigation a {
-  padding: 12px 14px;
+  padding: 12px 11px;
+}
+
+/* Main menu labels never truncate. The theme base ellipsizes depth-1 links
+   when the row is tight, and the 10-item menu set in admin trips that below
+   ~1300px ("Medical Suppli..."). Tighten padding and type first; if the row is
+   still too narrow, let it wrap to a second line instead of cutting words. */
+@media (min-width: 1001px) and (max-width: 1320px) {
+  .custom-header__nav .navmenu-depth-1 {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .custom-header__nav .navmenu-depth-1 > li {
+    flex: 0 0 auto;
+  }
+  .custom-header__nav .navmenu-depth-1 > li > .navmenu-link {
+    overflow: visible;
+    text-overflow: clip;
+    padding-left: 8px;
+    padding-right: 8px;
+    font-size: 15px;
+  }
 }
 
 
@@ -61,18 +82,22 @@
   gap: 10px;
 }
 
-.product-vendor-sku-row .product-vendor {
-  margin: 0;
-}
-
+/* .product-vendor-sku-row .product-vendor,
 .product-vendor-sku-row .product-sku {
   margin: 0;
-}
+  font-size: 14px;
+  line-height: 1.4;
+} */
 
 .product-vendor-sku-row .product-vendor + .product-sku::before {
   content: "|";
   margin-right: 10px;
   color: #999;
+}
+
+.product-vendor-label,
+.product-sku-label {
+  font-weight: 700;
 }
 
 /* ========================================
@@ -82,11 +107,11 @@
   border-radius: 6px !important;
 }
 
-.product-form--buttons-row {
+/* .product-form--buttons-row {
   display: flex !important;
   flex-direction: column !important;
   gap: 12px !important;
-}
+} */
 
 @media screen and (max-width: 767px) {
   .product-form--buttons-row {
@@ -100,6 +125,8 @@
   }
 }
 
+/* Desktop single-line qty + Add to cart — moved to theme.scss (render-blocking). */
+
 .shopify-payment-button__button {
   border-radius: 6px !important;
 }
@@ -107,6 +134,8 @@
 .shopify-payment-button__button--unbranded {
   border-radius: 6px !important;
 }
+
+/* Brand logo above the product image — moved to theme.scss (render-blocking). */
 
 /* ========================================
    Sticky Product Bar - Bottom Fixed Bar
@@ -148,7 +177,7 @@
   width: 50px;
   height: 50px;
   object-fit: cover;
-  border-radius: 6px;
+  /* border-radius: 16px; */
   border: 1px solid #e5e5e5;
 }
 
@@ -174,6 +203,18 @@
 .sticky-product-bar__reviews {
   display: flex;
   align-items: center;
+}
+
+/* Hide the Judge.me preview badge when a product has no reviews, so the empty
+   "No reviews" rating isn't shown. Also collapse its wrapper (the app block's
+   .product-app and the theme block's .jdgm-widget) so it leaves no gap in the
+   product info column. */
+.jdgm-prev-badge[data-number-of-reviews="0"] {
+  display: none !important;
+}
+.product-app:has(.jdgm-prev-badge[data-number-of-reviews="0"]),
+.jdgm-preview-badge:has(.jdgm-prev-badge[data-number-of-reviews="0"]) {
+  display: none !important;
 }
 
 .sticky-product-bar__reviews .jdgm-preview-badge {
@@ -231,7 +272,7 @@
   background-color: #f8971c;
   color: #ffffff;
   border: none;
-  border-radius: 6px;
+  border-radius: 16px;
   padding: 12px 24px;
   font-size: 14px;
   font-weight: 600;
@@ -265,7 +306,7 @@
   background-color: #4dbe4d;
   color: #ffffff;
   border: none;
-  border-radius: 6px;
+  border-radius: 16px;
   padding: 12px 24px;
   font-size: 14px;
   font-weight: 600;
@@ -299,7 +340,7 @@
   background-color: #cccccc;
   color: #888888;
   border: none;
-  border-radius: 6px;
+  border-radius: 16px;
   padding: 12px 40px;
   font-size: 14px;
   font-weight: 600;
@@ -308,19 +349,33 @@
   letter-spacing: 0.5px;
 }
 
-/* License Required Message */
+/* License Required Message — matches the product-page rx-pill (stop palette) */
 .sticky-product-bar__license-msg {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  background-color: #fff3cd;
-  color: #856404;
-  border: 1px solid #ffc107;
-  border-radius: 6px;
-  padding: 10px 16px;
-  font-size: 13px;
+  gap: 7px;
+  background-color: #fdeceb;
+  color: #7a241b;
+  border: 1px solid #c0392b;
+  border-radius: 999px;
+  padding: 7px 14px;
+  font-size: 12.5px;
   font-weight: 600;
   white-space: nowrap;
+}
+
+/* Verified (allowed) variant of the sticky Rx pill */
+.sticky-product-bar__license-msg--ok {
+  background-color: #e8f5ec;
+  color: #1e4a2d;
+  border-color: #2d5a3d;
+}
+
+/* In-progress (automatic verification / manual review) variant — amber */
+.sticky-product-bar__license-msg--processing {
+  background-color: #fff6e0;
+  color: #6b4e07;
+  border-color: #c08a12;
 }
 
 .sticky-product-bar__license-icon {
@@ -331,42 +386,7 @@
   letter-spacing: 0.3px;
 }
 
-/* Variant Selectors in Sticky Bar */
-.sticky-product-bar__variant-selectors {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.sticky-product-bar__variant-field {
-  position: relative;
-}
-
-.sticky-product-bar__variant-select {
-  appearance: none;
-  -webkit-appearance: none;
-  background: #f5f5f5 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23333'/%3E%3C/svg%3E") no-repeat right 10px center;
-  border: 1px solid #ddd;
-  border-radius: 6px;
-  padding: 8px 28px 8px 10px;
-  font-size: 12px;
-  font-weight: 500;
-  color: #333;
-  cursor: pointer;
-  min-width: 100px;
-  max-width: 160px;
-  height: 38px;
-  transition: border-color 0.2s ease;
-}
-
-.sticky-product-bar__variant-select:focus {
-  outline: none;
-  border-color: #367b36;
-}
-
-.sticky-product-bar__variant-select:hover {
-  border-color: #999;
-}
+/* Sticky-bar variant select base styles — moved to theme.scss (render-blocking). */
 
 /* Tablet Responsive */
 @media screen and (max-width: 768px) {
@@ -462,6 +482,9 @@
   }
 }
 
+/* Mobile sticky bar (always visible) + single ATC + page padding —
+   moved to theme.scss (render-blocking). */
+
 /* Mobile Responsive */
 @media screen and (max-width: 480px) {
   .sticky-product-bar__inner {
@@ -554,11 +577,11 @@
 
   .sticky-product-bar__variant-select {
     width: 100%;
-    font-size: 11px;
+    font-size: 14px;
     padding: 6px 24px 6px 8px;
     min-width: 0;
     max-width: none;
-    height: 34px;
+    height: 50px;
   }
 
   .sticky-product-bar__atc-btn {
@@ -633,291 +656,6 @@
 }
 
 /* ========================================
-   Cart Notification Dropdown
-   ======================================== */
-
-.cart-notification-wrapper {
-  position: fixed !important; /* Overrides inline style="position: relative;" in layout/theme.liquid */
-  top: 0;
-  left: 0;
-  right: 0;
-  width: 100%;
-  z-index: 9999;
-  pointer-events: auto; /* Allow interaction with notification controls */
-}
-
-.cart-notification {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 9999;
-  pointer-events: auto;
-  background-color: #ffffff;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
-  opacity: 0;
-  visibility: hidden;
-  transform: translateY(-10px);
-  transition: opacity 0.3s ease, transform 0.3s ease, visibility 0.3s;
-  max-height: 400px;
-  overflow-y: auto;
-}
-
-.cart-notification--visible {
-  opacity: 1;
-  visibility: visible;
-  transform: translateY(0);
-}
-
-.cart-notification__inner {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 20px 30px;
-  display: flex;
-  align-items: flex-start;
-  gap: 20px;
-}
-
-.cart-notification__content {
-  flex: 1;
-  min-width: 0;
-}
-
-.cart-notification__header {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 16px;
-}
-
-.cart-notification__check {
-  color: #4CAF50;
-  flex-shrink: 0;
-}
-
-.cart-notification__title {
-  font-size: 18px;
-  font-weight: 700;
-  color: #0e0e0e;
-  margin: 0;
-}
-
-.cart-notification__product {
-  display: flex;
-  align-items: flex-start;
-  gap: 16px;
-  padding: 16px;
-  background-color: #f9f9f9;
-  border-radius: 8px;
-}
-
-.cart-notification__image {
-  flex-shrink: 0;
-  width: 80px;
-  height: 80px;
-  border-radius: 6px;
-  overflow: hidden;
-  border: 1px solid #e5e5e5;
-}
-
-.cart-notification__image img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.cart-notification__product-info {
-  flex: 1;
-  min-width: 0;
-}
-
-.cart-notification__product-title {
-  font-size: 15px;
-  font-weight: 600;
-  color: #0e0e0e;
-  margin: 0 0 8px 0;
-  line-height: 1.4;
-}
-
-.cart-notification__product-variant {
-  font-size: 13px;
-  color: #666;
-  margin: 0 0 8px 0;
-}
-
-.cart-notification__product-qty {
-  font-size: 13px;
-  color: #666;
-  margin: 0;
-}
-
-.cart-notification__actions {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  align-items: flex-end;
-  flex-shrink: 0;
-}
-
-.cart-notification__subtotal {
-  text-align: right;
-}
-
-.cart-notification__subtotal-label {
-  font-size: 13px;
-  color: #666;
-  margin: 0 0 4px 0;
-}
-
-.cart-notification__subtotal-value {
-  font-size: 20px;
-  font-weight: 700;
-  color: #0e0e0e;
-  margin: 0;
-}
-
-.cart-notification__buttons {
-  display: flex;
-  gap: 10px;
-}
-
-.cart-notification__btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 12px 24px;
-  font-size: 14px;
-  font-weight: 600;
-  border-radius: 6px;
-  text-decoration: none;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  border: none;
-  white-space: nowrap;
-}
-
-.cart-notification__btn--view-cart {
-  background-color: #f8971c;
-  color: #ffffff;
-}
-
-.cart-notification__btn--view-cart:hover {
-  background-color: #e0880f;
-  color: #ffffff;
-}
-
-.cart-notification__btn--checkout {
-  background-color: #4CAF50;
-  color: #ffffff;
-}
-
-.cart-notification__btn--checkout:hover {
-  background-color: #45a049;
-  color: #ffffff;
-}
-
-.cart-notification__close {
-  position: absolute;
-  top: 20px;
-  right: 20px;
-  width: 32px;
-  height: 32px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background-color: transparent;
-  border: none;
-  border-radius: 50%;
-  cursor: pointer;
-  transition: background-color 0.2s ease;
-  color: #666;
-  font-size: 24px;
-  line-height: 1;
-}
-
-.cart-notification__close:hover {
-  background-color: #f0f0f0;
-}
-
-/* Tablet Responsive */
-@media screen and (max-width: 768px) {
-  .cart-notification__inner {
-    padding: 16px 20px;
-    flex-direction: column;
-  }
-
-  .cart-notification__actions {
-    width: 100%;
-    align-items: stretch;
-  }
-
-  .cart-notification__subtotal {
-    text-align: left;
-  }
-
-  .cart-notification__buttons {
-    width: 100%;
-  }
-
-  .cart-notification__btn {
-    flex: 1;
-    padding: 10px 16px;
-    font-size: 13px;
-  }
-}
-
-/* Mobile Responsive */
-@media screen and (max-width: 480px) {
-  .cart-notification__inner {
-    padding: 14px 16px;
-  }
-
-  .cart-notification__title {
-    font-size: 16px;
-  }
-
-  .cart-notification__product {
-    gap: 12px;
-    padding: 12px;
-  }
-
-  .cart-notification__image {
-    width: 60px;
-    height: 60px;
-  }
-
-  .cart-notification__product-title {
-    font-size: 14px;
-  }
-
-  .cart-notification__product-variant,
-  .cart-notification__product-qty {
-    font-size: 12px;
-  }
-
-  .cart-notification__subtotal-label {
-    font-size: 12px;
-  }
-
-  .cart-notification__subtotal-value {
-    font-size: 18px;
-  }
-
-  .cart-notification__btn {
-    padding: 10px 14px;
-    font-size: 12px;
-  }
-
-  .cart-notification__close {
-    top: 14px;
-    right: 14px;
-    width: 28px;
-    height: 28px;
-    font-size: 20px;
-  }
-}
-
-/* ========================================
    Low Stock Badge
    ======================================== */
 
@@ -930,7 +668,7 @@
   font-weight: 600;
   text-transform: uppercase;
   border-radius: 4px;
-  margin-top: -2px;
+  /* margin-top: -2px; */
   letter-spacing: 0.3px;
 }
 
@@ -944,6 +682,10 @@
   z-index: 5;
 }
 
+/* .layout--three-col .product-pricing-sidebar ,.layout--three-col .product-pricing-sidebar .badge--low-stock {
+  display: none !important;
+} */
+
 
 /* ========================================
    Product Card Buttons (Collection Pages)
@@ -953,23 +695,90 @@
 .productitem {
   display: flex;
   flex-direction: column;
+  border-radius: 16px;
 }
 
 .productitem--info {
   display: flex;
   flex-direction: column;
   flex-grow: 1;
-  gap: 2px;
+  gap: 4px;
 }
 
-/* Fix product title to 2 lines max with ellipsis */
-.productitem--title {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  margin: 0 0 4px 0;
+/* ========================================
+   Product Page — Stock Status Block
+   ======================================== */
+.product-stock-status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.product-stock-status__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.product-stock-status__icon--in {
+  background: rgba(39, 174, 96, 0.1);
+  position: relative;
+}
+.product-stock-status__icon--low {
+  background: rgba(230, 126, 34, 0.1);
+  position: relative;
+}
+.product-stock-status__icon--out {
+  background: rgba(192, 57, 43, 0.1);
+  position: relative;
+}
+.product-stock-status__icon::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: currentColor;
+  animation: stock-pulse 2s ease-out infinite;
+}
+@keyframes stock-pulse {
+  0% { opacity: 0.3; transform: scale(1); }
+  100% { opacity: 0; transform: scale(2); }
+}
+.product-stock-status__icon > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 0;
+}
+.product-stock-status__icon svg {
+  width: 16px;
+  height: 16px;
+  display: block;
+}
+.product-stock-status__text {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+/* Single product tag: show the Stock status and the lone tag on one line.
+   Liquid wraps the two adjacent blocks in this row only when there's exactly
+   one custom.product_tags value. */
+.stock-tags-inline {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.stock-tags-inline .product-tags {
+  margin: 0;
+}
+.stock-tags-inline .product-tags__list {
+  margin-bottom: 0;
 }
 
 /* Vendor Row */
@@ -984,6 +793,20 @@
   color: #666;
 }
 
+/* Brand logo (from the "brand" metaobject, keyed by vendor handle) shown in place of the vendor name */
+.productitem--brand-logo,
+.productitem--brand-logo a {
+  display: inline-flex;
+  align-items: center;
+}
+/* .productitem--brand-logo img {
+  height: 18px;
+  width: auto;
+  max-width: 65px;
+  object-fit: contain;
+  display: block;
+} */
+
 /* Reviews Row */
 .productitem--reviews-row {
   display: flex;
@@ -997,6 +820,214 @@
   align-items: center;
 }
 
+/* ========================================
+   Collection extra-discount badge (product cards)
+   "EXTRA 5%" chip + price after the extra percent, between the price row and
+   the buttons. Markup: snippets/extra-discount-card-badge.liquid.
+   ======================================== */
+/* One line, always: nothing wraps. The chip and price are fixed-width; the
+   note is the only flexible item, so it shrinks (and truncates) first - and
+   the container queries below drop it before that can happen. */
+.productitem--xd-wrap {
+  container-type: inline-size;
+  min-width: 0;
+}
+.productitem--xd {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 7px;
+  margin: 6px 0 2px;
+  padding: 5px 8px;
+  border: 1.5px dashed #2A622A;
+  border-radius: 8px;
+  background: #F3F8F3;
+  line-height: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+.productitem--xd-chip {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 7px;
+  border-radius: 5px;
+  background: #2A622A;
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.productitem--xd-chip-short { display: none; }
+.productitem--xd-price {
+  flex: 0 0 auto;
+  font-size: 17px;
+  font-weight: 800;
+  color: #2A622A;
+  white-space: nowrap;
+}
+.productitem--xd-note {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: #367B36;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Sized by the card, not the viewport, and all three parts stay visible as
+   long as they can: the row steps its sizes down as the card narrows.
+   Full size needs about 260px; the compact tier fits "EXTRA 5%" + "$ 242.25"
+   + "at checkout" into about 205px (the 4-5 column desktop grid); only below
+   that is the note dropped, and the "-5%" chip is used on the narrowest cards.
+   Browsers without container queries keep the full row and let the note
+   truncate with an ellipsis. */
+@container (max-width: 279px) {
+  .productitem--xd { gap: 5px; padding: 4px 6px; }
+  .productitem--xd-chip { padding: 3px 5px; font-size: 11.5px; letter-spacing: 0.03em; }
+  .productitem--xd-price { font-size: 15px; }
+  .productitem--xd-note { font-size: 12px; }
+}
+@container (max-width: 204px) {
+  .productitem--xd-note { display: none; }
+}
+/* Phone grid (2 cards per row, roughly 150-170px): the note is gone, so the
+   "EXTRA 5%" chip and the price go back up a step and the box gets a little
+   taller - it should read like the price line above it, not like a footnote. */
+@container (max-width: 169px) {
+  .productitem--xd { gap: 6px; padding: 6px 7px; }
+  .productitem--xd-chip { padding: 4px 6px; font-size: 10.5px; letter-spacing: 0.03em; }
+  .productitem--xd-price { font-size: 17px; }
+}
+/* Only when "EXTRA 5%" + price can no longer share the line (3-up on a small
+   phone) does the chip shorten to "-5%". */
+@container (max-width: 154px) {
+  .productitem--xd { gap: 5px; padding: 5px 6px; }
+  .productitem--xd-chip { padding: 3px 6px; font-size: 10.5px; }
+  .productitem--xd-chip-long { display: none; }
+  .productitem--xd-chip-short { display: inline; }
+  .productitem--xd-price { font-size: 16px; }
+}
+/* List view keeps the row compact beside the horizontal card. */
+.productgrid-listview .productitem--xd { margin: 4px 0; }
+
+/* ========================================
+   4th July swallowtail price badge (collection cards)
+   ======================================== */
+.jcb-wrap {
+  margin: 4px 0 4px;
+}
+.jcb-stripe {
+  display: block;
+  height: 4px;
+  width: 100%;
+  background: repeating-linear-gradient(
+    90deg,
+    #b22234 0,
+    #b22234 11px,
+    #ffffff 11px,
+    #ffffff 17px
+  );
+}
+.jcb {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 17px 7px 7px;
+  background: #16213f;
+  color: #fff;
+  /* Swallowtail notch on the right end */
+  clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 50%, 100% 100%, 0 100%);
+}
+.jcb--over {
+  background: #2f6b34;
+}
+.jcb__icon {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+}
+.jcb__icon svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.jcb__icon--image { width: 24px; height: 24px; }
+.jcb__icon--image img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.jcb__copy {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.15;
+}
+.jcb__heading {
+  display: block;
+  font-size: 9.9px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+  /* Keep long words (e.g. "INDEPENDENCE") inside the copy column so they never
+     overflow under the price pill on narrow cards. */
+  overflow-wrap: anywhere;
+}
+.jcb__sub {
+  display: block;
+  font-size: 8.9px;
+  opacity: 0.9;
+  margin-top: 2px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+/* Third column: price pill, vertically centred against the text block. */
+.jcb__price {
+  flex: 0 0 auto;
+  margin-left: auto;
+  background: #fff;
+  color: #16213f;
+  font-weight: 800;
+  font-size: 12px;
+  line-height: 1;
+  padding: 6px 12px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.jcb--over .jcb__price {
+  color: #2f6b34;
+}
+/* Three states. Default shows --below only. */
+.jcb__sub--over,
+.jcb__sub--cart { display: none; }
+
+/* Item price clears the threshold → green "Qualifying order" + price (.jcb--over
+   already paints the badge green). */
+.jcb--over .jcb__sub--below { display: none; }
+.jcb--over .jcb__sub--over { display: block; }
+.jcb__sub.jcb__sub--cart{font-size: 10.9px;}
+
+/* Live cart total clears the threshold → green confirmation message, keep the
+   price, drop the "INDEPENDENCE DAY" heading. Wins over the per-product state. */
+body.cart-qualified .jcb { background: #2f6b34; }
+body.cart-qualified .jcb__heading { display: none; }
+body.cart-qualified .jcb__sub--below,
+body.cart-qualified .jcb__sub--over { display: none; }
+body.cart-qualified .jcb__sub--cart { display: block; }
+body.cart-qualified .jcb__price { color: #2f6b34; }
+/* Tighten the badge on narrow (2-up) mobile cards so the copy and price pill
+   share the row without crowding. */
+@media (max-width: 749px) {
+  .jcb {
+    gap: 4px;
+    padding: 6px 14px 6px 7px;
+  }
+  .jcb__heading { font-size: 9px; letter-spacing: 0.2px; }
+  .jcb__sub { font-size: 8px; }
+  .jcb__price { font-size: 11px; padding: 5px 9px; }
+}
+
 /* Description Row */
 .productitem--description-row {
   display: flex;
@@ -1006,23 +1037,6 @@
 /* Hide product-ratings on product page (not used, using Judge.me instead) */
 .product-ratings {
   display: none !important;
-}
-
-/* Variant Selector Row */
-.productitem--variants-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 0 0 2px 0;
-  width: 100%;
-}
-
-.productitem--option-field {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-  flex: 0 0 auto;
-  max-width: 140px;
 }
 
 .productitem--option-label {
@@ -1038,7 +1052,6 @@
   -webkit-appearance: none;
   -moz-appearance: none;
   width: 100%;
-  max-width: 140px;
   padding: 6px 24px 6px 8px;
   border: 1px solid #ddd;
   border-radius: 4px;
@@ -1075,27 +1088,6 @@
 .productitem--option-select option {
   color: #333;
   background: white;
-}
-
-/* Responsive Variant Widths */
-@media screen and (max-width: 767px) {
-  .productitem--option-field {
-    max-width: 120px;
-  }
-
-  .productitem--option-select {
-    max-width: 120px;
-  }
-}
-
-@media screen and (max-width: 479px) {
-  .productitem--option-field {
-    max-width: 100%;
-  }
-
-  .productitem--option-select {
-    max-width: 100%;
-  }
 }
 
 /* Vendor link styling */
@@ -1139,49 +1131,18 @@
   margin-bottom: 0;
 }
 
-/* Remove extra space after collection section */
-/* .collection--section {
-  margin-bottom: 0 !important;
-  padding-bottom: 20px !important;
-} */
-
 /* Fix product image size for consistent alignment */
 .productitem--image {
   aspect-ratio: 1 / 1;
   overflow: hidden;
+  position: relative;
 }
 
-.productitem--image img,
-.productitem--image .rimg-canvas {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-
-.productitem--buttons {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  margin-top: auto;
-  width: 100%;
+[data-product-item]:hover .productitem--image img:first-of-type {
+  opacity: 1;
 }
 
 .productitem--atc-btn {
-  grid-column: 2 / 3;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: none;
-  border-radius: 5px;
-  padding: 8px 6px;
-  font-size: 10px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background-color 0.2s ease, transform 0.2s ease;
-  text-transform: uppercase;
-  letter-spacing: 0.2px;
-  line-height: 1.2;
-  min-height: 34px;
   background-color: #f8971c;
   color: #ffffff;
 }
@@ -1201,50 +1162,34 @@
   cursor: not-allowed;
   transform: none;
 }
-
-/* Sold Out Button */
-.productitem--sold-out-btn {
+.productitem-buttons{
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background-color: #cccccc;
-  color: #888888;
   border: none;
   border-radius: 5px;
-  padding: 8px 12px;
-  font-size: 10px;
-  font-weight: 600;
-  cursor: not-allowed;
-  text-transform: uppercase;
-  letter-spacing: 0.2px;
-  line-height: 1.2;
-  min-height: 34px;
-  width: 100%;
-  white-space: nowrap;
-  grid-column: 1 / 2;
-}
-
-/* Notify Me Button */
-.productitem--notify-me-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background-color: #367b36;
-  color: #ffffff;
-  border: none;
-  border-radius: 5px;
-  padding: 8px 12px;
-  font-size: 10px;
+  padding: 7px 10px;
+  font-size: 11.5px;
   font-weight: 600;
   cursor: pointer;
   text-transform: uppercase;
   letter-spacing: 0.2px;
   line-height: 1.2;
-  min-height: 34px;
   width: 100%;
   white-space: nowrap;
   transition: background-color 0.2s ease;
-  grid-column: 2 / 3;
+}
+
+/* Sold Out Button */
+.productitem--sold-out-btn {
+  background-color: #cccccc;
+  color: #888888;
+}
+
+/* Notify Me Button */
+.productitem--notify-me-btn {
+  background-color: #367b36;
+  color: #ffffff;
 }
 
 .productitem--notify-me-btn:hover {
@@ -1263,7 +1208,7 @@
   border: 1px solid #ffc107;
   border-radius: 5px;
   padding: 8px 12px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   min-height: 34px;
   white-space: nowrap;
@@ -1280,12 +1225,35 @@
   white-space: nowrap;
 }
 
+/* Rx "Medical License Required" badge under the Add to Cart button on cards. */
+.productitem--license-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 100%;
+  margin: 0;
+  padding: 4px 8px;
+  background: #fff8e8;
+  color: #8a6410;
+  border: 1px solid #efd58a;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+  line-height: 1.3;
+  text-align: center;
+  text-transform: none;
+  grid-column: 1 / -1;
+}
+.productitem--license-badge span[aria-hidden] { font-size: 11px; line-height: 1; }
+
 /* Tablet Responsive for Product Card Buttons */
 @media screen and (max-width: 768px) {
-  .productitem--buttons {
+  /* .productitem--buttons {
     gap: 5px;
     margin-top: 10px;
-  }
+  } */
 
   .productitem--atc-btn,
   .productitem--view-cart-btn {
@@ -1307,10 +1275,10 @@
 
 /* Mobile Responsive for Product Card Buttons */
 @media screen and (max-width: 480px) {
-  .productitem--buttons {
+  /* .productitem--buttons {
     gap: 4px;
     margin-top: 8px;
-  }
+  } */
 
   .productitem--atc-btn,
   .productitem--view-cart-btn {
@@ -1342,6 +1310,7 @@
 
 .product-form--out-of-stock {
   margin-top: 16px;
+  margin-bottom: 20px;
 }
 
 .product-form--out-of-stock-buttons {
@@ -1358,7 +1327,7 @@
   background-color: #e5e5e5;
   color: #666666;
   border: none;
-  border-radius: 6px;
+  border-radius: 16px;
   padding: 14px 24px;
   font-size: 14px;
   font-weight: 600;
@@ -1375,7 +1344,7 @@
   background-color: #2e7d32;
   color: #ffffff;
   border: none;
-  border-radius: 6px;
+  border-radius: 16px;
   padding: 14px 24px;
   font-size: 14px;
   font-weight: 600;
@@ -1439,7 +1408,7 @@
   background-color: #2e7d32;
   color: #ffffff;
   border: none;
-  border-radius: 6px;
+  border-radius: 16px;
   padding: 12px 20px;
   font-size: 14px;
   font-weight: 600;
@@ -1483,7 +1452,7 @@
     justify-content: center;
   }
 
-  .sticky-product-bar__buttons--out-of-stock .sticky-product-bar__sold-out-btn {
+  .sticky-product-bar__buttons--out-of-stock .sticky-product-bar__sold-out-btn ,.sticky-product-bar__buttons--out-of-stock .sticky-product-bar__rtb-btn {
     flex: 1;
   }
 }
@@ -1492,7 +1461,7 @@
    Collection Page - Notify Me Button
    ======================================== */
 
-.productitem--notify-me-btn {
+/* .productitem--notify-me-btn {
   flex: 1;
   display: inline-flex;
   align-items: center;
@@ -1510,7 +1479,7 @@
   letter-spacing: 0.2px;
   line-height: 1.2;
   min-height: 34px;
-}
+} */
 
 .productitem--notify-me-btn:hover {
   background-color: #1b5e20;
@@ -1555,7 +1524,7 @@
   align-items: center;
   justify-content: center;
   padding: 20px;
-  opacity: 0;
+  /* opacity: 0; */
   visibility: hidden;
   transition: opacity 0.3s ease, visibility 0.3s ease;
 }
@@ -1754,7 +1723,7 @@
   padding: 12px 16px;
   background-color: #f8d7da;
   border: 1px solid #f5c6cb;
-  border-radius: 6px;
+  border-radius: 16px;
   margin-top: 12px;
 }
 
@@ -2862,13 +2831,13 @@
 
 /* Cards styling - match collection page cards exactly with proper margin spacing */
 .product-recently-viewed-card {
-  width: calc(50% - 20px) !important;
+  width: calc(62% - 20px) !important;
   margin-right: 20px !important;
   margin-bottom: 20px !important;
   padding: 0 !important;
   background: #ffffff;
   border: 1px solid #e5e5e5;
-  border-radius: 8px;
+  border-radius: 16px;
   transition: box-shadow 0.3s ease;
   list-style: none;
 }
@@ -2925,7 +2894,7 @@
 /* Desktop large - 5 columns */
 @media screen and (min-width: 1200px) {
   .product-recently-viewed-card {
-    width: calc(20% - 24px) !important;
+    width: calc(22% - 24px) !important;
     margin-right: 24px !important;
   }
 }
@@ -2939,11 +2908,11 @@
 }
 
 /* Ensure buttons container maintains grid layout in recently viewed */
-.product-recently-viewed-card .productitem--buttons {
+/* .product-recently-viewed-card .productitem--buttons {
   display: grid !important;
   grid-template-columns: 1fr 1fr !important;
   gap: 8px !important;
-}
+} */
 
 /* Hide sold out button in recently viewed, show only notify me button full width */
 .product-recently-viewed-card .productitem--sold-out-btn {
@@ -3335,13 +3304,6 @@
   }
 }
 
-/* ========================================
-   Product Page - Sidebar Price (desktop only)
-   ======================================== */
-.product-pricing-sidebar {
-  display: none;
-}
-
 @media screen and (min-width: 1024px) {
   .product-pricing-sidebar {
     display: flex;
@@ -3361,27 +3323,37 @@
   }
 }
 
-/* Sidebar Shipping Info & Refund Policy (desktop only in 3-col layout) */
+/* Sidebar Shipping Info, Refund Policy & flagged Icon rows / Images (desktop only in 3-col layout) */
 .product-shipping-sidebar,
-.product-refund-sidebar {
+.product-refund-sidebar,
+.product-icon-row-sidebar,
+.product-image-block-sidebar {
   display: none;
 }
 
 @media screen and (min-width: 1024px) {
   .product-shipping-sidebar,
-  .product-refund-sidebar {
+  .product-refund-sidebar,
+  .product-icon-row-sidebar,
+  .product-image-block-sidebar {
     display: block;
     margin-bottom: 15px;
   }
 
   /* Hide the block-loop versions on desktop only in 3-col layout (sidebar takes over) */
   .layout--three-col .product-shipping-mobile,
-  .layout--three-col .product-refund-mobile {
+  .layout--three-col .product-refund-mobile,
+  .layout--three-col .product-icon-row-mobile,
+  .layout--three-col .product-image-block-mobile {
     display: none;
   }
-}
-.smart-payment-enabled .product-form--atc-button{
-  margin-top: inherit;
+
+  /* Right column is narrow: force a flagged icon row to 2 columns there,
+     overriding its 3/4-column desktop setting (higher specificity beats the
+     snippet's inline .product-icon-row--desktop-* rule). */
+  .product-icon-row-sidebar .product-icon-row .product-icon-row__grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
 }
 
 /* ========================================
@@ -3392,13 +3364,6 @@
   .template-product,
   .template-collection {
     overflow-x: clip;
-  }
-
-  .product--outer {
-    display: flex !important;
-    align-items: flex-start !important;
-    flex-wrap: nowrap;
-    font-size: initial;
   }
 
   .product--outer .product-gallery,
@@ -3418,6 +3383,25 @@
     position: sticky;
     top: 88px;
     align-self: flex-start;
+  }
+  .layout--three-col .product-form--alt {
+    position: -webkit-sticky;
+    position: sticky;
+    top: 88px;
+    align-self: flex-start;
+  }
+}
+
+/* Mobile: make the main product image a bit larger. The theme shrinks the
+   slider to 50% at <=720px (theme.scss) to save vertical space — bump it up. */
+@media screen and (max-width: 720px) {
+  .product-gallery--slider {
+    max-width: 60% !important;
+  }
+
+  /* Small gap above the product title so it isn't flush to the top. */
+  .product--outer .product-title-block {
+    margin-top: 12px;
   }
 }
 
@@ -3442,7 +3426,7 @@
   align-items: center;
   gap: 6px;
   position: relative;
-  margin-top: 1.875rem;
+  /* margin-top: 1.875rem; */
 }
 
 .product-gallery--navigation {
@@ -3496,6 +3480,17 @@
   flex-shrink: 0;
 }
 
+/* The thumbnails carry width/height attributes (snippets/product-gallery.liquid)
+   so the browser can reserve their box before the file decodes - without them a
+   thumbnail button sat ~10px wide and jumped to full width on load, shoving the
+   rest of the row along. Those attributes need this: width comes from CSS, so
+   with no height rule the attribute's height became the used height and the
+   thumbnails rendered 600-900px tall. height:auto hands the sizing back to the
+   aspect ratio, which is the point of supplying the attributes. */
+.product-gallery--thumbnail {
+  height: auto;
+}
+
 .lb-spc-cont {
 min-width: inherit !important;
 }
@@ -3513,25 +3508,6 @@ min-width: inherit !important;
    not affected when best-selling section is hidden
    ======================================== */
 
-/* Badge Base — All badges dark red with border radius */
-.badge,
-.badge--sale,
-.badge--bestseller,
-.badge--new,
-.badge--trending,
-.badge--popular,
-.badge--low-stock {
-  padding: 4px 8px;
-  font-size: 10px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.3px;
-  border-radius: 4px;
-  line-height: 1;
-  display: inline-block;
-  background: #c0392b !important;
-  color: white !important;
-}
 
 /* Sold Out badge — different color (grey) everywhere */
 .badge--sold-out,
@@ -3546,6 +3522,35 @@ min-width: inherit !important;
   display: inline-block;
   background: #555555 !important;
   color: white !important;
+}
+
+/* Sold-out product cards (collection grid): centered "SOLD OUT" overlay on the
+   image with the image faded back, instead of a small corner badge. */
+.template-collection .productitem--soldout .productitem--image {
+  position: relative;
+}
+.productitem--soldout .productitem--image img,
+.productitem--soldout .productitem--image .rimg-canvas {
+  opacity: 0.4;
+}
+.productitem--soldout .productitem--image .productitem--badge.badge--soldout {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0;
+  background: transparent !important;
+  color: #2b2b2b !important;
+  font-size: clamp(14px, 2.4vw, 14px);
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  pointer-events: none;
 }
 
 /* Cart page badges — same dark red, sold-out grey */
@@ -3756,7 +3761,11 @@ min-width: inherit !important;
 }
 
 /* Hide vendor name in recently viewed section */
-.product-recently-viewed--section .productitem--vendor ,.product-recently-viewed-card-time{
+/* .product-recently-viewed--section .productitem--vendor ,.product-recently-viewed-card-time{
+  display: none;
+} */
+
+.product-recently-viewed-card-time{
   display: none;
 }
 @media screen and (min-width: 769px) {
@@ -3912,10 +3921,16 @@ min-width: inherit !important;
   max-width: calc(var(--ccc-circle-size, 80px) + 20px);
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
+  display: -webkit-box !important;
+  -webkit-line-clamp: 2 !important;
+  line-clamp: 2;
+  -webkit-box-orient: vertical !important;
+  white-space: normal !important;
+  line-height: 1.3;
   position: relative;
   padding-bottom: 4px;
   transition: color 0.3s ease;
+  max-height: 32px;
 }
 
 .ccc__circle--active .ccc__circle-label {
@@ -4050,7 +4065,7 @@ min-width: inherit !important;
 .ccc__card-inner {
   position: relative;
   background: var(--ccc-card-bg);
-  border-radius: var(--ccc-card-border-radius);
+  border-radius: var(--ccc-card-border-radius ,12px);
   overflow: hidden;
   height: 100%;
   display: flex;
@@ -4061,7 +4076,7 @@ min-width: inherit !important;
 
 .ccc__card:hover .ccc__card-inner {
   box-shadow: 0 4px 15px rgba(0, 0, 0, 0.12);
-  border-color: var(--ccc-primary-color);
+  border-color: var(--ccc-primary-color, #367b36);
 }
 
 .ccc__glow {
@@ -4079,10 +4094,10 @@ min-width: inherit !important;
   gap: 4px;
 }
 
-.ccc__badges .badge--sale {
+/* .ccc__badges .badge--sale {
   background: var(--ccc-primary-color, #367b36);
   color: white;
-}
+} */
 
 /* Image */
 .ccc__image-wrapper {
@@ -4119,6 +4134,52 @@ min-width: inherit !important;
 .ccc__card:hover .ccc__image--secondary {
   opacity: 1;
 }
+
+/* Sold-out cards (.ccc__card) — used by category-carousel AND doctor-preference.
+   Lives here rather than in either section's inline <style>, or the styling would
+   only load on pages that happen to include that one section.
+   Mirrors the collection-grid treatment above (~line 3685). */
+.ccc__card--soldout .ccc__image-link {
+  /* Fade the LINK, not .ccc__image: the card stacks two images and the hover one is
+     hidden by `.ccc__image--secondary { opacity: 0 }` (0,0,1,0). A rule like
+     `.ccc__card--soldout .ccc__image` is (0,0,2,0), so it beat that and forced the
+     hidden image to .4 as well — both images showed at once as a double exposure. */
+  opacity: .4;
+}
+.ccc__soldout-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 10px;
+  text-align: center;
+  pointer-events: none;            /* the product link underneath stays clickable */
+}
+.ccc__soldout-overlay .badge--soldout {
+  background: transparent !important;
+  color: #2b2b2b !important;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  line-height: 1.25;
+  padding: 0;
+  border-radius: 0;
+}
+/* The corner pill would just repeat the overlay. */
+.ccc__card--soldout .ccc__badges .badge--sold-out { display: none; }
+/* Nothing on a sold-out card should read as actionable except the product link. */
+.ccc__card--soldout .ccc__quick-actions,
+.ccc__card--soldout .wishlist-btn--card { opacity: .5; }
+.ccc__card--soldout .btn--sold-out {
+  background: #eceee9;
+  color: #6b7c6e;
+  border-color: #dfe4db;
+  cursor: not-allowed;
+}
+
 
 .ccc__quick-actions {
   display: none;
@@ -4214,7 +4275,7 @@ min-width: inherit !important;
   justify-content: center;
   gap: 5px;
   padding: 10px 8px;
-  border-radius: 6px;
+  border-radius: 16px;
   font-size: 11px;
   font-weight: 600;
   text-transform: uppercase;
@@ -4262,6 +4323,32 @@ min-width: inherit !important;
   height: 38px;
 }
 
+/* Rx cards in carousels: full-width "Medical License Required" pill above a
+   full-width Add to Cart button (no qty selector). Clicking Add to Cart opens
+   the login/verify popup via the data-rx-* hooks. */
+.btn--add-to-cart[data-rx-required] { grid-column: 1 / -1; width: 100%; }
+.ccc__license-badge {
+  grid-column: 1 / -1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 100%;
+  padding: 5px 10px;
+  background: #fff8e8;
+  color: #8a6410;
+  border: 1px solid #efd58a;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+  line-height: 1.3;
+  text-align: center;
+  text-transform: none;
+  box-sizing: border-box;
+}
+.ccc__license-badge span[aria-hidden] { font-size: 11px; line-height: 1; }
+
 .ccc__buttons .btn--rx-required:hover {
   transform: translateY(-1px);
   opacity: 0.9;
@@ -4274,7 +4361,7 @@ min-width: inherit !important;
   justify-content: space-between;
   background: #f5f5f5;
   border: 1px solid #e0e0e0;
-  border-radius: 6px;
+  border-radius: 16px;
   overflow: hidden;
   width: 100%;
   height: 38px;
@@ -4391,6 +4478,7 @@ min-width: inherit !important;
 }
 
 @media (max-width: 768px) {
+  .ccc__circle-label{max-height: 28px;}
   .ccc {
     padding: 25px 0;
   }
@@ -4413,28 +4501,30 @@ min-width: inherit !important;
   }
 
   .ccc__circle-arrow {
-    width: 46px;
+    width: 28px;
     height: 28px;
-    border-radius: 14px;
+    border-radius: 50%;
     position: absolute;
     top: 50%;
     transform: translateY(-50%);
     z-index: 10;
     background: rgba(255, 255, 255, 0.95);
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+    padding: 0;
   }
 
   .ccc__circle-arrow--prev { left: 2px; }
   .ccc__circle-arrow--next { right: 2px; }
 
   .ccc__circle-arrow svg {
-    width: 16px;
-    height: 16px;
+    width: 12px;
+    height: 12px;
   }
 
   .ccc__circles-wrapper {
     position: relative;
     gap: 0;
+    padding: 0px;
   }
 
   .ccc__product-arrow {
@@ -4501,7 +4591,7 @@ min-width: inherit !important;
   }
 
   .ccc__circles-track {
-    gap: 20px;
+    gap: 10px;
   }
 
   .ccc__product-arrow {
@@ -4696,6 +4786,302 @@ min-width: inherit !important;
   flex-shrink: 0;
 }
 
+/* Create Account link beside Login (guests only). Plain text like Login,
+   a touch bolder so it reads as the action. */
+.rotating-announcement-bar__create-account {
+  padding: 4px 0;
+  line-height: 1.2;
+  font-weight: 600;
+}
+
+.rotating-announcement-bar__create-account:hover {
+  text-decoration: underline;
+}
+
+/* The bar hides link labels at narrow widths (icon-only mode); this link is
+   only a label, so keep it visible everywhere, just tighter on phones. */
+.rotating-announcement-bar__right .rotating-announcement-bar__create-account span {
+  display: inline !important;
+}
+
+@media screen and (max-width: 767px) {
+  .rotating-announcement-bar__create-account {
+    padding: 3px 0;
+    font-size: 11px;
+  }
+}
+
+/* "Wholesale Hub" main-menu item (added in Admin > Navigation; the theme
+   classes each depth-1 item by handle). Drawn as an outlined pill with a bag
+   icon and pushed to the end of the row, after the theme's own "Buy Again"
+   link, via flex order. Delete the admin item and all of this is inert. */
+.custom-header__nav .navmenu-depth-1 > .navmenu-id-wholesale-hub {
+  order: 99;
+  display: flex;
+  align-items: center;
+  margin-left: 6px;
+}
+
+.custom-header__nav .navmenu-depth-1 > .navmenu-id-wholesale-hub > .navmenu-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 16px 7px 14px !important;
+  /* border: 2px solid #fff; */
+  border-radius: 999px;
+  color: #fff;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  transition: background 0.15s ease, color 0.15s ease;
+  background: #000;
+}
+
+.custom-header__nav .navmenu-depth-1 > .navmenu-id-wholesale-hub > .navmenu-link::before {
+  content: "";
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M3 7h18l-1.5 12.5a1.5 1.5 0 0 1-1.5 1.5H6a1.5 1.5 0 0 1-1.5-1.5L3 7Z'/><path d='M8 7V5a4 4 0 0 1 8 0v2'/></svg>") center / contain no-repeat;
+  mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M3 7h18l-1.5 12.5a1.5 1.5 0 0 1-1.5 1.5H6a1.5 1.5 0 0 1-1.5-1.5L3 7Z'/><path d='M8 7V5a4 4 0 0 1 8 0v2'/></svg>") center / contain no-repeat;
+}
+
+.custom-header__nav .navmenu-depth-1 > .navmenu-id-wholesale-hub > .navmenu-link:hover,
+.custom-header__nav .navmenu-depth-1 > .navmenu-id-wholesale-hub > .navmenu-link:focus-visible,
+.custom-header__nav .navmenu-depth-1 > .navmenu-id-wholesale-hub > .navmenu-link-active {
+  background: #000;
+  color: #fff;
+}
+
+/* Same item in the phone drawer: the same solid black pill, last
+   in the list like on desktop (the drawer list is a flex column). */
+.mobile-nav-content .navmenu-depth-1 > .navmenu-id-wholesale-hub {
+  order: 99;
+  padding: 12px 25px 8px;
+}
+
+.mobile-nav-content .navmenu-depth-1 > .navmenu-id-wholesale-hub > .navmenu-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+  padding: 9px 18px 9px 16px !important;
+  border: 2px solid #000;
+  border-radius: 999px;
+  background: #000;
+  color: #fff !important;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.mobile-nav-content .navmenu-depth-1 > .navmenu-id-wholesale-hub > .navmenu-link::before {
+  content: "";
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M3 7h18l-1.5 12.5a1.5 1.5 0 0 1-1.5 1.5H6a1.5 1.5 0 0 1-1.5-1.5L3 7Z'/><path d='M8 7V5a4 4 0 0 1 8 0v2'/></svg>") center / contain no-repeat;
+  mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M3 7h18l-1.5 12.5a1.5 1.5 0 0 1-1.5 1.5H6a1.5 1.5 0 0 1-1.5-1.5L3 7Z'/><path d='M8 7V5a4 4 0 0 1 8 0v2'/></svg>") center / contain no-repeat;
+}
+
+.mobile-nav-content .navmenu-depth-1 > .navmenu-id-wholesale-hub > .navmenu-link:active,
+.mobile-nav-content .navmenu-depth-1 > .navmenu-id-wholesale-hub > .navmenu-link-active {
+  background: #fff;
+  color: #000 !important;
+}
+
+/* Tablet widths: keep the ten menu items plus the pill on ONE row.
+   Placed after the pill's base rule (same specificity, both !important) so
+   these paddings win. 1201-1320px: a compact pill is enough. 1001-1200px: the
+   row has ~1000px for ~1050px of content at 15px, so type and padding tighten
+   and the pill shrinks further. Below 1001px the desktop nav is hidden. */
+@media (min-width: 1201px) and (max-width: 1320px) {
+  .custom-header__nav .navmenu-depth-1 > li.navmenu-id-wholesale-hub {
+    margin-left: 4px;
+  }
+  .custom-header__nav .navmenu-depth-1 > li.navmenu-id-wholesale-hub > a.navmenu-link {
+    padding: 6px 12px 6px 10px !important;
+    font-size: 14px;
+    gap: 6px;
+  }
+}
+
+@media (min-width: 1001px) and (max-width: 1200px) {
+  .custom-header__nav .site-navigation {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+  .custom-header__nav .navmenu-depth-1 > li > .navmenu-link {
+    padding-left: 4px;
+    padding-right: 4px;
+    font-size: 13px;
+  }
+  .custom-header__nav .navmenu-depth-1 > li.navmenu-id-wholesale-hub {
+    margin-left: 2px;
+  }
+  .custom-header__nav .navmenu-depth-1 > li.navmenu-id-wholesale-hub > a.navmenu-link {
+    padding: 5px 9px 5px 8px !important;
+    font-size: 13px;
+    gap: 5px;
+  }
+  .custom-header__nav .navmenu-depth-1 > li.navmenu-id-wholesale-hub > a.navmenu-link::before {
+    width: 15px;
+    height: 15px;
+  }
+}
+
+/* Logged-in account dropdown in the announcement bar (hub mockup note 5).
+   Trigger inherits the bar's white text; the panel is a white card with dark
+   links. Opens on click (section script) and on hover for mouse users. */
+.rotating-announcement-bar__account {
+  position: relative;
+}
+
+/* The generic right-item hover fades to 0.8 opacity; the dropdown would
+   inherit that and show the header through it. Keep the fade on the
+   trigger text only, never on the open panel. */
+.rotating-announcement-bar__right .rotating-announcement-bar__account:hover,
+.rotating-announcement-bar__right .rotating-announcement-bar__account.is-open {
+  opacity: 1;
+}
+
+.rotating-announcement-bar__account:hover .rotating-announcement-bar__account-btn {
+  opacity: 0.85;
+}
+
+header.site-header > .shopify-section.acct-menu-open {
+  z-index: 5;
+}
+
+.rotating-announcement-bar__account-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: none;
+  border: 0;
+  padding: 4px 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  line-height: 1.2;
+}
+
+.rotating-announcement-bar__account-chev {
+  flex-shrink: 0;
+  transition: transform 0.15s ease;
+}
+
+.rotating-announcement-bar__account.is-open .rotating-announcement-bar__account-chev {
+  transform: rotate(180deg);
+}
+
+.rotating-announcement-bar__account-menu {
+  /* fixed, not absolute: the bar clips overflow for its ticker. top/right
+     are set inline by the section script when the menu opens. */
+  position: fixed;
+  min-width: 240px;
+  background: #fff;
+  opacity: 1;
+  color: #1f2a1f;
+  border-radius: 12px;
+  box-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.35);
+  padding: 8px 0;
+  z-index: 1000;
+  text-align: left;
+  font-size: 14px;
+  font-weight: 400;
+  display: none;
+}
+
+.rotating-announcement-bar__account.is-open .rotating-announcement-bar__account-menu {
+  display: block;
+}
+
+.rotating-announcement-bar__account-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 18px;
+  color: #1f2a1f !important;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.rotating-announcement-bar__account-link:hover {
+  background: #f3f8f3;
+  color: #2c6329 !important;
+}
+
+.rotating-announcement-bar__account-link--hub {
+  color: #2c6329 !important;
+  font-weight: 700;
+}
+
+.rotating-announcement-bar__account-link--static {
+  color: #6b6b6b !important;
+  cursor: default;
+}
+
+.rotating-announcement-bar__account-link--static:hover {
+  background: none;
+}
+
+.rotating-announcement-bar__account-hr {
+  border: 0;
+  border-top: 1px solid #e6e6e6;
+  margin: 6px 0;
+}
+
+/* Icon-only mobile mode hides every right-item span; the menu links are
+   spans too, so pin them back on. The name itself stays hidden on phones. */
+.rotating-announcement-bar__right .rotating-announcement-bar__account-menu span {
+  display: inline !important;
+}
+
+@media screen and (max-width: 767px) {
+  .rotating-announcement-bar__account-menu {
+    font-size: 15px;
+  }
+}
+
+/* Wholesale ordering link (B2B hub entry, left of the account links). Bold
+   with a thin underline so it reads as the one "go somewhere" action in the
+   bar, per the wholesale hub mockup. */
+.rotating-announcement-bar__wholesale {
+  padding: 4px 0 3px;
+  line-height: 1.2;
+  font-weight: 700;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.7);
+}
+
+.rotating-announcement-bar__wholesale:hover {
+  opacity: 1;
+  border-bottom-color: #fff;
+}
+
+/* Keep the label visible in icon-only mobile mode, same as Create Account. */
+.rotating-announcement-bar__right .rotating-announcement-bar__wholesale span {
+  display: inline !important;
+}
+
+@media screen and (max-width: 767px) {
+  .rotating-announcement-bar__wholesale {
+    padding: 3px 0 2px;
+    font-size: 11px;
+  }
+}
+
+/* Phones: the Wholesale entry point moves into the header beside the burger
+   (sections/custom-header.liquid, .custom-header__wholesale), so the bar's
+   link is hidden here and the centre message gets the width. */
+@media screen and (max-width: 600px) {
+  .rotating-announcement-bar__right .rotating-announcement-bar__wholesale {
+    display: none !important;
+  }
+}
+
 /* Animation Styles */
 .rotating-announcement-bar[data-animation-style="fade"] .rotating-announcement-bar__message {
   transform: none;
@@ -4780,5 +5166,1424 @@ min-width: inherit !important;
 
   .rotating-announcement-bar__mobile {
     display: block;
+  }
+}
+/* @media screen and (max-width: 767px) {
+  .product-form--regular {
+    padding-top: 15px;
+  }
+} */
+@media screen and (max-width: 1024px) {
+  .snize-ac-results-content {
+    display: flex !important;
+    flex-direction: column !important;
+  }
+  .snize-ac-results-content > :nth-child(1) { order: 1; } /* keep first */
+  .snize-ac-results-content > :nth-child(2) { order: 6; }
+  .snize-ac-results-content > :nth-child(3) { order: 5; }
+  .snize-ac-results-content > :nth-child(4) { order: 4; }
+  .snize-ac-results-content > :nth-child(5) { order: 3; }
+  .snize-ac-results-content > :nth-child(6) { order: 2; }
+  }
+
+/* ========================================
+   Product page — sticky gallery on desktop
+   Keeps the image in view while the right
+   column (info/details) scrolls past it,
+   so the area below the image isn't empty.
+   ======================================== */
+@media screen and (min-width: 720px) {
+  .product--container .product-gallery ,.product--container .product-main,.product--container .product-form--alt{
+    position: sticky;
+    /* 30vh, not 30%. A percentage inset on a sticky element resolves against its
+       containing block, and that block changes the moment body gets
+       overflow: hidden - which .pixelzoom--active does on every image hover:
+
+         body overflow          computed top     .product-gallery top
+         clip visible (normal)  240px            277
+         hidden (hovering)      2000.8px         1026
+
+       30% of the 800px viewport is 240px; 30% of the 6670px document is 2000.8px.
+       So hovering the product image threw the gallery 749px down the page, out
+       from under the cursor - which dropped the hover, removed the class, put it
+       back, and started again. That loop was the blinking.
+
+       30vh is measured against the viewport, so an ancestor's overflow cannot
+       re-resolve it. Computes to the same 240px it does today; verified in the
+       browser as a 0px jump with the class toggled on and off. */
+    top: 30vh;
+    align-self: flex-start;
+  }
+}
+
+/* Move the pixelzoom scroll lock off body, because body is where it breaks the
+   sticky product column.
+
+   .pixelzoom--active sets overflow: hidden on body while the zoom is engaged.
+   That makes body a scroll container that never scrolls, so the sticky column
+   stops sticking and drops back to its static position - by exactly the scroll
+   offset. Hovering the image therefore yanked the gallery out from under the
+   cursor, which dropped the hover, released the zoom, put the gallery back, and
+   started again. That loop is the blinking, and it only shows once the page is
+   scrolled: at scrollY 0 there is nothing for sticky to do.
+
+     scrollY   gallery moves when the lock engages
+     0         0
+     560       -560
+     1200      -746
+
+   The lock cannot simply be deleted. pixelzoom's own wheel handler calls
+   stopPropagation but never preventDefault (see the 'wheel' listener in
+   vendors-DynamicFeaturedCollection-...bundle.js), so body's overflow is the
+   only thing stopping the page scrolling while you scroll-to-zoom. Removing it
+   would trade this bug for that one.
+
+   On html it does the same job without the side effect: html is already the
+   scrolling element, so the sticky column keeps resolving against the viewport
+   and does not move. scrollbar-gutter keeps the gutter reserved when the
+   scrollbar goes, which is what removes the last few px of drift deep down the
+   page (-6px at 1200, -10px at 2000 without it).
+
+   Wrapped in @supports on purpose. The body override has to be inert wherever
+   html:has() is inert, or a browser without :has() would lose the scroll lock
+   altogether and scroll-to-zoom would scroll the page. Those browsers keep
+   today's behaviour instead, where the 30vh above still limits the damage.
+
+   Measured with the class toggled at scrollY 0 / 560 / 1200 / 2000: 0px
+   movement in both axes, against -560 and -746 before. */
+@supports selector(html:has(*)) {
+  html {
+    scrollbar-gutter: stable;
+  }
+
+  body.pixelzoom--active {
+    /* overflow-x stays clip - html,body get `overflow-x: clip !important` from
+       the header section, and this must not re-introduce a horizontal scrollbar. */
+    overflow-x: clip !important;
+    overflow-y: visible !important;
+  }
+
+  html:has(body.pixelzoom--active) {
+    overflow: hidden;
+  }
+}
+
+/* ========================================
+   Menu list — fix image box on mobile
+   Clip the 48x48 thumb so a broken/missing
+   image's alt text can't expand the box and
+   push other content around.
+   ======================================== */
+@media screen and (max-width: 720px) {
+  .menulist--image {
+    width: 66px;
+    height: 66px;
+    overflow: hidden;
+    flex-shrink: 0;
+    top: 50%;
+    transform: translateY(-50%);
+  }
+  .menulist--image img,
+  .menulist--image svg {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+}
+
+.cgc .cgc__card-label {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.cgc .cgc__card {
+  min-width: 0;
+}
+
+/* Tall header dropdowns: cap height and scroll inside the depth-2
+   dropdown only. Depth-3 fly-out is left untouched. */
+.site-navigation-wrapper .navmenu-item-parent.open > .navmenu-submenu.navmenu-depth-2,
+.site-navigation-wrapper .navmenu-item-parent:hover > .navmenu-submenu.navmenu-depth-2 {
+  max-height: 100vh !important;
+  overflow-y: auto !important;
+}
+.site-navigation-wrapper .navmenu-item-parent.open > .navmenu-meganav,
+.site-navigation-wrapper .navmenu-item-parent:hover > .navmenu-meganav {
+  max-height: 100vh !important;
+  overflow-y: auto !important;
+}
+/* When a depth-3 fly-out is hovered/open, release the depth-2 scroll
+   container so the fly-out isn't clipped. CSS-only — does not change
+   how depth-3 itself is styled or positioned. */
+.site-navigation-wrapper .navmenu-submenu.navmenu-depth-2:has(.navmenu-item-parent:hover > .navmenu-submenu),
+.site-navigation-wrapper .navmenu-submenu.navmenu-depth-2:has(.navmenu-item-parent.open > .navmenu-submenu) {
+  overflow: visible !important;
+}
+/* ========================================
+   Footer Icons — Social + Payment
+   ======================================== */
+.footer-icons {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+/* Payment Icons — Card Style */
+.payment-icons {
+  display: flex !important;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  padding: 0 !important;
+  margin: 0 !important;
+  list-style: none;
+}
+.payment-icons-item {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  background: #fff;
+  border: 1px solid #e0e0e0;
+  border-radius: 5px;
+  margin: 0 !important;
+}
+.payment-icons-item svg {
+  width: 48px !important;
+  height: 30px !important;
+  display: block;
+}
+
+@media screen and (max-width: 768px) {
+  .footer-icons {
+    align-items: center;
+  }
+  .payment-icons {
+    justify-content: center;
+  }
+  .payment-icons-item svg {
+  width: 40px !important;
+  height: 25px !important;
+}
+}
+
+/* ========================================
+   Carousel Arrows — Mobile Visible
+   ======================================== */
+@media (max-width: 768px) {
+  .rc-carousel__arrow,
+  .pr-carousel__arrow {
+    display: flex !important;
+    width: 32px !important;
+    height: 32px !important;
+    border-radius: 50%;
+    border: 1px solid #ddd;
+    background: rgba(255, 255, 255, 0.95) !important;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+  }
+  .rc-carousel__arrow svg,
+  .pr-carousel__arrow svg {
+    width: 16px !important;
+    height: 16px !important;
+  }
+  .rc-carousel__arrow--prev,
+  .pr-carousel__arrow--prev {
+    left: 2px !important;
+  }
+  .rc-carousel__arrow--next,
+  .pr-carousel__arrow--next {
+    right: 2px !important;
+  }
+  .rc-carousel__arrow[data-hidden="true"],
+  .pr-carousel__arrow[data-hidden="true"] {
+    display: none !important;
+  }
+}
+
+/* Contact form floating labels: float the label up once a field has a value
+   (or is focused), so the label no longer overlaps the typed text. Relies on
+   the empty placeholder=" " on each field for :placeholder-shown detection.
+   The theme normally floats it via a JS-added .form-field-filled class, which
+   does not run on the custom contact section. */
+[data-template-contact] .form-field-input:focus + .form-field-title,
+[data-template-contact] .form-field-input:not(:placeholder-shown) + .form-field-title {
+  top: 8px;
+  font-size: 13px;
+  transition-delay: 0s;
+}
+.productitem--price .price--compare-at,
+.productitem--price .price--main {
+  display: inline-flex;
+  align-items: center;
+}
+.productitem--price .money {
+  white-space: nowrap;
+}
+.price--compare-at .money{
+  margin-right: 8px;
+}
+
+    /* 3rd column: flex column so the add-to-cart form (appended last into
+     .product-form--alt by JS at the L breakpoint) can be ordered right after the
+     price. gap:0 keeps the existing margin-based spacing. Result order:
+     price, discount note, form (add to cart + wishlist), Free Shipping, policies. */
+     .product--outer .product-form--alt {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      float: none;
+    }
+  
+    .product-form--alt [data-product-form-area] {
+      order: 3;
+    }
+  
+    .product-form--alt .product-shipping-sidebar {
+      order: 2;
+    }
+  
+    .product-form--alt .product-refund-sidebar {
+      order: 4;
+    }
+     .product-form--alt .product-icon-row-sidebar {
+      order: 1;
+    }
+    .productgrid--item:hover {
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+      border-radius: 16px;
+    }
+    .productitem--title {
+      margin: 0;
+      padding: 0;
+      font-size: 14px;
+      font-weight: 600;
+      color: #222;
+      line-height: 1.3;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    /* .productitem--info{
+      margin-top: 12px;
+      gap: 5px;
+    } */
+/* ========================================
+   SOLD OUT ALTERNATIVES MODAL
+   ======================================== */
+
+.sold-out-modal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+}
+
+.sold-out-modal--open {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sold-out-modal__overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(4px);
+}
+
+.sold-out-modal__content {
+  position: relative;
+  background: #ffffff;
+  border-radius: 12px;
+  max-width: 900px;
+  width: 90%;
+  max-height: 80vh;
+  overflow-y: auto;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+}
+
+.sold-out-modal__header {
+  position: sticky;
+  top: 0;
+  background: #f9fafb;
+  padding: 24px;
+  border-bottom: 1px solid #e5e7eb;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.sold-out-modal__header h2 {
+  margin: 0 0 4px;
+  font-size: 20px;
+  font-weight: 700;
+  color: #111827;
+}
+
+.sold-out-modal__header p {
+  margin: 0;
+  font-size: 14px;
+  color: #6b7280;
+}
+
+.sold-out-modal__close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  background: transparent;
+  color: #6b7280;
+  cursor: pointer;
+  transition: color 0.2s ease;
+  flex-shrink: 0;
+}
+
+.sold-out-modal__close:hover {
+  color: #111827;
+}
+
+.sold-out-modal__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  padding: 24px;
+}
+
+.sold-out-modal__product {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  text-decoration: none;
+  color: inherit;
+  transition: transform 0.2s ease;
+}
+
+.sold-out-modal__product:hover {
+  transform: translateY(-2px);
+}
+
+.sold-out-modal__image {
+  aspect-ratio: 1 / 1;
+  background: #f3f4f6;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.sold-out-modal__image img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.sold-out-modal__image-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  color: #9ca3af;
+}
+
+.sold-out-modal__product-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #111827;
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.sold-out-modal__product-price {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: #d6395a;
+}
+
+.sold-out-modal__product-button {
+  padding: 8px 12px;
+  background: #367b36;
+  color: #ffffff;
+  border: none;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+.sold-out-modal__product-button:hover {
+  background: #2d6a2d;
+}
+
+.sold-out-modal__loading,
+.sold-out-modal__error,
+.sold-out-modal__no-results {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 40px 20px;
+  color: #6b7280;
+  font-size: 14px;
+}
+
+.sold-out-modal__error {
+  color: #dc2626;
+}
+
+/* Mobile Responsive */
+@media screen and (max-width: 768px) {
+  .sold-out-modal__content {
+    width: 95%;
+    max-height: 85vh;
+  }
+
+  .sold-out-modal__header {
+    padding: 16px;
+  }
+
+  .sold-out-modal__header h2 {
+    font-size: 18px;
+  }
+
+  .sold-out-modal__grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+    padding: 16px;
+  }
+
+  .sold-out-modal__product-title {
+    font-size: 12px;
+  }
+}
+
+@media screen and (max-width: 480px) {
+  .sold-out-modal__content {
+    width: 98%;
+  }
+
+  .sold-out-modal__header {
+    padding: 12px;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .sold-out-modal__header h2 {
+    font-size: 16px;
+  }
+
+  .sold-out-modal__close {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+  }
+
+  .sold-out-modal__grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    padding: 12px;
+  }
+
+  .sold-out-modal__product-title {
+    font-size: 12px;
+  }
+}
+
+/* ========================================
+   SOLD OUT HOVER MODAL
+   ======================================== */
+
+.sold-out-hover-modal {
+  position: fixed;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.2s ease, visibility 0.2s ease;
+  z-index: 9999;
+}
+
+.sold-out-hover-modal--visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.sold-out-hover-modal__content {
+  background: #ffffff;
+  border-radius: 10px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.08);
+  width: 360px;
+  overflow: hidden;
+  border: 1px solid #e5e7eb;
+}
+
+.sold-out-hover-modal__header {
+  background: linear-gradient(to bottom, #f9fafb, #f3f4f6);
+  padding: 14px 16px;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.sold-out-hover-modal__header h3 {
+  margin: 0 0 2px;
+  font-size: 15px;
+  font-weight: 800;
+  color: #d6395a;
+  letter-spacing: -0.3px;
+}
+
+.sold-out-hover-modal__header p {
+  margin: 0;
+  font-size: 12px;
+  color: #6b7280;
+  font-weight: 600;
+}
+
+.sold-out-hover-modal__list {
+  display: flex;
+  flex-direction: column;
+  max-height: 400px;
+  overflow-y: auto;
+  gap: 0;
+}
+
+.sold-out-hover-modal__item {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border-bottom: 1px solid #e5e7eb;
+  transition: background-color 0.2s ease;
+}
+
+.sold-out-hover-modal__item:last-child {
+  border-bottom: none;
+}
+
+.sold-out-hover-modal__item:hover {
+  background: #f9fafb;
+}
+
+.sold-out-hover-modal__item-link {
+  display: flex;
+  gap: 10px;
+  text-decoration: none;
+  color: inherit;
+  flex: 1;
+}
+
+.sold-out-hover-modal__item-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 6px 10px;
+  background: #367b36;
+  color: #ffffff;
+  border: none;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  text-decoration: none;
+  min-height: 32px;
+}
+
+.sold-out-hover-modal__item-button:hover {
+  background: #2d6a2d;
+  text-decoration: none;
+  transform: translateY(-1px);
+}
+
+.sold-out-hover-modal__item-button:active {
+  transform: translateY(0);
+  opacity: 0.95;
+}
+
+.sold-out-hover-modal__license-required {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 6px 10px;
+  background-color: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fcd34d;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  min-height: 32px;
+  gap: 6px;
+}
+
+.sold-out-hover-modal__item-image {
+  width: 50px;
+  height: 50px;
+  flex-shrink: 0;
+  background: #f9fafb;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid #e5e7eb;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sold-out-hover-modal__item-image img {
+  width: 90%;
+  height: 90%;
+  object-fit: contain;
+}
+
+.sold-out-hover-modal__placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  color: #d1d5db;
+}
+
+.sold-out-hover-modal__item-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.sold-out-hover-modal__item-title {
+  margin: 0 0 2px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #111827;
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.sold-out-hover-modal__item-price {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  color: #d6395a;
+}
+
+.sold-out-hover-modal__no-results {
+  padding: 20px 12px;
+  text-align: center;
+  font-size: 12px;
+  color: #6b7280;
+  margin: 0;
+}
+
+/* Mobile: make modal responsive on small screens */
+@media screen and (max-width: 768px) {
+  .sold-out-hover-modal__content {
+    width: 280px;
+    max-width: 90vw;
+  }
+
+  .sold-out-hover-modal__list {
+    max-height: 300px;
+  }
+}
+
+/* ==========================================================================
+   Product card: quantity dropdown beside the Add to cart button
+   Markup: snippets/product-grid-item.liquid (.productitem--qty-select)
+   The select carries [data-qty-value], which product-card-buttons.js reads.
+   ========================================================================== */
+/* Own wrapper so the dropdown sits inside the button's right edge, whatever
+   layout a section gives .productitem--buttons (column, grid, flex). */
+.productitem--atc-row {
+  position: relative;
+  display: block;
+  width: 100%;
+  grid-column: 1 / -1;
+}
+
+.productitem--atc-row .productitem--atc-btn {
+  width: 100%;
+  padding-right: 62px;
+}
+
+.productitem--qty-select {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  z-index: 2;
+  transform: translateY(-50%);
+  display: flex;
+}
+
+.productitem--qty-dropdown {
+  height: 30px;
+  min-width: 48px;
+  padding: 0 21px 0 9px;
+  border: 1px solid #d5d9d9;
+  border-radius: 6px;
+  background-color: #fff;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='7' viewBox='0 0 10 7'><path d='M1 1.5L5 5.5L9 1.5' fill='none' stroke='%23555' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+  background-repeat: no-repeat;
+  background-position: right 8px center;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: #1a1a1a;
+  text-align: center;
+  cursor: pointer;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+}
+
+/* No hover / focus ring: the dropdown keeps its plain border at all times */
+.productitem--qty-dropdown:hover,
+.productitem--qty-dropdown:focus,
+.productitem--qty-dropdown:focus-visible,
+.productitem--qty-dropdown:active {
+  border-color: #d5d9d9;
+  outline: none;
+  box-shadow: none;
+}
+
+@media screen and (max-width: 749px) {
+  .productitem--atc-row .productitem--atc-btn {
+    padding-right: 52px;
+  }
+
+  .productitem--qty-select {
+    right: 4px;
+  }
+
+  .productitem--qty-dropdown {
+    height: 26px;
+    min-width: 42px;
+    padding: 0 18px 0 6px;
+    font-size: 12px;
+    background-position: right 5px center;
+  }
+
+  /* Narrow cards: the dropdown overlaid on the button covered the
+     "Add to cart" text. Sit it beside the button instead. */
+  .productitem--atc-row {
+    display: flex;
+    align-items: stretch;
+    gap: 6px;
+  }
+  .productitem--atc-row .productitem--atc-btn {
+    flex: 1 1 auto;
+    min-width: 0;
+    width: auto;
+    padding-left: 4px;
+    padding-right: 4px;
+    font-size: 13px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .productitem--atc-row .productitem--qty-select {
+    position: static;
+    transform: none;
+    flex: 0 0 auto;
+  }
+  .productitem--atc-row .productitem--qty-dropdown {
+    height: 100%;
+    min-height: 32px;
+  }
+/* ========================================
+   Mobile menu search
+   Search row at the top of the mobile nav drawer (snippets/site-mobile-nav.liquid).
+   The drawer is mobile-only, so these need no media query. 16px matches the
+   drawer's own gutter; the 16px input font stops iOS zooming the page on focus.
+   ======================================== */
+
+.mobile-nav-search {
+  display: flex;
+  align-items: stretch;
+  margin: 0 16px 18px;
+  border: 1px solid #d9d9d9;
+  border-radius: 4px;
+  overflow: hidden;
+  background: #fff;
+  /* Searchanise injects its voice-search mic as position: absolute. Without a
+     positioned ancestor here it anchored to something further up the drawer and
+     landed in the middle of the menu list, reading as a stray icon on whichever
+     row it happened to cover. */
+  position: relative;
+}
+
+/* Searchanise drops the mic at right: 58px, sized against the header's button,
+   so every field in this theme has to re-place it - see the same treatment in
+   sections/custom-header.liquid and sections/main-404.liquid. Here it sits
+   inside the field, just left of the 44px submit button. */
+.mobile-nav-search .snize-voice-search-trigger {
+  right: 52px !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  width: 34px !important;
+  height: 34px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+/* The header inverts this icon to white for its dark green bar, but only above
+   1025px, so on this light field the app's own colour is correct - just undo any
+   inherited filter.
+
+   Full opacity deliberately: main-404.liquid dims its mic to 0.5 and restores it
+   on :hover, which cannot fire on a touch device. Carrying that here left the
+   icon permanently faded, so it read as disabled. */
+.mobile-nav-search .snize-voice-search-trigger svg,
+.mobile-nav-search .snize-voice-search-trigger img,
+.mobile-nav-search .snize-voice-search-trigger i {
+  filter: none !important;
+  opacity: 1;
+}
+
+.mobile-nav-search__input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  /* right padding reserves the mic's slot (34px wide at right: 52px) */
+  padding: 10px 44px 10px 12px;
+  font-size: 16px;
+  line-height: 1.2;
+  color: #1d2b20;
+  background: transparent;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.mobile-nav-search__input::placeholder { color: #9aa0a6; }
+
+/* Safari adds its own clear/results affordances to type=search */
+.mobile-nav-search__input::-webkit-search-cancel-button,
+.mobile-nav-search__input::-webkit-search-decoration,
+.mobile-nav-search__input::-webkit-search-results-button,
+.mobile-nav-search__input::-webkit-search-results-decoration {
+  -webkit-appearance: none;
+  display: none;
+}
+
+.mobile-nav-search__btn {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: var(--mns-search-accent, #388138);
+  color: #fff;
+  cursor: pointer;
+}
+
+.mobile-nav-search__btn:hover { filter: brightness(.95); }
+.mobile-nav-search__btn svg { display: block; }
+
+/* ========================================
+   Mobile tap targets
+   Measured on a 375x812 viewport: the controls below were 15-38px tall, well
+   under the 44px Apple/Google recommend and several under the 24px WCAG 2.5.8
+   minimum - .collection-filters__header was 15px, .utils-sortby-button 16px,
+   .collection-bar__pill 17px, .navmenu-link 20px. Nothing was covered or
+   mis-stacked; the hit areas were simply too small to hit reliably.
+
+   Height is grown with min-height + centering rather than fixed heights, so the
+   text keeps its own size and nothing reflows sideways.
+
+   The sizes are !important because several of these controls are styled by
+   <style> blocks inside their own section, which render in the body - after this
+   file - and so win on document order at equal specificity. Only the size floors
+   are forced; colour, spacing and type are left to the theme.
+   ======================================== */
+
+@media screen and (max-width: 1024px) {
+  /* Removes the legacy 300ms double-tap-zoom wait without disabling pinch zoom */
+  a, button, input, select, textarea, summary, label, [role="button"] {
+    touch-action: manipulation;
+  }
+
+  /* --- Primary product actions (were 155x38) --- */
+  .productitem--atc-btn,
+  .productitem--notify-me-btn {
+    min-height: 44px !important;
+  }
+
+  /* Variant dropdown on the card (was 155x27) */
+  .productitem--option-select {
+    min-height: 40px !important;
+  }
+
+  /* Wishlist heart on the card (was 28x28) - kept at 40 so it does not crowd
+     the image it sits on */
+  .wishlist-btn--card,
+  .wishlist-btn--icon-only {
+    min-width: 40px !important;
+    min-height: 40px !important;
+  }
+
+  /* --- Header tap targets live inline in sections/custom-header.liquid:
+     custom.css loads deferred, so setting them here grew the header after
+     first paint and shifted the whole page down (CLS). --- */
+
+  /* --- Category pill bar above the grid (was 205x17) --- */
+  .collection-bar__pill {
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px !important;
+  }
+
+  .collection-bar__arrow {
+    width: 32px !important;
+    height: 32px !important;
+  }
+
+  /* --- Bottom utility bar (sort was 48x16, filters 66x22, view toggle 39x34) --- */
+  .utils-sortby-button,
+  .mobile-filter-trigger {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px !important;
+  }
+
+  .utils-viewtoggle-button {
+    min-width: 44px !important;
+    min-height: 44px !important;
+  }
+
+  /* --- Filter panel (accordion header was 343x15, inputs 128x17) --- */
+  .collection-filters__header {
+    display: flex;
+    align-items: center;
+    min-height: 44px !important;
+  }
+
+  .price-filter__input {
+    min-height: 40px !important;
+  }
+
+  .price-filter__apply {
+    min-height: 44px !important;
+  }
+
+  .mobile-filter-sidebar__close {
+    min-width: 44px !important;
+    min-height: 44px !important;
+  }
+
+  /* --- Navigation links, incl. the mobile drawer (were 105x20) --- */
+  .navmenu-link {
+    display: flex;
+    align-items: center;
+    min-height: 44px !important;
+  }
+
+  /* --- Misc pills and accordions --- */
+  .related-searches__pill {
+    min-height: 40px !important;
+  }
+
+  .pagination--item {
+    min-width: 44px !important;
+    min-height: 44px !important;
+  }
+
+  /* Announcement bar links (phone / Login, were 18px) and the header search
+     input itself (was 18px tall inside a 46px field). Verified: neither the bar
+     nor the header gets any taller - the space was already there. */
+  .rotating-announcement-bar__contact-item,
+  .rotating-announcement-bar__right-item {
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px !important;
+  }
+
+  .custom-header__search-input {
+    min-height: 40px !important;
+  }
+}
+
+/* ========================================
+   Touch press feedback
+   Why buttons felt slow to respond on mobile - three things compounding, all of
+   them visual rather than actual latency:
+
+     1. theme.scss sets -webkit-tap-highlight-color: rgba(0,0,0,0) on *, so a tap
+        produced no feedback at all, anywhere.
+     2. The one :active rule that existed (.productitem--atc-btn) only reset the
+        hover lift - transform: translateY(0) - so with no hover on touch it
+        changed nothing visible.
+     3. :hover styles stick after a tap on touch, so the button held the hover
+        colour afterwards, reading as stuck rather than pressed.
+
+   Net effect: tap, nothing for 200ms (the background-color transition), then a
+   stuck hover colour. Below: feedback on finger-down, instantly.
+
+   Scoped to (hover: none) so pointer devices keep their hover behaviour. This is
+   perceived responsiveness only - the add-to-cart round trip and the page
+   navigation after it are not CSS and are handled by assets/atc-feedback.js.
+   ======================================== */
+
+@media (hover: none) {
+  /* Native highlight, painted by the browser the moment the finger lands -
+     before any stylesheet or script has to react. Overrides the * rule above. */
+  a, button, input[type="submit"], input[type="button"], select, summary,
+  [role="button"], .productitem-buttons, .collection-bar__pill, .navmenu-link {
+    -webkit-tap-highlight-color: rgba(0, 0, 0, 0.12);
+  }
+
+  /* Pressed state. brightness() works against whatever colour the button
+     already has, so one rule covers every button in the theme without
+     restating any palette. transition: none keeps it immediate - the 0.2s
+     background-color transition was the delay being felt.
+
+     Plain links are left out on purpose: a product card's image link is a
+     large element, and a filter on it makes the phone re-rasterise the whole
+     image on finger-down, which shows up as presentation delay in INP. Links
+     get the native tap highlight above instead, which the browser paints for
+     free. Buttons and the small pills listed here are cheap to filter. */
+  button:active, [role="button"]:active, summary:active,
+  .productitem-buttons:active, .collection-bar__pill:active,
+  .navmenu-link:active, .utils-sortby-button:active,
+  .mobile-filter-trigger:active, .utils-viewtoggle-button:active,
+  .related-searches__pill:active, .pagination--item:active,
+  .wishlist-btn--card:active, .custom-header__search-btn:active {
+    transition: none !important;
+    filter: brightness(0.9);
+  }
+
+  /* Buttons also take a slight squash; links just darken. */
+  button:active, [role="button"]:active, .productitem-buttons:active,
+  .utils-viewtoggle-button:active, .custom-header__search-btn:active {
+    transform: scale(0.97);
+  }
+
+  /* No hover on touch, so these only ever fire as leftovers after a tap and
+     leave the control looking stuck. */
+  .productitem--atc-btn:hover,
+  .productitem--notify-me-btn:hover {
+    transform: none;
+  }
+
+  /* Respect a reduced-motion preference: keep the colour change, drop the squash */
+  @media (prefers-reduced-motion: reduce) {
+    button:active, [role="button"]:active, .productitem-buttons:active,
+    .utils-viewtoggle-button:active, .custom-header__search-btn:active {
+      transform: none;
+    }
+  }
+}
+
+/* ========================================
+   Mobile minimum text sizes
+   Audited at 375x812: 61% of visible text sat under 14px, and the product page
+   was worse than the collection grid because the recommendation carousels
+   restyle the product card down - Add to cart 8px, titles 10px, prices 11px.
+
+   One knob drives it: Typography > "Minimum text size on mobile", emitted as
+   --mns-text by layout/theme.liquid (default 14px, repeated here as a fallback).
+   Secondary labels step 1-2px below it and are clamped so they never go under
+   12px. The setting's own floor is 14px because several of these already render
+   at 13.5px, so anything lower would shrink them.
+
+   !important throughout because the carousels scope their overrides as
+   .rc-carousel--<id> .productitem--atc-btn, and the inlined critical CSS targets
+   menu links as .mobile-nav-content .navmenu-depth-1 > .navmenu-item >
+   .navmenu-link - more classes than these rules carry, so plain selectors never
+   reach them. Verified by diffing every element's computed size before and
+   after: nothing shrinks except the badge normalisation noted below.
+   ======================================== */
+
+@media screen and (max-width: 1024px) {
+  /* --- Controls, titles and the mobile menu --- */
+  .productitem--atc-btn,
+  .productitem--notify-me-btn,
+  .productitem--title,
+  .productitem--title a {
+    font-size: var(--mns-text, 14px) !important;
+  }
+
+  /* The menu is a special case. The theme's base is 16px and its desktop menu is
+     17px, but the mobile drawer renders at 14.9375px (font-size-menu-large:
+     15 * 1.0625 - 1) - below both. A plain 14px floor would shrink it further,
+     so it gets its own 16px floor and follows the setting upward from there. */
+  .mobile-nav-content .navmenu-link {
+    font-size: max(16px, var(--mns-text, 14px)) !important;
+  }
+
+  /* --- One step down --- */
+  /* .price--main is already 18px on the grid, so only the struck-through
+     compare-at price needs lifting; scoping to .productitem--price keeps the
+     main product price (.product--price, 18.75px) out of range. */
+  .productitem--price .price--compare-at,
+  .productitem--price .price--compare-at .money,
+  /* 12.5px in some carousels, so a flat 12px floor would round it DOWN -
+     the before/after diff caught that. */
+  .productitem--discount,
+  /* Badges render at 10px in some sections and 14px in others, from
+     per-section styles with identical markup - no selector separates them.
+     Normalised: 34 rise from 10px, 9 drop a single pixel. */
+  .productitem--badge {
+    font-size: max(12px, calc(var(--mns-text, 14px) - 1px)) !important;
+  }
+
+  /* --- Secondary labels --- */
+  .productitem--license-badge,
+  .productitem--stock,
+  .productitem--rating-count,
+  .product-icon-features__label,
+  .product-icon-row__label,
+  .product-refund-policy__label,
+  .rc-carousel__see-all-text,
+  .rc-carousel__see-all-collection,
+  .rotating-announcement-bar__message,
+  .collection-bar__pill {
+    font-size: max(12px, calc(var(--mns-text, 14px) - 2px)) !important;
+  }
+
+  /* --- Filter panel ---
+     Its own stylesheet, assets/collection-filters.css, sets 13px throughout
+     (12px for result counts) and is loaded from sections/static-collection.liquid
+     in the body - after custom.css in the head - so it wins on document order at
+     equal specificity. Hence !important here too.
+
+     15px rather than the 14px the other controls take: these are dense rows of
+     options read at a glance, and they start lower than everything else. */
+  .collection-filters__title,
+  .filter-list__text,
+  .price-filter__input,
+  .price-filter__currency,
+  .price-filter__separator,
+  .price-filter__apply,
+  .collection-filters__active-title,
+  .collection-filters__clear-all,
+  .collection-filters__active-tag {
+    font-size: max(15px, var(--mns-text, 14px)) !important;
+  }
+
+  /* Counts and the price-slider end labels stay a step down from the panel's
+     text but move with it, rather than sitting in the generic 12px tier where
+     they looked orphaned next to 15px options. */
+  .filter-list__count,
+  .price-filter__label {
+    font-size: max(13px, calc(var(--mns-text, 14px) - 1px)) !important;
+  }
+
+  /* Uppercase plus 0.5px tracking costs legibility at these sizes; the group
+     titles keep the caps and lose most of the tracking. */
+  .collection-filters__title {
+    letter-spacing: 0.2px !important;
+  }
+
+  /* --- Mobile menu: parent rows and their expand arrows --- */
+  .mobile-nav-content .navmenu-link-parent {
+    font-weight: 700;
+  }
+
+  .mobile-nav-content .navmenu-button {
+    min-width: 44px;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    /* Must stay anchored to the TOP of the <li>: an expanded parent's <li> grows
+       to wrap its whole submenu, so anything centred on it (top: 50%) lands in
+       the middle of the open list rather than on the parent row. */
+    top: 0;
+    bottom: auto;
+    height: 44px;
+    transform: none;
+  }
+
+  /* The theme's icon is a filled polygon it scales up by transform (1.25 closed,
+     1.75 open), so it reads as a heavy solid triangle and only gets heavier if
+     enlarged. Replaced with a chevron drawn from two borders - the same
+     technique the filter accordion uses, and thin at any size. */
+  .mobile-nav-content .navmenu-button svg {
+    display: none;
+  }
+
+  .mobile-nav-content .navmenu-button::after {
+    content: '';
+    flex: 0 0 auto;
+    box-sizing: border-box;
+    --chev: max(9px, calc(var(--mns-text, 14px) * 0.62));
+    width: var(--chev);
+    height: var(--chev);
+    /* Rotated with only two borders drawn, the visible "V" sits about a quarter
+       of a side below the box centre; this nudges it back optically. */
+    margin-top: calc(var(--chev) / -4);
+    /* Centred flex item, so the glyph moves by HALF this value. */
+    margin-right: 8px;
+    border-right: 1.5px solid currentColor;
+    border-bottom: 1.5px solid currentColor;
+    transform: rotate(45deg);
+    transition: transform 0.2s ease;
+  }
+
+  .mobile-nav-content .navmenu-button[aria-expanded="true"]::after {
+    margin-top: calc(var(--chev) / 4);
+    transform: rotate(-135deg);
+  }
+}
+
+/* ========================================
+   Collection list view
+   theme.scss hides .productitem--price in list view because the theme's own
+   design moves it into a .productitem--actions column as
+   .productitem--listview-price. But snippets/product-grid-item.liquid only
+   renders that column inside {% if enable_quick_shop or enable_quick_buy %},
+   and with both off the column never exists - so the price was hidden with
+   nothing to replace it. The card showed "30% OFF" and no price at all.
+
+   Restored only when the replacement is genuinely absent, so turning quick shop
+   back on returns to the theme's intended layout with no conflict.
+   ======================================== */
+
+@media screen and (min-width: 768px) {
+  .productgrid-listview .productitem:not(:has(.productitem--listview-price)) .productitem--price {
+    display: flex !important;
+  }
+}
+
+/* ========================================
+   Collection list view - card layout
+   The card was flex-direction: column at every width, so "list view" rendered
+   as a stacked grid tile inside a full-width row: a 260px image on top, the
+   text below it, and a large empty gutter to the right. Measured 457px tall
+   per card on desktop.
+
+   Both badges are absolutely positioned inside the image figure, which suits a
+   large grid tile but not a list thumbnail - at 88px on a phone the licence
+   badge (72x50) covered most of the image. It moves below the image instead.
+   The SALE badge stays hidden in list view, which is the theme's own rule; the
+   discount still shows in the price row.
+   ======================================== */
+
+.productgrid-listview .productitem {
+  flex-direction: row !important;
+  align-items: flex-start;
+  gap: 20px;
+}
+
+.productgrid-listview .productitem--image-link {
+  flex: 0 0 110px;
+  width: 110px;
+}
+
+.productgrid-listview .productitem--image {
+  width: 100%;
+}
+
+.productgrid-listview .productitem--info {
+  flex: 1 1 auto;
+  min-width: 0;
+  /* the tile's own side padding double-counts once the image is a sibling column */
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+
+/* The figure is aspect-ratio: 1/1 with overflow: hidden, sized for a square grid
+   tile. A badge taken out of the overlay and put in normal flow is therefore
+   CLIPPED - present in the box tree, reported by getBoundingClientRect, and
+   invisible on screen. Letting the figure size to its content in list view is
+   what actually makes the badge show. */
+.productgrid-listview .productitem--image {
+  aspect-ratio: auto !important;
+  height: auto !important;
+  overflow: visible !important;
+}
+@media screen  and (max-width: 768px) {
+  .productgrid-listview .productitem--license-badge {
+  position: static !important;
+  width: auto !important;
+  margin-top: 8px;
+}
+}
+
+/* The image column is much shorter than the text beside it, so left flush it
+   sat against the top with a stack of dead space beneath - 87px on a 198px
+   card. Centring it balances the row. */
+@media screen and (max-width: 767px) {
+  .productgrid-listview .productitem--image-link {
+    align-self: center;
+  }
+}
+
+@media screen and (min-width: 768px) {
+  .productgrid-listview .productitem--image-link {
+    flex: 0 0 200px;
+    width: 200px;
+  }
+
+  /* The content column is ~740px wide in list view, and a full-width Add to
+     cart read as a slab across it. */
+  .productgrid-listview .productitem--buttons {
+    max-width: 280px;
+  }
+}
+
+/* The "@media screen and (max-width: 749px)" block that starts at line 906
+   was never closed, so every rule appended after it was silently scoped to
+   phones. This brace closes it. Nothing above changes (the browser was
+   already closing it at end-of-file); anything added below applies at every
+   width, as written. */
+}
+
+/* Top Brands menu: McKesson first, highlighted with a NEW tag
+   (tag markup in snippets/navlist.liquid). Desktop dropdown + mobile drawer. */
+.navmenu-submenu .navmenu-id-mckesson > .navmenu-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #eef5ee;
+  border-left: 4px solid #3c7d3e;
+  color: #1f4d22;
+  font-weight: 700;
+}
+.navmenu-submenu .navmenu-id-mckesson > .navmenu-link:hover { background: #e2efe2; }
+.navmenu-new-tag {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: #f2b928;
+  color: #3a2a00;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.4;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+/* Desktop dropdown: inset rounded pill for McKesson (mobile drawer stays full width). */
+@media (min-width: 1024px) {
+  .site-navigation .navmenu-submenu .navmenu-id-mckesson > .navmenu-link {
+    margin: 0 10px 6px;
+    padding: 10px 18px 10px 26px;
+    border-radius: 12px;
+    border-left-width: 5px;
   }
 }

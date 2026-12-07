@@ -6,6 +6,38 @@
     -%}
   {%- endcapture %}
 
+  {%- comment -%}
+    StaticRecentlyViewed.bundle.js caches each card's HTML in sessionStorage and only
+    re-fetches when product_card_settings change. Cards carry per-viewer markup (Rx
+    guest/verify gate, Black Friday price lines), so after a login, an Rx approval or a
+    promo toggle the cached cards go stale. Drop them whenever this stamp changes.
+    Runs inline, before the bundle (loaded async by empire.js) reads the cache.
+  {%- endcomment -%}
+  {%- include 'black-friday-state' -%}
+  {%- liquid
+    assign rv_rx = 'none'
+    if customer.tags contains 'doctor-only' or customer.tags contains 'rx-review-approved-auto'
+      assign rv_rx = 'ok'
+    elsif customer.tags contains 'rx-review-pending'
+      assign rv_rx = 'review'
+    endif
+    assign rv_stamp = customer.id | default: 'guest' | append: '|' | append: rv_rx | append: '|' | append: bf_active
+  -%}
+  <script>
+    (function () {
+      try {
+        var stamp = {{ rv_stamp | json }};
+        var flag = 'msm-rv-card-stamp';
+        if (sessionStorage.getItem(flag) === stamp) return;
+        for (var i = sessionStorage.length - 1; i >= 0; i--) {
+          var k = sessionStorage.key(i);
+          if (k && k.indexOf('-recentlyViewed-') !== -1) sessionStorage.removeItem(k);
+        }
+        sessionStorage.setItem(flag, stamp);
+      } catch (e) {}
+    })();
+  </script>
+
   <script
     type="application/json"
     data-section-type="static-recently-viewed"
@@ -61,9 +93,9 @@
     }
 
     /* Price area - fixed height so prices align across cards */
-    .product-recently-viewed-card .productitem--price {
+    {% comment %} .product-recently-viewed-card .productitem--price {
       min-height: 48px;
-    }
+    } {% endcomment %}
 
     /* Title - 2 lines max, fixed height so titles align */
     .product-recently-viewed-card .productitem--title {

@@ -1,0 +1,181 @@
+{% comment %}
+  Independence Day sale banner for the product page.
+
+  A dark promo bar with an (optionally animated) flag, a promo message, and a
+  live HH:MM:SS countdown to the sale end. Fully driven by the block settings on
+  the Product pages section ("Independence sale banner" block).
+
+  @param block {Object} - the theme block providing settings
+{% endcomment %}
+
+{%- assign uid = block.id | replace: '_', '' | replace: '-', '' | downcase -%}
+
+{% style %}
+  #id-sale-{{ uid }} {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    /* Base colour from the setting, with a diagonal gloss + a thin red/blue
+       sheen so the flat navy reads richer and more premium. */
+    background-color: {{ block.settings.bg_color }};
+    background-image:
+      linear-gradient(135deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0) 32%, rgba(0, 0, 0, 0.22) 100%),
+      linear-gradient(90deg, rgba(178, 34, 52, 0.18) 0%, rgba(178, 34, 52, 0) 22%);
+    color: {{ block.settings.text_color }};
+    border-radius: {{ block.settings.border_radius }}px;
+    padding: 9px 14px;
+    line-height: 1.25;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+  #id-sale-{{ uid }} .id-sale-banner__flag {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    transform-origin: left center;
+  }
+  #id-sale-{{ uid }} .id-sale-banner__flag-img {
+    display: block;
+    width: {{ block.settings.flag_size }}px;
+    height: auto;
+    border-radius: 3px;
+  }
+  #id-sale-{{ uid }} .id-sale-banner__flag-emoji {
+    font-size: {{ block.settings.flag_size | times: 0.7 | round }}px;
+    line-height: 1;
+  }
+  #id-sale-{{ uid }} .id-sale-banner__text {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  #id-sale-{{ uid }} .id-sale-banner__heading {
+    display: block;
+    font-size: 15px;
+    font-weight: 800;
+    line-height: 1.2;
+  }
+  #id-sale-{{ uid }} .id-sale-banner__sub {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.25;
+    margin-top: 2px;
+    opacity: 0.9;
+  }
+  #id-sale-{{ uid }} .id-sale-banner__countdown {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: {{ block.settings.countdown_bg }};
+    color: {{ block.settings.countdown_color }};
+    border-radius: 7px;
+    padding: 6px 11px;
+    font-size: 14px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.5px;
+  }
+  #id-sale-{{ uid }} .id-sale-banner__countdown.is-expired {
+    opacity: 0.6;
+  }
+  {% if block.settings.animate_flag %}
+    #id-sale-{{ uid }} .id-sale-banner__flag {
+      animation: idsb-flag-wave-{{ uid }} 2.6s ease-in-out infinite;
+    }
+    @keyframes idsb-flag-wave-{{ uid }} {
+      0%, 100% { transform: rotate(0) skewX(0); }
+      25% { transform: rotate(-1.5deg) skewX(-3deg); }
+      50% { transform: rotate(0) skewX(0); }
+      75% { transform: rotate(1.5deg) skewX(3deg); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #id-sale-{{ uid }} .id-sale-banner__flag { animation: none; }
+    }
+  {% endif %}
+  @media (max-width: 600px) {
+    /* Keep one compact row: flag + copy on the left, countdown on the right. */
+    #id-sale-{{ uid }} {
+      gap: 8px;
+      padding: 8px 12px;
+    }
+    #id-sale-{{ uid }} .id-sale-banner__flag-img { width: 44px; }
+    #id-sale-{{ uid }} .id-sale-banner__flag-emoji { font-size: 30px; }
+    #id-sale-{{ uid }} .id-sale-banner__heading { font-size: 13px; }
+    #id-sale-{{ uid }} .id-sale-banner__sub { font-size: 11px; }
+    #id-sale-{{ uid }} .id-sale-banner__countdown {
+      font-size: 13px;
+      padding: 6px 9px;
+      letter-spacing: 0.5px;
+    }
+  }
+{% endstyle %}
+
+<div class="id-sale-banner" id="id-sale-{{ uid }}" {{ block.shopify_attributes }}>
+  {%- if block.settings.show_flag -%}
+    <span class="id-sale-banner__flag" aria-hidden="true">
+      {%- if block.settings.flag_image != blank -%}
+        {%- assign flag_h = block.settings.flag_size | divided_by: block.settings.flag_image.aspect_ratio | round -%}
+        <img class="id-sale-banner__flag-img" src="{{ block.settings.flag_image | image_url: width: 200 }}" alt="" width="{{ block.settings.flag_size }}" height="{{ flag_h }}" loading="lazy">
+      {%- else -%}
+        <span class="id-sale-banner__flag-emoji">🇺🇸</span>
+      {%- endif -%}
+    </span>
+  {%- endif -%}
+
+  {%- if block.settings.text != blank or block.settings.subtext != blank -%}
+    <span class="id-sale-banner__text">
+      {%- if block.settings.text != blank -%}
+        <span class="id-sale-banner__heading">{{ block.settings.text }}</span>
+      {%- endif -%}
+      {%- if block.settings.subtext != blank -%}
+        <span class="id-sale-banner__sub">{{ block.settings.subtext }}</span>
+      {%- endif -%}
+    </span>
+  {%- endif -%}
+
+  {%- if block.settings.show_countdown and block.settings.end_date != blank -%}
+    <span class="id-sale-banner__countdown" data-id-countdown data-end-date="{{ block.settings.end_date }}" data-end-time="{{ block.settings.end_time | default: '23:59' }}" data-id-show-days="{% if block.settings.show_days %}true{% else %}false{% endif %}">
+      <span data-id-cd-display>--:--:--</span>
+    </span>
+  {%- endif -%}
+</div>
+
+<script>
+  (function () {
+    if (window.__idSaleCountdownInit) return;
+    window.__idSaleCountdownInit = true;
+    var pad = function (n) { return String(n).padStart(2, '0'); };
+    var tick = function () {
+      var nodes = document.querySelectorAll('[data-id-countdown]');
+      var now = Date.now();
+      for (var i = 0; i < nodes.length; i++) {
+        var el = nodes[i];
+        var date = el.getAttribute('data-end-date');
+        if (!date) continue;
+        var time = el.getAttribute('data-end-time') || '23:59';
+        var target = new Date(date + 'T' + time + ':00').getTime();
+        var out = el.querySelector('[data-id-cd-display]');
+        if (isNaN(target) || !out) continue;
+        var showDays = el.getAttribute('data-id-show-days') === 'true';
+        var dist = target - now;
+        if (dist < 0) {
+          out.textContent = showDays ? '00:00:00:00' : '00:00:00';
+          el.classList.add('is-expired');
+          continue;
+        }
+        var m = Math.floor((dist % 3600000) / 60000);
+        var s = Math.floor((dist % 60000) / 1000);
+        if (showDays) {
+          var d = Math.floor(dist / 86400000);
+          var hd = Math.floor((dist % 86400000) / 3600000);
+          out.textContent = pad(d) + ':' + pad(hd) + ':' + pad(m) + ':' + pad(s);
+        } else {
+          var h = Math.floor(dist / 3600000);
+          out.textContent = pad(h) + ':' + pad(m) + ':' + pad(s);
+        }
+      }
+    };
+    tick();
+    setInterval(tick, 1000);
+  })();
+</script>

@@ -1,0 +1,1036 @@
+{% comment %}
+  Site-wide cart drawer.
+  Items list is hydrated server-side from `cart`, then re-rendered by assets/cart-drawer.js via /cart.js after add/update/remove.
+{% endcomment %}
+
+{%- comment -%}
+  Cart-drawer styles were split out of theme.scss to shrink the render-blocking
+  main stylesheet. The drawer is visibility:hidden until opened, so this loads
+  non-render-blocking (media="print" flips to "all" on load) with no FOUC.
+{%- endcomment -%}
+<link href="{{ 'cart-drawer.css' | asset_url }}" rel="stylesheet" type="text/css" media="all">
+{% comment %} <noscript><link href="{{ 'cart-drawer.css' | asset_url }}" rel="stylesheet" type="text/css" media="all"></noscript> {% endcomment %}
+
+{%- assign customer_licensed = false -%}
+{%- if customer -%}
+  {%- comment -%} Allowed to buy gated products if tagged 'doctor-only' (applied by the RX Verification V2 flow). {%- endcomment -%}
+  {%- if customer.tags contains 'doctor-only' or customer.tags contains 'rx-review-approved-auto' -%}
+    {%- assign customer_licensed = true -%}
+  {%- endif -%}
+{%- endif -%}
+
+{%- comment -%}
+  Server-side compliance backstop. The PDP/sticky Add-to-Cart is now click-intercepted
+  (client-side, therefore bypassable). Block checkout here when the cart holds a gated
+  ('doctor-only') product and the customer is NOT allowed (customer tagged 'doctor-only').
+  Uses the STRICT gate definition (matches product-form.liquid), not the broad
+  customer_licensed set above. Reliable on server-rendered loads only — full
+  enforcement (client-side cart mutations, direct /cart/add) needs a Shopify
+  Cart/Checkout Validation Function, which is OUT OF THEME SCOPE (flag to functions owner).
+{%- endcomment -%}
+{%- include 'black-friday-state' -%}
+{%- assign rx_allowed_customer = false -%}
+{%- if customer.tags contains 'doctor-only' or customer.tags contains 'rx-review-approved-auto' -%}
+  {%- assign rx_allowed_customer = true -%}
+{%- endif -%}
+{%- comment -%} Any Rx (doctor-only) line in the cart: drives the ship-to-business tag and box. {%- endcomment -%}
+{%- assign rx_in_cart = false -%}
+{%- for line_item in cart.items -%}
+  {%- if line_item.product.tags contains 'doctor-only' -%}
+    {%- assign rx_in_cart = true -%}
+    {%- break -%}
+  {%- endif -%}
+{%- endfor -%}
+{%- assign rx_checkout_blocked = false -%}
+{%- unless rx_allowed_customer -%}
+  {%- for line_item in cart.items -%}
+    {%- if line_item.product.tags contains 'doctor-only' -%}
+      {%- assign rx_checkout_blocked = true -%}
+      {%- break -%}
+    {%- endif -%}
+  {%- endfor -%}
+{%- endunless -%}
+
+{%- comment -%}
+  The discount bar only shows inside an optional date window (e.g. the
+  Independence Day sale) so it does not display all year round.
+{%- endcomment -%}
+{%- assign discount_active = section.settings.show_discount_progress -%}
+{%- if discount_active and section.settings.discount_start_date != blank -%}
+  {%- assign disc_now_ts = 'now' | date: '%s' | plus: 0 -%}
+  {%- assign disc_start_ts = section.settings.discount_start_date | date: '%s' | plus: 0 -%}
+  {%- if disc_now_ts < disc_start_ts -%}{%- assign discount_active = false -%}{%- endif -%}
+{%- endif -%}
+{%- if discount_active and section.settings.discount_end_date != blank -%}
+  {%- assign disc_now_ts = 'now' | date: '%s' | plus: 0 -%}
+  {%- comment -%} +86399 makes the end date inclusive through 23:59:59 {%- endcomment -%}
+  {%- assign disc_end_ts = section.settings.discount_end_date | date: '%s' | plus: 86399 -%}
+  {%- if disc_now_ts > disc_end_ts -%}{%- assign discount_active = false -%}{%- endif -%}
+{%- endif -%}
+
+<div class="cart-drawer{% if cart.item_count == 0 %} is-empty{% endif %}"
+     id="cart-drawer"
+     data-cart-drawer
+     {% comment %}
+       Plain comment tags on purpose: the whitespace-stripping form ({%- -%})
+       eats the newlines either side of it, which welded the attribute before it
+       onto the one after and produced a single data-cart-drawerdata-money-format.
+
+       The JS reads this rather than Shopify.money_format, which reports
+       "${{amount}}" on this store while the money filter renders "$ {{amount}}".
+       Every JS-drawn price was losing that space, so a line reformatted the first
+       time it updated.
+     {% endcomment %}
+     data-money-format="{{ shop.money_format | escape }}"
+     data-shipping-enabled="{{ section.settings.show_shipping_progress }}"
+     data-shipping-threshold="{{ section.settings.free_shipping_threshold }}"
+     data-shipping-extra-percent="{{ section.settings.shipping_extra_percent }}"
+     data-shipping-target-label="{{ section.settings.shipping_target_label | escape }}"
+     data-shipping-flag-img="{% if section.settings.shipping_flag_image != blank %}{{ section.settings.shipping_flag_image | image_url: width: 80 }}{% endif %}"
+     data-discount-enabled="{{ discount_active }}"
+     data-discount-percent="{{ section.settings.discount_percent }}"
+     data-discount-code="{{ section.settings.discount_code | escape }}"
+     data-recs-enabled="{{ section.settings.show_recommendations }}"
+     data-recs-title="{{ section.settings.recommendations_title | escape }}"
+     data-customer-licensed="{{ customer_licensed }}"
+     aria-hidden="true"
+     role="dialog"
+     aria-modal="true"
+     aria-label="{{ 'cart.general.your_cart' | t }}">
+  <div class="cart-drawer__overlay" data-cart-drawer-close tabindex="-1"></div>
+
+  {%- assign rec_count = 0 -%}
+  {%- assign rec_max = 12 -%}
+  {%- assign rec_ids = ',' -%}
+  {%- capture rec_cards -%}
+    {%- if section.settings.show_recommendations and cart.item_count > 0 -%}
+      {%- for item in cart.items -%}
+        {%- if rec_count >= rec_max -%}{%- break -%}{%- endif -%}
+        {%- assign cp = item.product -%}
+        {%- if cp.collections.size > 0 -%}
+          {%- assign first_col = cp.collections.first -%}
+          {%- for product in first_col.products limit: 50 -%}
+            {%- if rec_count >= rec_max -%}{%- break -%}{%- endif -%}
+            {%- unless product.available -%}{%- continue -%}{%- endunless -%}
+
+            {%- assign restricted = false -%}
+            {%- if product.tags contains 'doctor-only' or product.tags contains 'rx' or product.tags contains 'prescription' or product.tags contains 'rx-only' or product.tags contains 'medical-license' or product.type == 'Prescription' -%}
+              {%- assign restricted = true -%}
+            {%- endif -%}
+            {%- if customer and customer.tags contains 'doctor-only' or customer and customer.tags contains 'rx-review-approved-auto' -%}
+              {%- assign restricted = false -%}
+            {%- endif -%}
+            {%- if restricted -%}{%- continue -%}{%- endif -%}
+
+            {%- assign in_cart = false -%}
+            {%- for ci in cart.items -%}
+              {%- if ci.product.id == product.id -%}
+                {%- assign in_cart = true -%}
+                {%- break -%}
+              {%- endif -%}
+            {%- endfor -%}
+            {%- if in_cart -%}{%- continue -%}{%- endif -%}
+            {%- assign id_check = ',' | append: product.id | append: ',' -%}
+            {%- if rec_ids contains id_check -%}{%- continue -%}{%- endif -%}
+            {%- assign rec_count = rec_count | plus: 1 -%}
+            {%- assign rec_ids = rec_ids | append: product.id | append: ',' -%}
+
+            {%- assign default_variant = product.selected_or_first_available_variant -%}
+            <div class="cart-drawer__similar-card" data-rec-card data-product-id="{{ product.id }}">
+              <button type="button" class="cart-drawer__similar-card-dismiss" data-rec-dismiss aria-label="Dismiss">
+                <svg width="10" height="10" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M12 4L4 12M4 4L12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              </button>
+              <a class="cart-drawer__similar-card-img" href="{{ product.url }}">
+                {%- if product.featured_image -%}
+                  <img src="{{ product.featured_image | img_url: '160x160', crop: 'center' }}" alt="{{ product.title | escape }}" loading="lazy" width="80" height="80">
+                {%- endif -%}
+              </a>
+              <div class="cart-drawer__similar-card-info">
+                <a class="cart-drawer__similar-card-title" href="{{ product.url }}">{{ product.title }}</a>
+                {%- assign has_real_variants = true -%}
+                {%- if product.variants.size <= 1 and product.variants.first.title == 'Default Title' -%}
+                  {%- assign has_real_variants = false -%}
+                {%- endif -%}
+                {%- if has_real_variants -%}
+                  <select class="cart-drawer__similar-card-variant" data-rec-variant aria-label="Choose a variant for {{ product.title | escape }}">
+                    {%- for v in product.variants -%}
+                      <option value="{{ v.id }}" data-price="{{ v.price }}" data-compare-price="{{ v.compare_at_price | default: 0 }}"{% if v.id == default_variant.id %} selected{% endif %}{% unless v.available %} disabled{% endunless %}>{{ v.title }}{% unless v.available %} — Sold out{% endunless %}</option>
+                    {%- endfor -%}
+                  </select>
+                {%- endif -%}
+                <div class="cart-drawer__similar-card-prices" data-rec-prices>
+                  {%- if default_variant.compare_at_price > default_variant.price -%}
+                    <span class="cart-drawer__similar-card-compare">{{ default_variant.compare_at_price | money }}</span>
+                  {%- endif -%}
+                  <span class="cart-drawer__similar-card-price">{{ default_variant.price | money }}</span>
+                </div>
+                <button type="button" class="cart-drawer__similar-card-add" data-rec-add data-variant-id="{{ default_variant.id }}">
+                  Add to Cart
+                </button>
+              </div>
+            </div>
+          {%- endfor -%}
+        {%- endif -%}
+      {%- endfor -%}
+    {%- endif -%}
+  {%- endcapture -%}
+
+  <aside class="cart-drawer__panel" data-cart-drawer-panel>
+    {%- comment -%}
+      Always rendered, and rendered empty. The Webrex upsell app's cart-drawer
+      funnel injects its "You may also like" slider into this element by
+      selector. When it only existed for a cart that already had items at page
+      load, a first add from an empty cart left the app without a target, so
+      it fell back to the main column, and the sidebar inserted a moment later
+      sat blank beside it. The theme's own rec cards (rec_cards) are no longer
+      rendered here. No whitespace inside: CSS hides it with :empty until the
+      app fills it.
+    {%- endcomment -%}
+    <div class="cart-drawer__similar" data-cart-drawer-similar></div>
+
+    <div class="cart-drawer__main">
+    <header class="cart-drawer__header">
+      <h2 class="cart-drawer__title">
+        {%- if section.settings.title != blank -%}
+          {{ section.settings.title }}
+        {%- else -%}
+          {{ 'cart.general.your_cart' | t }}
+        {%- endif -%}
+        <span class="cart-drawer__count" data-cart-drawer-count>({{ cart.item_count }})</span>
+      </h2>
+      {%- comment -%} Shown instead of the "Cart (0)" title when the cart is empty (toggled by .is-empty). {%- endcomment -%}
+      <div class="cart-drawer__title-empty">
+        <p class="cd-empty__title">{{ 'cart.general.cart_empty' | t }}</p>
+        <p class="cd-empty__sub">{{ section.settings.empty_subtext | default: 'Find what you need below or start shopping.' }}</p>
+      </div>
+      <button type="button" class="cart-drawer__close" data-cart-drawer-close aria-label="Close">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="4" y1="4" x2="16" y2="16"></line>
+          <line x1="16" y1="4" x2="4" y2="16"></line>
+        </svg>
+      </button>
+    </header>
+
+    {%- comment -%} Merged promo bar: rotates (cross-fades) between the generic banner and the Independence Day banner. {%- endcomment -%}
+    {%- assign promo_a = false -%}
+    {%- comment -%} Black Friday: the sale text replaces the banner's own text (Theme settings > Black Friday > Cart drawer). {%- endcomment -%}
+    {%- assign bf_cart_banner = '' -%}
+    {%- if bf_active and settings.bf_cart_banner_text != blank -%}
+      {%- assign bf_cart_banner = settings.bf_cart_banner_text | replace: '{percent}', bf_pct_str | replace: '{end_date}', bf_end_label -%}
+      {%- assign promo_a = true -%}
+    {%- endif -%}
+    {%- if section.settings.banner_enabled and section.settings.banner_text != blank -%}{%- assign promo_a = true -%}{%- endif -%}
+    {%- assign promo_b = false -%}
+    {%- if section.settings.id_cart_banner_enabled and section.settings.id_cart_heading != blank -%}{%- assign promo_b = true -%}{%- endif -%}
+    {%- if promo_a or promo_b -%}
+      <div class="cart-drawer__promo{% if promo_a and promo_b %} cart-drawer__promo--rotate{% endif %}">
+        {%- if promo_a -%}
+          {%- if bf_cart_banner != blank -%}
+          <div class="cart-drawer__promo-slide cart-drawer__banner cart-drawer__banner--bf" style="background-color: {{ settings.bf_color_bg }}; color: #ffffff; box-shadow: inset 0 -2px 0 {{ settings.bf_color_accent }};">
+            <span class="cart-drawer__bf-banner"><span class="bf-bar__lead"><i class="bf-plus" aria-hidden="true"></i>{{ settings.bf_card_label | default: 'Black Friday' }}</span><span class="cart-drawer__bf-pill">+{{ bf_extra_text }}</span><span>{{ bf_cart_banner }}</span></span>
+          </div>
+          {%- else -%}
+          <div class="cart-drawer__promo-slide cart-drawer__banner" style="background-color: {{ section.settings.banner_bg }}; color: {{ section.settings.banner_color }};">
+            <span>{{ section.settings.banner_text }}</span>
+          </div>
+          {%- endif -%}
+        {%- endif -%}
+        {%- if promo_b -%}
+          <div class="cart-drawer__promo-slide">
+            {% include 'cart-drawer-independence' %}
+          </div>
+        {%- endif -%}
+      </div>
+    {%- endif -%}
+
+    {%- if cart.item_count > 0 and section.settings.show_shipping_progress -%}
+      {%- assign ship_threshold_cents = section.settings.free_shipping_threshold | times: 100 -%}
+      {%- assign ship_cart_total_cents = cart.total_price -%}
+      {%- assign ship_remaining_cents = ship_threshold_cents | minus: ship_cart_total_cents -%}
+      {%- assign ship_progress = ship_cart_total_cents | times: 100 | divided_by: ship_threshold_cents -%}
+      {%- if ship_progress > 100 -%}{%- assign ship_progress = 100 -%}{%- endif -%}
+      {%- assign disc_pct = section.settings.discount_percent | default: 0 -%}
+      <div class="cart-drawer__shipping cart-drawer__shipping--patriotic" data-cart-drawer-shipping>
+        {%- if ship_remaining_cents > 0 -%}
+          {%- if discount_active -%}
+            <div class="cart-drawer__shipping-text">Spend <strong class="money">{{ ship_remaining_cents | money }}</strong> more to unlock <strong>{{ disc_pct }}% off</strong> &amp; <strong>Free shipping</strong></div>
+          {%- else -%}
+            <div class="cart-drawer__shipping-text">You're only <strong class="money">{{ ship_remaining_cents | money }}</strong> away from free shipping</div>
+          {%- endif -%}
+        {%- else -%}
+          {%- if discount_active -%}
+            <div class="cart-drawer__shipping-text">🎉 You've unlocked <strong>{{ disc_pct }}% off</strong> &amp; <strong>Free shipping</strong>!{% if section.settings.discount_code != blank %} Use code <span class="cart-drawer__shipping-code">{{ section.settings.discount_code | escape }}</span> at checkout{% endif %}</div>
+          {%- else -%}
+            <div class="cart-drawer__shipping-text">You've unlocked free shipping</div>
+          {%- endif -%}
+        {%- endif -%}
+        <div class="cart-drawer__shipping-track">
+          <span class="cart-drawer__shipping-fill" style="width:{{ ship_progress }}%"></span>
+          <span class="cart-drawer__shipping-thumb" style="left:{{ ship_progress }}%" aria-hidden="true">
+            <svg viewBox="0 0 24 30"><defs><filter id="cartFlagWave" x="-70%" y="-70%" width="240%" height="240%"><feTurbulence type="fractalNoise" baseFrequency="0.014 0.05" numOctaves="2" seed="3" result="noise"><animate attributeName="baseFrequency" dur="2s" values="0.012 0.04;0.024 0.075;0.012 0.04" repeatCount="indefinite"/></feTurbulence><feDisplacementMap in="SourceGraphic" in2="noise" xChannelSelector="R" yChannelSelector="G"><animate attributeName="scale" values="3.5;6.5;3.5" dur="2s" repeatCount="indefinite"/></feDisplacementMap></filter></defs><rect x="2" y="2" width="2" height="26" rx="1" fill="#8a5a2b"/><g class="cart-flag" filter="url(#cartFlagWave)"><rect x="4" y="3" width="17" height="2" fill="#b22234"/><rect x="4" y="5" width="17" height="2" fill="#fff"/><rect x="4" y="7" width="17" height="2" fill="#b22234"/><rect x="4" y="9" width="17" height="2" fill="#fff"/><rect x="4" y="11" width="17" height="2" fill="#b22234"/><rect x="4" y="13" width="17" height="2" fill="#fff"/><rect x="4" y="15" width="17" height="2" fill="#b22234"/><rect x="4" y="3" width="7.5" height="6" fill="#3c3b6e"/><g fill="#fff"><circle cx="5.6" cy="4.3" r="0.42"/><circle cx="7.7" cy="4.3" r="0.42"/><circle cx="9.8" cy="4.3" r="0.42"/><circle cx="6.65" cy="5.7" r="0.42"/><circle cx="8.75" cy="5.7" r="0.42"/><circle cx="5.6" cy="7.1" r="0.42"/><circle cx="7.7" cy="7.1" r="0.42"/><circle cx="9.8" cy="7.1" r="0.42"/></g></g></svg>
+          </span>
+          <span class="cart-drawer__shipping-goal{% if section.settings.shipping_flag_image != blank %} cart-drawer__shipping-goal--image{% endif %}" aria-hidden="true">
+            {%- if section.settings.shipping_flag_image != blank -%}
+              <img src="{{ section.settings.shipping_flag_image | image_url: width: 80 }}" alt="" loading="lazy">
+            {% comment %} {%- else -%}
+              <svg viewBox="0 0 24 24"><defs><clipPath id="cartGoalFlag"><rect x="2" y="5" width="20" height="14" rx="2"/></clipPath></defs><g clip-path="url(#cartGoalFlag)"><rect x="2" y="5" width="20" height="14" fill="#fff"/><rect x="2" y="5" width="20" height="2" fill="#b22234"/><rect x="2" y="9" width="20" height="2" fill="#b22234"/><rect x="2" y="13" width="20" height="2" fill="#b22234"/><rect x="2" y="17" width="20" height="2" fill="#b22234"/><rect x="2" y="5" width="9" height="8" fill="#3c3b6e"/><g fill="#fff"><circle cx="4.2" cy="6.6" r="0.5"/><circle cx="6.5" cy="6.6" r="0.5"/><circle cx="8.8" cy="6.6" r="0.5"/><circle cx="5.35" cy="8.2" r="0.5"/><circle cx="7.65" cy="8.2" r="0.5"/><circle cx="4.2" cy="9.8" r="0.5"/><circle cx="6.5" cy="9.8" r="0.5"/><circle cx="8.8" cy="9.8" r="0.5"/><circle cx="5.35" cy="11.4" r="0.5"/><circle cx="7.65" cy="11.4" r="0.5"/></g></g></svg>
+             {% endcomment %}
+            {%- endif -%}
+          </span>
+        </div>
+        <div class="cart-drawer__shipping-scale">
+          {%- if section.settings.shipping_flag_image != blank -%}
+          <span class="cart-drawer__shipping-current money">{{ ship_cart_total_cents | money }}</span>
+        {%- endif -%}
+          <span class="cart-drawer__shipping-target"> {{ section.settings.shipping_target_label }}</span>
+        </div>
+      </div>
+    {%- endif -%}
+
+    {%- comment -%}
+      Top search card ("Did you find everything?"). Hidden on the empty cart, whose
+      body already has its own search. Typing shows up to 3 products inline, each
+      with + Add (single-variant, not Rx-gated for this customer) or Choose (links to
+      the product). The text input deliberately has no name="q": the Searchanise app
+      embed binds its full-screen popup to every q input, and that popup covered the
+      drawer. JS submits to /search?q=; without JS the form still lands on the
+      search page, just without the query. data-cd-search keeps the Rx
+      submit-gate from treating it as a checkout form.
+    {%- endcomment -%}
+    {%- if section.settings.top_search_enabled -%}
+      <div class="cart-drawer__top-search" data-cd-ts>
+        {%- if section.settings.top_search_heading != blank -%}
+          <p class="cart-drawer__top-search-heading" id="cd-ts-heading">{{ section.settings.top_search_heading | escape }}</p>
+        {%- endif -%}
+        <form class="cart-drawer__top-search-form" action="{{ routes.search_url }}" method="get" role="search" data-cd-search data-cd-ts-form>
+          <input type="hidden" name="type" value="product">
+          <input type="text"
+                 class="cart-drawer__top-search-input"
+                 value=""
+                 placeholder="{{ section.settings.top_search_placeholder | default: 'Search here' }}"
+                 aria-label="Search products"
+                 aria-controls="cd-ts-results"
+                 autocomplete="off"
+                 autocorrect="off"
+                 spellcheck="false"
+                 enterkeyhint="search"
+                 data-cd-ts-input>
+          <button type="submit" class="cart-drawer__top-search-btn" aria-label="Search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path>
+            </svg>
+          </button>
+        </form>
+        <div class="cart-drawer__top-search-results" id="cd-ts-results" aria-live="polite" hidden data-cd-ts-results></div>
+      </div>
+    {%- endif -%}
+
+    <div class="cart-drawer__body" data-cart-drawer-body>
+      {%- if cart.item_count > 0 -%}
+        <ul class="cart-drawer__items" data-cart-drawer-items>
+          {%- for item in cart.items -%}
+            {%- comment -%}
+              Same discount test the cart page uses (snippets/cart.liquid): a line
+              is discounted when Shopify has allocated a line-level discount to it,
+              not when the variant has a compare-at price. Those are different
+              things - compare-at is the product's list price, this is what an
+              automatic discount, script or code actually took off this line.
+            {%- endcomment -%}
+            {%- assign item_has_discounts = false -%}
+            {%- if item.line_level_discount_allocations.size > 0 -%}
+              {%- assign item_has_discounts = true -%}
+            {%- endif -%}
+            <li class="cart-drawer__item" data-cart-drawer-item data-line="{{ forloop.index }}" data-key="{{ item.key }}">
+              <a class="cart-drawer__item-image" href="{{ item.url }}">
+                {%- if item.image -%}
+                  <img src="{{ item.image | img_url: '120x' }}" alt="{{ item.product.title | escape }}" loading="lazy" width="60" height="60">
+                {%- endif -%}
+              </a>
+              <div class="cart-drawer__item-info">
+                <div class="cart-drawer__item-top">
+                  <a class="cart-drawer__item-title" href="{{ item.url }}">{{ item.product.title }}</a>
+                  {%- comment -%}
+                    The drawer showed only the discounted total, so a discount was
+                    invisible here while the cart page struck the original through.
+                    .original-price and .cart-item--discount-price are the store's
+                    existing classes (assets/custom.css ~3864) - black strikethrough
+                    and red - so the drawer matches the cart page without new colours.
+
+                    The wrapper keeps its class and data attribute: cart-drawer.js
+                    rebuilds this markup and nothing else writes into the node.
+                  {%- endcomment -%}
+                  <span class="cart-drawer__item-price" data-cart-drawer-item-price>
+                    {%- if item_has_discounts -%}
+                      <s class="original-price money">{{ item.original_line_price | money }}</s>
+                    {%- endif -%}
+                    <span class="money{% if item_has_discounts %} cart-item--discount-price{% endif %}">{{ item.final_line_price | money }}</span>
+                  </span>
+                </div>
+                {%- unless item.variant.title == 'Default Title' -%}
+                  <p class="cart-drawer__item-variant">{{ item.variant.title }}</p>
+                {%- endunless -%}
+                {%- if section.settings.show_reviews -%}
+                  {%- assign jdgm_badge_str = item.product.metafields.judgeme.badge | replace: '"', "'" -%}
+                  {%- assign jdgm_review_count = jdgm_badge_str | split: "data-number-of-reviews='" | last | split: "'" | first | plus: 0 -%}
+                  {%- if jdgm_review_count > 0 -%}
+                    <div class="cart-drawer__item-reviews">
+                      {{ item.product.metafields.judgeme.badge }}
+                    </div>
+                  {%- endif -%}
+                {%- endif -%}
+                <div class="cart-drawer__item-actions">
+                  <div class="cart-drawer__qty" data-cart-drawer-qty>
+                    <button type="button" class="cart-drawer__qty-btn" data-cart-drawer-qty-decrease aria-label="Decrease quantity">&minus;</button>
+                    <input type="number" class="cart-drawer__qty-input" data-cart-drawer-qty-input value="{{ item.quantity }}" min="0" aria-label="Quantity">
+                    <button type="button" class="cart-drawer__qty-btn" data-cart-drawer-qty-increase aria-label="Increase quantity">+</button>
+                  </div>
+                  <button type="button" class="cart-drawer__remove" data-cart-drawer-remove aria-label="Remove item">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="3 6 5 6 21 6"></polyline>
+                      <path d="M19 6l-2 14a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2L5 6"></path>
+                      <path d="M10 11v6"></path>
+                      <path d="M14 11v6"></path>
+                      <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+                    </svg>
+                  </button>
+                </div>
+                {%- comment -%} Black Friday "You pay at checkout" box for the line, licence note on Rx lines. {%- endcomment -%}
+                {% include 'black-friday-cart-line', item: item %}
+              </div>
+            </li>
+          {%- endfor -%}
+        </ul>
+      {%- else -%}
+        {% render 'cart-drawer-empty', section: section %}
+      {%- endif -%}
+
+      {%- if rec_count > 0 -%}
+        <div class="cart-drawer__similar-mobile" data-cart-drawer-similar-mobile>
+          {% comment %} <h3 class="cart-drawer__similar-title">{{ section.settings.recommendations_title | default: 'Similar Products' }}</h3>
+          <div class="cart-drawer__similar-mobile-track" data-cart-drawer-similar-mobile-track>{{ rec_cards }}</div> {% endcomment %}
+        </div>
+      {%- endif -%}
+    </div>
+
+    <footer class="cart-drawer__footer" data-cart-drawer-footer {% if cart.item_count == 0 %}hidden{% endif %}>
+      {%- comment -%} On phones cart-drawer.js moves the upsell (the sidebar or the app's own mobile block) in here, at the top of the footer, above the trust row, Subtotal and Checkout. {%- endcomment -%}
+      <div class="cart-drawer__similar-slot" data-cart-drawer-similar-slot></div>
+      <div class="cart-drawer__trust">
+        <span class="cart-drawer__trust-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><path d="M9 12l2 2 4-4"></path></svg>
+          Secure checkout
+        </span>
+        <span class="cart-drawer__trust-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path><path d="M3 3v5h5"></path></svg>
+          Easy returns
+        </span>
+        <span class="cart-drawer__trust-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 3h13v10H1z"></path><path d="M14 8h4l3 3v2h-7z"></path><circle cx="5.5" cy="16.5" r="1.8"></circle><circle cx="17.5" cy="16.5" r="1.8"></circle></svg>
+          Fast delivery
+        </span>
+        {% comment %} <span class="cart-drawer__trust-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13v-1a8 8 0 0 1 16 0v1"></path><path d="M4 14a2 2 0 0 1 2-2h1v5H6a2 2 0 0 1-2-2z"></path><path d="M20 14a2 2 0 0 0-2-2h-1v5h1a2 2 0 0 0 2-2z"></path><path d="M20 17v1a3 3 0 0 1-3 3h-3"></path></svg>
+          24/7 support
+        </span> {% endcomment %}
+      </div>
+      {%- comment -%}
+        Templates for the line box and the Rx note: cart-drawer.js draws rows
+        itself from /cart.js before the server markup arrives, and clones these
+        into those rows so the box never blinks out (black-friday-cart-line
+        renders the same markup server-side).
+      {%- endcomment -%}
+      {%- if bf_active and settings.bf_cart_lines_enabled -%}
+        <template data-cart-bf-line-template><div class="bf-yp bf-yp--wide cart-drawer__bf-line" data-cart-bf-line data-bf-percent="{{ bf_percent }}" data-bf-match="{{ settings.bf_discount_match | default: 'Black Friday' | downcase | escape }}"><span class="bf-yp__lb"><small>{{ settings.bf_card_label | default: 'Black Friday' }}</small><strong><i class="bf-plus" aria-hidden="true"></i>{{ bf_extra_text }}</strong></span><b class="bf-yp__pay"><em>{{ settings.bf_card_price_label_wide | default: 'You pay at checkout' }}</em><span data-cart-bf-line-value></span></b></div></template>
+        <template data-cart-bf-rx-template><div class="cart-drawer__bf-rx"><span class="cart-drawer__bf-lic"><span aria-hidden="true">🔒</span> Medical License Required</span>{% if settings.bf_cart_rx_note != blank %}<span class="cart-drawer__bf-ship">{{ settings.bf_cart_rx_note }}</span>{% endif %}</div></template>
+      {%- endif -%}
+      {%- assign bf_cart_tots = false -%}
+      {%- if bf_active and settings.bf_cart_savings_enabled -%}{%- assign bf_cart_tots = true -%}{%- endif -%}
+      {%- comment -%} Black Friday: the receipt totals (Subtotal / extra 10% / New subtotal) replace the plain subtotal row. {%- endcomment -%}
+      {% include 'black-friday-cart-totals' %}
+      <div class="cart-drawer__subtotal"{% if bf_cart_tots %} hidden{% endif %}>
+        <span class="cart-drawer__subtotal-label">{{ 'cart.general.subtotal' | t }}</span>
+        <span class="cart-drawer__subtotal-value" data-cart-drawer-subtotal>{{ cart.total_price | money }}</span>
+      </div>
+
+      {%- if section.settings.subtotal_badge_enabled and section.settings.subtotal_badge_text != blank -%}
+        {%- assign cdpb_threshold_cents = section.settings.free_shipping_threshold | times: 100 -%}
+        {%- assign cdpb_unlocked = false -%}
+        {%- if cdpb_threshold_cents > 0 and cart.total_price >= cdpb_threshold_cents -%}{%- assign cdpb_unlocked = true -%}{%- endif -%}
+        {%- comment -%} After the threshold, the pill shows the actual discount amount (extra % off the subtotal). {%- endcomment -%}
+        {%- assign cdpb_extra_pct = section.settings.shipping_extra_percent | default: 0 -%}
+        {%- assign cdpb_discount_cents = cart.total_price | times: cdpb_extra_pct | divided_by: 100 -%}
+        {%- assign cdpb_pill_now = section.settings.subtotal_badge_pill -%}
+        {%- if cdpb_unlocked -%}{%- capture cdpb_pill_now -%}−{{ cdpb_discount_cents | money }}{%- endcapture -%}{%- endif -%}
+        {%- assign cdpb_text_now = section.settings.subtotal_badge_text -%}
+        {%- if cdpb_unlocked and section.settings.subtotal_badge_text_unlocked != blank -%}{%- assign cdpb_text_now = section.settings.subtotal_badge_text_unlocked -%}{%- endif -%}
+        <div class="cart-drawer__promo-badge{% if cdpb_unlocked %} is-unlocked{% endif %}"
+          data-cart-promo-badge
+          data-threshold="{{ cdpb_threshold_cents }}"
+          data-pill-locked="{{ section.settings.subtotal_badge_pill | escape }}"
+          data-extra-percent="{{ cdpb_extra_pct }}"
+          data-text-locked="{{ section.settings.subtotal_badge_text | escape }}"
+          data-text-unlocked="{{ section.settings.subtotal_badge_text_unlocked | escape }}"
+          style="--cdpb-bg: {{ section.settings.subtotal_badge_bg }}; --cdpb-color: {{ section.settings.subtotal_badge_color }}; --cdpb-color-unlocked: {{ section.settings.subtotal_badge_color_unlocked }}; --cdpb-pill-bg: {{ section.settings.subtotal_badge_pill_bg }}; --cdpb-pill-color: {{ section.settings.subtotal_badge_pill_color }};">
+          <span class="cart-drawer__promo-badge-main">
+            {%- if section.settings.subtotal_badge_show_icon -%}
+              <svg class="cart-drawer__promo-badge-star" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            {%- endif -%}
+            <span class="cart-drawer__promo-badge-text">{{ cdpb_text_now }}</span>
+          </span>
+          {%- if cdpb_pill_now != blank -%}
+            <span class="cart-drawer__promo-badge-pill" data-cart-promo-pill>{{ cdpb_pill_now }}</span>
+          {%- endif -%}
+        </div>
+      {%- endif -%}
+
+      {%- if rx_checkout_blocked -%}
+        <div class="cart-drawer__rx-block" role="alert">
+          <strong>Prescription verification required.</strong>
+          Your cart contains an Rx item. <a href="/pages/rx-apply">Verify your license</a> to check out.
+        </div>
+      {%- endif -%}
+      <div class="cart-drawer__actions cart-drawer__actions--stacked">
+        {%- if rx_checkout_blocked -%}
+          <button type="button" class="cart-drawer__btn cart-drawer__btn--primary" disabled aria-disabled="true">{{ 'cart.general.checkout' | t }}</button>
+        {%- else -%}
+          <a class="cart-drawer__btn cart-drawer__btn--primary" href="/checkout">{{ 'cart.general.checkout' | t }}</a>
+        {%- endif -%}
+        <a class="cart-drawer__btn cart-drawer__btn--secondary" href="{{ routes.cart_url }}">View cart</a>
+      </div>
+      {%- if shop.enabled_payment_types.size > 0 -%}
+        <ul class="cart-drawer__payments" role="list" aria-label="Accepted payment methods">
+          {%- for type in shop.enabled_payment_types -%}
+            <li class="cart-drawer__payment-icon"> {{ type | payment_type_svg_tag | replace: '<title', '<desc' | replace: '</title>', '</desc>' | replace: '<svg', '<svg class="cart-drawer__payment-svg"' }}</li>
+          {%- endfor -%}
+        </ul>
+      {%- endif -%}
+      {% comment %} <p class="cart-drawer__help">
+        Any Questions? Give us a Call <a href="tel:+18886874334">1-888-687-4334</a> or Email: <a href="mailto:Sales@mountainside-medical.com">Sales@mountainside-medical.com</a>
+      </p> {% endcomment %}
+    </footer>
+    </div>
+  </aside>
+
+  <template data-cart-drawer-empty-template>
+    {% render 'cart-drawer-empty', section: section %}
+  </template>
+</div>
+
+<script>
+  (function () {
+    // Populate the cart drawer "Recently viewed" scroll grid from the theme's
+    // recently-viewed localStorage (written by StaticRecentlyViewed on product pages).
+    // Self-contained: reads handles, fetches /products/{handle}.js, renders cards.
+    var MAX = 8;
+
+    function findKey() {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (k && k.indexOf('recentlyViewed') > -1) return k;
+      }
+      return null;
+    }
+
+    function getHandles() {
+      try {
+        var k = findKey();
+        if (!k) return [];
+        var raw = JSON.parse(localStorage.getItem(k));
+        if (!Array.isArray(raw)) return [];
+        return raw.slice()
+          .sort(function (a, b) { return (b && b.timestamp || 0) - (a && a.timestamp || 0); })
+          .map(function (o) { return o && o.handle; })
+          .filter(Boolean);
+      } catch (e) { return []; }
+    }
+
+    function money(cents) {
+      return '$' + (Math.round(cents) / 100).toFixed(2);
+    }
+
+    function esc(s) {
+      return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+      });
+    }
+
+    function thumb(url) {
+      if (!url) return '';
+      return url.replace(/(\.(?:jpg|jpeg|png|webp|gif))(\?|$)/i, '_200x200$1$2');
+    }
+
+    function cardHtml(p) {
+      var src = thumb(p.featured_image);
+      return '<a class="cd-rv-card" href="' + esc(p.url) + '">' +
+        (src ? '<span class="cd-rv-card__img"><img src="' + esc(src) + '" alt="" loading="lazy" width="120" height="120"></span>' : '<span class="cd-rv-card__img"></span>') +
+        '<span class="cd-rv-card__title">' + esc(p.title) + '</span>' +
+        '<span class="cd-rv-card__price">' + money(p.price) + '</span>' +
+        '</a>';
+    }
+
+    // Cache the built recently-viewed cards so that if the empty state is ever
+    // re-injected, we repaint synchronously (no async fetch gap, no flicker).
+    var cachedCardsHtml = null;
+
+    function applyCards(track, wrap, html) {
+      track.innerHTML = html;
+      var heading = wrap && wrap.querySelector('[data-cd-heading]');
+      if (heading && heading.getAttribute('data-recent-label')) {
+        heading.textContent = heading.getAttribute('data-recent-label');
+      }
+      if (wrap) wrap.hidden = false;
+    }
+
+    function populate(track) {
+      if (!track || track.dataset.loaded) return;
+      track.dataset.loaded = '1';
+      var wrap = track.closest('[data-cd-recently]');
+      var handles = getHandles();
+
+      // No recently-viewed history: keep whatever the server rendered as the
+      // fallback (previous-order products, else bestseller collection). Only
+      // show the block if it actually has cards.
+      if (!handles.length) {
+        if (wrap) wrap.hidden = track.children.length === 0;
+        return;
+      }
+
+      // Instant repaint from cache first, so a re-injected empty state never
+      // shows the show → hide → show flicker while the fetch is in flight.
+      if (cachedCardsHtml) applyCards(track, wrap, cachedCardsHtml);
+
+      // Have recently-viewed history: replace the server fallback with it and
+      // switch the heading to the "Recently viewed" label.
+      Promise.all(handles.slice(0, MAX).map(function (h) {
+        return fetch('/products/' + encodeURIComponent(h) + '.js')
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .catch(function () { return null; });
+      })).then(function (items) {
+        items = items.filter(Boolean);
+        if (!items.length) { if (wrap && !cachedCardsHtml) wrap.hidden = track.children.length === 0; return; }
+        cachedCardsHtml = items.map(cardHtml).join('');
+        applyCards(track, wrap, cachedCardsHtml);
+      });
+    }
+
+    function scan() {
+      var tracks = document.querySelectorAll('[data-cd-recently-track]');
+      for (var i = 0; i < tracks.length; i++) populate(tracks[i]);
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', scan);
+    } else {
+      scan();
+    }
+
+    // Re-run when the drawer re-renders its empty state (AJAX cart → empty template).
+    var root = document.getElementById('cart-drawer') || document.body;
+    if (window.MutationObserver) {
+      new MutationObserver(function () { scan(); }).observe(root, { childList: true, subtree: true });
+    }
+  })();
+</script>
+
+{% schema %}
+{
+  "name": "Cart Drawer",
+  "settings": [
+    {
+      "type": "header",
+      "content": "Title"
+    },
+    {
+      "type": "text",
+      "id": "title",
+      "label": "Cart drawer title",
+      "default": "Cart"
+    },
+    {
+      "type": "header",
+      "content": "Banner"
+    },
+    {
+      "type": "checkbox",
+      "id": "banner_enabled",
+      "label": "Show banner",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "banner_text",
+      "label": "Banner text",
+      "default": "New users? Get 5% off on your first purchase."
+    },
+    {
+      "type": "color",
+      "id": "banner_bg",
+      "label": "Banner background",
+      "default": "#000000"
+    },
+    {
+      "type": "color",
+      "id": "banner_color",
+      "label": "Banner text color",
+      "default": "#ffffff"
+    },
+    {
+      "type": "header",
+      "content": "Product reviews"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_reviews",
+      "label": "Show Judge.me review badge",
+      "info": "Displays the product review badge under each cart drawer item.",
+      "default": true
+    },
+    {
+      "type": "header",
+      "content": "Independence Day banner"
+    },
+    {
+      "type": "checkbox",
+      "id": "id_cart_banner_enabled",
+      "label": "Show Independence Day banner",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "id_cart_heading",
+      "label": "Heading",
+      "default": "Independence Day Sale"
+    },
+    {
+      "type": "text",
+      "id": "id_cart_subtext",
+      "label": "Subtext",
+      "default": "Free shipping + extra 10% off at $125"
+    },
+    {
+      "type": "image_picker",
+      "id": "id_cart_flag_image",
+      "label": "Flag image",
+      "info": "Leave empty to use a 🇺🇸 emoji."
+    },
+    {
+      "type": "checkbox",
+      "id": "id_cart_animate_flag",
+      "label": "Animate flag (wave)",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "id_cart_show_countdown",
+      "label": "Show countdown",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "id_cart_end_date",
+      "label": "Countdown end date",
+      "info": "Format: YYYY-MM-DD (e.g. 2026-07-04).",
+      "default": "2026-07-04"
+    },
+    {
+      "type": "text",
+      "id": "id_cart_end_time",
+      "label": "Countdown end time",
+      "info": "24h HH:MM. Defaults to 23:59.",
+      "default": "23:59"
+    },
+    {
+      "type": "color",
+      "id": "id_cart_bg",
+      "label": "Banner background",
+      "default": "#16213f"
+    },
+    {
+      "type": "color",
+      "id": "id_cart_color",
+      "label": "Banner text color",
+      "default": "#ffffff"
+    },
+    {
+      "type": "color",
+      "id": "id_cart_countdown_bg",
+      "label": "Countdown background",
+      "default": "#0d1530"
+    },
+    {
+      "type": "header",
+      "content": "Free shipping bar"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_shipping_progress",
+      "label": "Show free shipping progress",
+      "default": true
+    },
+    {
+      "type": "number",
+      "id": "free_shipping_threshold",
+      "label": "Free shipping threshold ($)",
+      "default": 125,
+      "info": "Whole dollars. Set to 0 to hide the bar."
+    },
+    {
+      "type": "range",
+      "id": "shipping_extra_percent",
+      "label": "Extra discount at threshold",
+      "min": 0,
+      "max": 50,
+      "step": 1,
+      "unit": "%",
+      "default": 10,
+      "info": "Shown as \"+ extra X% off\". Set 0 to show only free shipping."
+    },
+    {
+      "type": "text",
+      "id": "shipping_target_label",
+      "label": "Threshold label",
+      "info": "Shown after the threshold amount, e.g. \"$125 unlocks both\".",
+      "default": "unlocks both"
+    },
+    {
+      "type": "image_picker",
+      "id": "shipping_flag_image",
+      "label": "Range goal flag image",
+      "info": "Marker shown at the end of the free-shipping bar. Leave empty to use the built-in USA flag."
+    },
+    {
+      "type": "header",
+      "content": "Subtotal promo badge"
+    },
+    {
+      "type": "checkbox",
+      "id": "subtotal_badge_enabled",
+      "label": "Show promo badge under subtotal",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "subtotal_badge_show_icon",
+      "label": "Show star icon",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "subtotal_badge_text",
+      "label": "Badge text (before reaching threshold)",
+      "default": "July 4th extra 10% off"
+    },
+    {
+      "type": "text",
+      "id": "subtotal_badge_text_unlocked",
+      "label": "Badge text (after reaching threshold)",
+      "info": "Shown once the cart reaches the threshold. Leave empty to keep the same text.",
+      "default": "Independence Day 10% off applied"
+    },
+    {
+      "type": "text",
+      "id": "subtotal_badge_pill",
+      "label": "Pill text (before reaching threshold)",
+      "info": "Shown on the right while below the threshold. After the threshold, the pill automatically shows the discount amount. Leave empty to hide.",
+      "default": "unlocks at $100"
+    },
+    {
+      "type": "color",
+      "id": "subtotal_badge_bg",
+      "label": "Badge background",
+      "default": "#16213f"
+    },
+    {
+      "type": "color",
+      "id": "subtotal_badge_color",
+      "label": "Badge text color",
+      "default": "#ffffff"
+    },
+    {
+      "type": "color",
+      "id": "subtotal_badge_color_unlocked",
+      "label": "Badge text color (after reaching threshold)",
+      "info": "Text color once the discount applies.",
+      "default": "#4ade80"
+    },
+    {
+      "type": "color",
+      "id": "subtotal_badge_pill_bg",
+      "label": "Pill background",
+      "default": "#2f3f6e"
+    },
+    {
+      "type": "color",
+      "id": "subtotal_badge_pill_color",
+      "label": "Pill text color",
+      "default": "#ffffff"
+    },
+    {
+      "type": "header",
+      "content": "Discount message"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_discount_progress",
+      "label": "Add discount to shipping bar",
+      "info": "When on (and inside the date window below), the free shipping bar message also promotes a discount, e.g. 'Spend $14.10 more to unlock 10% off & Free shipping'. Requires the free shipping bar to be enabled.",
+      "default": false
+    },
+    {
+      "type": "range",
+      "id": "discount_percent",
+      "label": "Discount percentage",
+      "min": 1,
+      "max": 90,
+      "step": 1,
+      "default": 10,
+      "unit": "%"
+    },
+    {
+      "type": "text",
+      "id": "discount_code",
+      "label": "Discount code",
+      "info": "Create this code (or an automatic discount) in Shopify Admin > Discounts. Shown to the customer once unlocked.",
+      "default": "INDEPENDENCE10"
+    },
+    {
+      "type": "text",
+      "id": "discount_start_date",
+      "label": "Start date",
+      "info": "Format: YYYY-MM-DD. Leave blank to always show (when enabled).",
+      "default": "2026-07-01"
+    },
+    {
+      "type": "text",
+      "id": "discount_end_date",
+      "label": "End date",
+      "info": "Format: YYYY-MM-DD. Message hides after this date. Leave blank for no end.",
+      "default": "2026-07-07"
+    },
+    {
+      "type": "header",
+      "content": "Recommended products"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_recommendations",
+      "label": "Show 'You may also like'",
+      "info": "Shows a horizontal carousel of related products pulled from the collections of items in the cart.",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "recommendations_title",
+      "label": "Section title",
+      "default": "You may also like"
+    },
+    {
+      "type": "header",
+      "content": "Top search bar"
+    },
+    {
+      "type": "checkbox",
+      "id": "top_search_enabled",
+      "label": "Show search bar at top of cart",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "top_search_heading",
+      "label": "Heading",
+      "default": "Did you find everything?"
+    },
+    {
+      "type": "text",
+      "id": "top_search_placeholder",
+      "label": "Placeholder",
+      "default": "Search here"
+    },
+    {
+      "type": "header",
+      "content": "Empty cart state"
+    },
+    {
+      "type": "text",
+      "id": "empty_search_placeholder",
+      "label": "Search placeholder",
+      "default": "Search 30,000+ medical supplies"
+    },
+    {
+      "type": "text",
+      "id": "empty_subtext",
+      "label": "Sub text (under \"Your cart is empty\")",
+      "default": "Find what you need below or start shopping."
+    },
+    {
+      "type": "text",
+      "id": "empty_recent_title",
+      "label": "Recently viewed heading",
+      "default": "Recently viewed"
+    },
+    {
+      "type": "text",
+      "id": "empty_orders_title",
+      "label": "Previous-order heading",
+      "info": "Shown to logged-in customers when they have no recently viewed items but do have past orders.",
+      "default": "Buy it again"
+    },
+    {
+      "type": "collection",
+      "id": "empty_bestseller_collection",
+      "label": "Bestseller collection (fallback)",
+      "info": "Products shown when there are no recently viewed items and no previous orders."
+    },
+    {
+      "type": "text",
+      "id": "empty_bestseller_title",
+      "label": "Bestseller heading",
+      "info": "Defaults to the collection's title.",
+      "default": "Bestsellers"
+    },
+    {
+      "type": "text",
+      "id": "empty_heading",
+      "label": "Collections heading",
+      "default": "Top Collections"
+    },
+    {
+      "type": "text",
+      "id": "empty_ship_text",
+      "label": "Bottom bar — shipping text",
+      "default": "Free ship $125+"
+    },
+    {
+      "type": "text",
+      "id": "empty_phone",
+      "label": "Bottom bar — phone (tel: link)",
+      "default": "+18886874334"
+    },
+    {
+      "type": "text",
+      "id": "empty_phone_label",
+      "label": "Bottom bar — phone label",
+      "default": "1-888-687-4334"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "collection_link",
+      "name": "Collection link",
+      "settings": [
+        {
+          "type": "collection",
+          "id": "collection",
+          "label": "Collection"
+        },
+        {
+          "type": "text",
+          "id": "label",
+          "label": "Custom label",
+          "info": "Leave blank to use collection title"
+        }
+      ]
+    }
+  ]
+}
+{% endschema %}

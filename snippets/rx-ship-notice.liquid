@@ -1,0 +1,69 @@
+{% comment %}
+  Rx ship-to-business notice. One small line/tag/box per surface telling Rx
+  buyers that Rx items ship only to a business address (clinic, practice,
+  hospital or pharmacy), never to a home. Shows ONLY on Rx (doctor-only)
+  products / carts / collections; callers do that gating.
+
+  Usage (include so the CSS-once flag persists; rx-form-gate uses render,
+  which is fine for a single notice per page):
+    {% include 'rx-ship-notice', style: 'line' %}   product page, under "How to buy" (Why? opens that popup)
+    {% include 'rx-ship-notice', style: 'tag' %}    cart drawer, under an Rx line item
+    {% include 'rx-ship-notice', style: 'box' %}    cart drawer, above Checkout
+    {% include 'rx-ship-notice', style: 'bar' %}    collection page, under the title ("How to buy Rx" opens the popup)
+    {% include 'rx-ship-notice', style: 'form' %}   Rx Apply form, above the Shopify Forms block
+    {% include 'rx-ship-notice', style: 'css' %}    styles only (cart drawer emits them up front for its JS re-render)
+
+  Copy is the short version from the Rx ship-to-business notice doc (Nov 2026).
+{% endcomment %}
+{%- unless rx_ship_css -%}
+  {%- assign rx_ship_css = true -%}
+  <style>
+    .rx-ship{box-sizing:border-box;color:#1d3a1d;font-size:12.5px;line-height:1.4;text-align:left}
+    .rx-ship b{font-weight:700}
+    .rx-ship__ico{flex:none;width:15px;height:15px;fill:none;stroke:#2d5a3d;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+    .rx-ship--line{display:flex;align-items:flex-start;gap:7px;margin:-4px 0 12px}
+    .rx-ship--line .rx-ship__ico{margin-top:2px}
+    .rx-ship__why{padding:0;border:0;background:none;font:inherit;font-weight:700;color:#2d5a3d;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+    .rx-ship--tag{display:inline-flex;align-items:center;gap:4px;margin:4px 0 2px;padding:2px 7px;border:1px solid #c9dccf;border-radius:4px;background:#eaf3ec;font-size:11px;font-weight:600;white-space:nowrap}
+    .rx-ship--tag .rx-ship__ico{width:12px;height:12px}
+    .rx-ship--box{display:flex;align-items:flex-start;gap:8px;margin:0 0 10px;padding:8px 10px;border:1px solid #c9dccf;border-radius:6px;background:#eaf3ec}
+    .rx-ship--box .rx-ship__ico{margin-top:1px}
+    .rx-ship--bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:8px 0 4px;padding:7px 12px;border:1px solid #c9dccf;border-radius:6px;background:#eaf3ec;font-size:13px}
+    .rx-ship--bar .rx-ship__lnk{margin-left:auto;padding:0;border:0;background:none;font:inherit;font-weight:700;color:#2d5a3d;text-decoration:underline;text-underline-offset:2px;white-space:nowrap;cursor:pointer}
+    .rx-ship--form{margin:0 auto 14px;max-width:640px;font-size:13.5px}
+    @media (max-width:600px){.rx-ship--bar .rx-ship__lnk{margin-left:0}}
+  </style>
+{%- endunless -%}
+{%- capture rx_ship_icon -%}<svg class="rx-ship__ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-5h6v5M9 11h.01M15 11h.01M12 11h.01"/></svg>{%- endcapture -%}
+{%- case style -%}
+  {%- when 'line' -%}
+    <p class="rx-ship rx-ship--line">{{ rx_ship_icon }}<span><b>Ships to a business address only.</b> Clinic, practice, hospital or pharmacy. Not to a home.</span></p>
+  {%- when 'tag' -%}
+    <span class="rx-ship rx-ship--tag" data-rx-ship-tag>{{ rx_ship_icon }}Rx &middot; ships to business address only</span>
+  {%- when 'box' -%}
+    <div class="rx-ship rx-ship--box" data-rx-ship-box>{{ rx_ship_icon }}<span><b>Your cart has Rx items.</b> They ship to a business address only. Not to a home.</span></div>
+  {%- when 'bar' -%}
+    {%- comment -%}
+      "How to buy Rx" opens the same popup the product page uses. The popup
+      snippet is rendered here inside a hidden wrapper (its own opener button
+      stays hidden; the modal is hoisted to <body> by its script), with no
+      block, so the snippet's default copy applies.
+    {%- endcomment -%}
+    <div class="rx-ship rx-ship--bar">{{ rx_ship_icon }}<span><b>Rx products ship only to licensed business addresses.</b> Clinic, practice, hospital or pharmacy. Not to a home.</span><button type="button" class="rx-ship__lnk" data-rx-ship-why>How to buy Rx</button></div>
+    <div hidden>{% include 'product-how-to-buy', block: nil %}</div>
+  {%- when 'form' -%}
+    <div class="rx-ship rx-ship--box rx-ship--form">{{ rx_ship_icon }}<span><b>Business shipping address.</b> Rx orders ship only to the address you enter below. It must be a clinic, practice, hospital or pharmacy, not a home.</span></div>
+{%- endcase -%}
+{%- if rx_ship_why_js != true -%}
+  {%- assign rx_ship_why_js = true -%}
+  <script>
+    document.querySelectorAll('[data-rx-ship-why]').forEach(function (b) {
+      if (b.dataset.rxShipBound) return;
+      b.dataset.rxShipBound = '1';
+      b.addEventListener('click', function () {
+        var o = document.querySelector('[data-htb-open]');
+        if (o) o.click();
+      });
+    });
+  </script>
+{%- endif -%}

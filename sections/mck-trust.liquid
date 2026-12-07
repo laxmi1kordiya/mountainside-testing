@@ -1,0 +1,48 @@
+{{ 'mck-alt.css' | asset_url | stylesheet_tag }}
+
+<div class="mck mck-trust">
+  <div class="mck-wrap mck-trust__g" style="--cols: {{ section.blocks.size | at_least: 1 }}">
+    {%- for block in section.blocks -%}
+      <div class="mck-ti" {{ block.shopify_attributes }}>
+        <div class="mck-ic">{% render 'mck-icon', name: block.settings.icon %}</div>
+        <div><b>{{ block.settings.title }}</b><span>{{ block.settings.text }}</span></div>
+      </div>
+    {%- endfor -%}
+  </div>
+</div>
+
+{% schema %}
+{
+  "name": "McKesson alt: Trust strip",
+  "tag": "div",
+  "class": "mck-section",
+  "settings": [],
+  "max_blocks": 6,
+  "blocks": [
+    {
+      "type": "item",
+      "name": "Trust item",
+      "settings": [
+        { "type": "select", "id": "icon", "label": "Icon", "default": "shield", "options": [
+          { "value": "calendar", "label": "Calendar" }, { "value": "shield", "label": "Shield" },
+          { "value": "bag", "label": "Bag" }, { "value": "truck", "label": "Truck" },
+          { "value": "phone", "label": "Phone" }, { "value": "star", "label": "Star" },
+          { "value": "clock", "label": "Clock" }, { "value": "check", "label": "Check" }
+        ] },
+        { "type": "text", "id": "title", "label": "Title", "default": "Veteran-owned" },
+        { "type": "text", "id": "text", "label": "Text", "default": "Certified SDVOSB small business" }
+      ]
+    }
+  ],
+  "presets": [{
+    "name": "McKesson alt: Trust strip",
+    "blocks": [
+      { "type": "item", "settings": { "icon": "calendar", "title": "Since 2002", "text": "Family run, Marcy, NY" } },
+      { "type": "item", "settings": { "icon": "shield", "title": "Veteran-owned", "text": "Certified SDVOSB small business" } },
+      { "type": "item", "settings": { "icon": "bag", "title": "No minimum order", "text": "Order one box or one pallet" } },
+      { "type": "item", "settings": { "icon": "truck", "title": "Free shipping", "text": "On orders over $125" } },
+      { "type": "item", "settings": { "icon": "phone", "title": "Real people", "text": "1-888-687-4334" } }
+    ]
+  }]
+}
+{% endschema %}

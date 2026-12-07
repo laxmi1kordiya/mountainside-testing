@@ -6,6 +6,30 @@
   {% endif %}
 {%- endcapture -%}
 
+{%- comment -%}
+  Stage = brand chip + slider + (counter, prev/next). The deferred-image script
+  below must stay the slider's next sibling (it looks for previousElementSibling).
+{%- endcomment -%}
+{%- assign pdp_selected_index = 1 -%}
+{%- for image in product.images -%}
+  {%- if image == selected_image -%}{%- assign pdp_selected_index = forloop.index -%}{%- endif -%}
+{%- endfor -%}
+<div class="product-gallery--stage">
+{%- unless is_product_modal or onboarding -%}
+  {%- if product.vendor != blank -%}
+    {%- comment -%}
+      Brand chip: a green pill reading "by <vendor>", linking to the vendor's
+      products. Text-only by design - the brand metaobject logos are
+      full-colour and unreadable on the green fill. The PDP redesign floats it
+      over the top-left corner of the image.
+    {%- endcomment -%}
+    <div class="product-brand-logo">
+      <a href="{{ product.vendor | url_for_vendor }}" class="product-brand-badge" aria-label="{{ product.vendor | escape }}">
+        <span class="product-brand-badge__name">by {{ product.vendor }}</span>
+      </a>
+    </div>
+  {%- endif -%}
+{%- endunless -%}
 <div
   class="{{ classes | strip_newlines }}"
   data-product-slider
@@ -97,10 +121,19 @@
             {% endif %}
 
             {% if selected_image == image %}
-              {%- comment -%} First image: render as plain <img> for LCP discoverability {%- endcomment -%}
+              {%- comment -%}
+                First image: plain <img> for LCP discoverability. Width-descriptor
+                srcset + sizes so phones download a small file instead of the 2x
+                image; width/height reserve space (no layout shift). Keep srcset and
+                sizes in sync with the LCP preload in layout/theme.liquid.
+              {%- endcomment -%}
               <img
-                src="{{ image | img_url: 'x700' }}"
-                srcset="{{ image | img_url: 'x700' }} 1x, {{ image | img_url: 'x1400' }} 2x"
+                src="{{ image | img_url: '600x' }}"
+                srcset="{{ image | img_url: '300x' }} 300w, {{ image | img_url: '450x' }} 450w, {{ image | img_url: '600x' }} 600w, {{ image | img_url: '750x' }} 750w, {{ image | img_url: '900x' }} 900w, {{ image | img_url: '1200x' }} 1200w"
+                sizes="(max-width: 749px) 62vw, 50vw"
+                width="{{ image.width }}"
+                height="{{ image.height }}"
+                style="width: 100%; height: auto; aspect-ratio: {{ image.aspect_ratio }};"
                 alt="{{ image.alt | escape | default: product.title }}"
                 fetchpriority="high"
                 loading="eager"
@@ -108,13 +141,37 @@
                 class="product-gallery--image-lcp"
               >
             {% else %}
+              {%- comment -%}
+                Not the slide the customer is looking at, so hand it to rimg
+                deferred: empire.js only tracks [data-rimg="lazy"] at boot, and
+                rimg's track() loads anything already overlapping the viewport.
+                Until Flickity runs, the CSS above
+                (`:not(.flickity-enabled) .product-gallery--image`) stacks every
+                slide on the first one at `position: absolute`, so all of them
+                overlapped and all of them loaded - measured at 234.6 KB across
+                17 image elements on a product page, during the LCP window, for
+                slides nobody had asked to see. opacity: 0 does not help: rimg's
+                inViewport() checks offset size and rect, not visibility.
+
+                The script under the slider promotes these back to "lazy" once
+                the slides are in their real positions, and from there the
+                IntersectionObserver behaves normally - the adjacent slide
+                loads, the off-screen ones wait for a swipe.
+              {%- endcomment -%}
               {%
                 include 'rimg',
                 img: image,
                 size: 'x700',
                 lazy: true,
+                defer: true,
                 canvas: true
               %}
+              {%- comment -%}
+                `include` parameters persist in the enclosing scope, so leaving
+                this set would defer the thumbnails and every later rimg on the
+                page too. nil, not blank - blank is truthy.
+              {%- endcomment -%}
+              {%- assign defer = nil -%}
             {% endif %}
           {% endif %}
         </div>
@@ -129,6 +186,100 @@
       {% endunless %}
     </figure>
   {% endif %}
+</div>
+
+{% if product.images.size > 0 %}
+  {%- comment -%}
+    Hands the deferred slides (see the loop above) back to rimg once they are in
+    their real positions, so the IntersectionObserver decides what loads instead
+    of everything loading at boot while the slides are stacked.
+
+    Promotion happens on window load, or on the first interaction anywhere on the
+    page, whichever comes first - so nobody waits on a slide they asked for.
+    The load handler is unconditional rather than hanging off a Flickity ready
+    event: if the carousel never initialises, the slides still resolve, just a
+    little later.
+
+    The timeout is the safety net for the failure this markup can produce. A
+    deferred image carries a real src but a transparent placeholder srcset,
+    which wins until rimg swaps it - so if rimg is missing or its listener never
+    ran, the slides would sit there blank. Dropping srcset falls the browser
+    back to src, which is the same recovery custom.js uses after injecting
+    markup the observer never saw.
+  {%- endcomment -%}
+  <script data-product-gallery-defer>
+    (function () {
+      var script = document.currentScript;
+      if (!script) return;
+      // The script sits immediately after the slider it belongs to, which keeps
+      // the right one in scope when a page renders more than one gallery.
+      var prev = script.previousElementSibling;
+      var slider = prev && prev.matches && prev.matches('[data-product-slider]')
+        ? prev
+        : (script.parentNode && script.parentNode.querySelector('[data-product-slider]'));
+      if (!slider) return;
+
+      var done = false;
+
+      // Only rescues a slide the customer can actually see sitting blank. An
+      // off-screen slide still on its placeholder is rimg deferring correctly,
+      // which is the whole point - stripping those would re-load everything and
+      // undo the fix.
+      function unstick() {
+        var vw = document.documentElement.clientWidth;
+        var vh = document.documentElement.clientHeight;
+        var stuck = slider.querySelectorAll('img[data-rimg="lazy"]');
+        for (var i = 0; i < stuck.length; i++) {
+          var img = stuck[i];
+          if (!img.currentSrc || img.currentSrc.indexOf('data:image/svg') !== 0) continue;
+          var r = img.getBoundingClientRect();
+          if (r.bottom < 0 || r.right < 0 || r.top > vh || r.left > vw) continue;
+          img.removeAttribute('srcset');
+          img.setAttribute('data-rimg', 'loaded');
+        }
+      }
+
+      function promote() {
+        if (done) return;
+        done = true;
+        var deferred = slider.querySelectorAll('[data-rimg="deferred"]');
+        if (!deferred.length) return;
+        for (var i = 0; i < deferred.length; i++) {
+          deferred[i].setAttribute('data-rimg', 'lazy');
+        }
+        slider.dispatchEvent(new CustomEvent('theme:rimg:watch', { bubbles: true }));
+        setTimeout(unstick, 1500);
+        // A swipe brings a new slide into view; re-check after Flickity settles
+        // so a broken rimg cannot leave the customer looking at a blank frame.
+        slider.addEventListener('pointerup', function () {
+          setTimeout(unstick, 600);
+        }, { passive: true });
+      }
+
+      if (document.readyState === 'complete') promote();
+      else window.addEventListener('load', promote, { once: true });
+
+      // Listen on the document, not just the slider: picking a variant swaps the
+      // gallery to that variant's slide, and the swatches sit outside it. Any
+      // first interaction is a good enough signal to stop deferring.
+      ['pointerdown', 'touchstart', 'keydown'].forEach(function (evt) {
+        document.addEventListener(evt, promote, { once: true, passive: true, capture: true });
+      });
+    })();
+  </script>
+{% endif %}
+
+{%- unless is_product_modal -%}
+  {%- if product.images.size > 1 -%}
+    <span class="product-gallery--counter" data-pdp-counter aria-live="polite">{{ pdp_selected_index }} / {{ product.images.size }}</span>
+    <button class="product-gallery--nav product-gallery--nav--prev" type="button" data-pdp-nav="prev" aria-label="Previous image">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+    <button class="product-gallery--nav product-gallery--nav--next" type="button" data-pdp-nav="next" aria-label="Next image">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+    </button>
+  {%- endif -%}
+{%- endunless -%}
 </div>
 
 {% if product.images.size > 0 %}
@@ -165,23 +316,41 @@
           type="button"
         >
           <span class="product-gallery--thumbnail-span" tabindex="-1">
+            {%- comment -%}
+              width/height are the source image's real dimensions, passed only so
+              the browser knows the aspect ratio before the file arrives. rimg
+              emits neither, and nothing sizes .product-gallery--thumbnail-trigger
+              (it has flex-shrink: 0 and nothing else), so each thumbnail was
+              content-sized: the button sat ~10px wide and jumped to its full
+              width the moment its image decoded, shoving the rest of the row
+              along. CSS still controls how they render - these attributes only
+              supply the ratio, so the box can be reserved up front.
+            {%- endcomment -%}
+            {%- capture thumb_dims -%}width="{{ image.width }}" height="{{ image.height }}"{%- endcapture -%}
             {% if is_video %}
               {% include 'icon-library', id: 'icon-play' %}
               {%
                 include 'rimg',
                 class: 'product-gallery--thumbnail',
                 img: image,
-                size: 'x47',
+                size: 'x180',
                 alt: 'Product video thumbnail',
+                attr: thumb_dims,
               %}
             {% else %}
               {%
                 include 'rimg',
                 class: 'product-gallery--thumbnail',
                 img: image,
-                size: 'x47',
+                size: 'x180',
+                attr: thumb_dims,
               %}
             {% endif %}
+            {%- comment -%}
+              Clear it: include parameters persist in the enclosing scope, and attr
+              is read by every later rimg on the page.
+            {%- endcomment -%}
+            {%- assign attr = nil -%}
           </span>
         </button>
       {% endfor %}
@@ -199,6 +368,13 @@
     </button>
   </div>
 {% endif %}
+
+{%- comment -%} Mobile pagination dots (filled by the gallery script in sections/static-product.liquid). {%- endcomment -%}
+{%- unless is_product_modal -%}
+  {%- if product.images.size > 1 -%}
+    <div class="product-gallery--dots" data-pdp-dots role="tablist" aria-label="Product images"></div>
+  {%- endif -%}
+{%- endunless -%}
 
 {% if product.images.size > 0 %}
   <div
@@ -230,27 +406,48 @@
 
     var scrollAmount = 120;
 
+    // On the product page the thumbnail strip is a VERTICAL column beside the
+    // main image (see .product-gallery--navigation in the PDP gallery CSS); in
+    // other contexts (e.g. quick-shop) it can still be a horizontal row. Detect
+    // the axis from the container's flex-direction so the arrows scroll the
+    // correct way and the correct overflow dimension is checked.
+    function isVertical() {
+      return getComputedStyle(container).flexDirection === 'column';
+    }
+
     function updateArrows() {
-      var hasOverflow = container.scrollWidth > container.clientWidth;
+      var v = isVertical();
+      var hasOverflow = v
+        ? container.scrollHeight > container.clientHeight + 1
+        : container.scrollWidth > container.clientWidth + 1;
       leftArrow.style.display = hasOverflow ? '' : 'none';
       rightArrow.style.display = hasOverflow ? '' : 'none';
 
       if (hasOverflow) {
-        leftArrow.disabled = container.scrollLeft <= 0;
-        rightArrow.disabled = container.scrollLeft + container.clientWidth >= container.scrollWidth - 1;
+        var pos = v ? container.scrollTop : container.scrollLeft;
+        var max = v
+          ? container.scrollHeight - container.clientHeight
+          : container.scrollWidth - container.clientWidth;
+        leftArrow.disabled = pos <= 0;
+        rightArrow.disabled = pos >= max - 1;
       }
     }
 
     leftArrow.addEventListener('click', function() {
-      container.scrollBy({ left: -scrollAmount, behavior: 'smooth' });
+      container.scrollBy(isVertical()
+        ? { top: -scrollAmount, behavior: 'smooth' }
+        : { left: -scrollAmount, behavior: 'smooth' });
     });
 
     rightArrow.addEventListener('click', function() {
-      container.scrollBy({ left: scrollAmount, behavior: 'smooth' });
+      container.scrollBy(isVertical()
+        ? { top: scrollAmount, behavior: 'smooth' }
+        : { left: scrollAmount, behavior: 'smooth' });
     });
 
     container.addEventListener('scroll', updateArrows);
     window.addEventListener('resize', updateArrows);
     updateArrows();
   })();
+
 </script>

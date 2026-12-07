@@ -17,8 +17,15 @@
   {% assign requires_license = true %}
 {% endif %}
 
-{% comment %} Check if customer has a valid medical license (reuses existing 'doctor-only' customer tag) {% endcomment %}
-{% if customer.tags contains 'doctor-only' %}
+{% comment %}
+  Check if customer is allowed to buy a gated product. Mirrors product-form.liquid:
+  ALLOWED only if the customer is tagged 'doctor-only' (approval from the RX
+  Verification V2 flow is applied by Shopify Flow as this tag). Keeping this in sync
+  prevents the sticky bar from wrongly blocking allowed customers.
+{% endcomment %}
+{% comment %} Case/space-insensitive tag match — see product-form.liquid. {% endcomment %}
+{% assign rx_customer_tags_norm = customer.tags | join: '|' | downcase %}
+{% if rx_customer_tags_norm contains 'doctor-only' or rx_customer_tags_norm contains 'rx-review-approved-auto' %}
   {% assign customer_has_license = true %}
 {% endif %}
 
@@ -28,15 +35,50 @@
   {% assign purchase_restricted = true %}
 {% endif %}
 
+{% comment %}
+  rx_required = gated AND not allowed → sticky ATC stays visible but click opens the
+  verification modal (same interceptor as the main product form). rx_state mirrors
+  product-form.liquid: guest | review | verify.
+{% endcomment %}
+{% assign rx_required = purchase_restricted %}
+{% assign rx_gated = requires_license %}
+{% assign rx_allowed = customer_has_license %}
+{% assign rx_state = 'verify' %}
+{% if customer == nil %}
+  {% assign rx_state = 'guest' %}
+{% elsif rx_customer_tags_norm contains 'rx-review-rejected' %}
+  {% assign rx_state = 'verify' %}
+{% elsif rx_customer_tags_norm contains 'rx-review-pending' %}
+  {% assign rx_state = 'review' %}
+{% endif %}
+{% comment %}
+  Transient 'rx-pending' (automation still running) is intentionally NOT checked here —
+  the sticky bar keys off the two result tags only. While automation runs the customer
+  sits on the loading screen (rx-form-gate.liquid).
+{% endcomment %}
+
 {% assign selected_variant = product.selected_or_first_available_variant %}
 {% assign compare_at_price = selected_variant.compare_at_price %}
 {% assign price = selected_variant.price %}
 {% assign on_sale = false %}
+{% assign sticky_pct_off = 0 %}
 {% if compare_at_price > price %}
   {% assign on_sale = true %}
+  {% assign sticky_pct_off = compare_at_price | minus: price | times: 100.0 | divided_by: compare_at_price | round %}
 {% endif %}
 
-<div class="sticky-product-bar" id="sticky-product-bar" data-sticky-product-bar>
+{%- comment -%}
+  pdp-v2-bar: PDP redesign styling (assets/pdp-redesign.css). The bar shows on
+  every width once the in-page buy row scrolls out of view.
+{%- endcomment -%}
+{%- comment -%}
+  Collection extra-discount badge: when it applies, the bar leads with the
+  price after the extra percent plus a small "-5%" chip, so it never
+  contradicts the panel above it. The "% OFF" chip is hidden in that state
+  (pdp-redesign.css) - two percentages side by side read as one claim.
+{%- endcomment -%}
+{%- include 'extra-discount-eligibility', xd_product: product, xd_price: price -%}
+<div class="sticky-product-bar pdp-v2-bar{% if xd_active %} sticky-product-bar--xd{% endif %}" id="sticky-product-bar" data-sticky-product-bar aria-hidden="true" inert>
   <div class="sticky-product-bar__inner">
     <!-- Product Image -->
     <div class="sticky-product-bar__image">
@@ -57,34 +99,60 @@
 
       <!-- Judge.me Reviews Badge -->
       <div class="sticky-product-bar__reviews">
-        <div class='jdgm-widget jdgm-preview-badge' data-id='{{ product.id }}'>
+        <div class='jdgm-widget jdgm-preview-badge{% if product.metafields.judgeme.badge != blank %} jdgm--done-setup{% endif %}' data-id='{{ product.id }}'>
           {{ product.metafields.judgeme.badge }}
         </div>
       </div>
     </div>
 
-    <!-- Pricing -->
+    <!-- Pricing: now · was · % OFF -->
     <div class="sticky-product-bar__pricing">
+      <span class="sticky-product-bar__price {% if on_sale %}sticky-product-bar__price--sale{% endif %}">
+        <span class="money" data-sticky-bar-price>{% if xd_active %}{{ xd_final | money }}{% else %}{{ price | money }}{% endif %}</span>
+      </span>
+      {% if xd_active %}
+        <span class="sticky-product-bar__xd" data-sticky-bar-xd>&minus;{{ xd_percent }}%</span>
+      {% endif %}
       <span class="sticky-product-bar__compare-price" {% unless on_sale %}style="display: none;"{% endunless %}>
         <span class="money" data-sticky-bar-compare-price>{% if on_sale %}{{ compare_at_price | money }}{% endif %}</span>
       </span>
-      <span class="sticky-product-bar__price {% if on_sale %}sticky-product-bar__price--sale{% endif %}">
-        <span class="money" data-sticky-bar-price>{{ price | money }}</span>
-      </span>
+      <span class="pdp-off sticky-product-bar__off" data-sticky-bar-off {% unless on_sale %}hidden{% endunless %}><span data-sticky-bar-off-pct>{{ sticky_pct_off }}</span>% OFF</span>
     </div>
 
     <!-- Add to Cart Button, Buy Now Button, Notify Me, or License Required Message -->
     <div class="sticky-product-bar__action">
       {% comment %} CASE 1: Product is out of stock - Show Sold Out + Notify Me buttons {% endcomment %}
       {% if is_product_available == false %}
+        {% include 'rtb-eligible' %}
         <div class="sticky-product-bar__buttons sticky-product-bar__buttons--out-of-stock">
+          {% comment %}
+            Products we cannot sell through the site get the enquiry form here
+            too, so the offer follows the customer down the page instead of
+            being stranded up in the buy box. It opens the single modal that
+            product-form renders - the click handler is delegated on document,
+            so no extra wiring is needed.
+          {% endcomment %}
+          {% if rtb_product_eligible %}
+            <button
+              type="button"
+              class="sticky-product-bar__rtb-btn"
+              data-rtb-open
+              data-product-title="{{ product.title | escape }}"
+              data-product-url="{{ shop.url }}{{ product.url }}"
+              data-product-image="{{ product.featured_media | image_url: width: 160 }}"
+            >
+              Request to Buy
+            </button>
+          {% else %}
           <button
             type="button"
             class="sticky-product-bar__sold-out-btn"
-            disabled
+            aria-disabled="true"
+            data-sold-out-hover
           >
             {{ 'product.buttons.sold_out' | t }}
           </button>
+          {% endif %}
           {% comment %}
           <button
             type="button"
@@ -101,14 +169,12 @@
           {% endcomment %}
         </div>
 
-      {% comment %} CASE 2: Product is in stock but customer lacks required license {% endcomment %}
-      {% elsif purchase_restricted %}
-        <div class="sticky-product-bar__license-msg">
-          <span class="sticky-product-bar__license-icon">🔒</span>
-          <span class="sticky-product-bar__license-text">Medical License Required</span>
-        </div>
-
-      {% comment %} CASE 3: Product is available and customer can purchase {% endcomment %}
+      {% comment %}
+        CASE 2: Product is available — render the normal sticky Add-to-Cart for
+        everyone. When gated and this customer is not allowed (rx_required), the
+        button carries data-rx-* and the JS interceptor opens the verification
+        modal on click instead of adding to cart.
+      {% endcomment %}
       {% else %}
         {% assign variant_inventory = selected_variant.inventory_quantity %}
         {% assign has_inventory_tracking = false %}
@@ -140,15 +206,16 @@
           {% endunless %}
           <div class="sticky-product-bar__atc-wrapper" data-sticky-bar-atc-wrapper>
             <div class="sticky-product-bar__qty-selector" data-sticky-bar-qty-selector>
-              <button type="button" class="sticky-product-bar__qty-btn" data-sticky-bar-qty-decrease>-</button>
+              <button type="button" class="sticky-product-bar__qty-btn" aria-label="Decrease quantity" data-sticky-bar-qty-decrease>-</button>
               <input
                 type="number"
                 class="sticky-product-bar__qty-input"
+                aria-label="Quantity"
                 data-sticky-bar-qty-value
                 value="1"
                 min="1"
               >
-              <button type="button" class="sticky-product-bar__qty-btn" data-sticky-bar-qty-increase>+</button>
+              <button type="button" class="sticky-product-bar__qty-btn" aria-label="Increase quantity" data-sticky-bar-qty-increase>+</button>
             </div>
           </div>
           <button
@@ -157,9 +224,39 @@
             data-sticky-bar-atc
             data-variant-id="{{ selected_variant.id }}"
             {% if has_inventory_tracking %}data-inventory-quantity="{{ variant_inventory }}"{% endif %}
+            {%- if rx_required %}
+              data-rx-required="true"
+              data-rx-state="{{ rx_state }}"
+              data-rx-verify-url="/pages/rx-apply?return_url={{ product.url | url_encode }}"
+              data-rx-login-url="/customer_authentication/login?return_to={{ product.url | url_encode }}"
+            {% endif -%}
           >
             {{ 'product.buttons.add_to_cart' | t }}
           </button>
+
+          {% comment %}
+            Rx status pill beside the always-present sticky ATC. GATED products only.
+            required (not allowed) → 🔒 "Medical License Required" (button still opens
+            the popup via data-rx-required). allowed → compact "✓ Verified" (button
+            adds directly). Additive; nothing on non-gated products.
+            FUTURE: an 'rx-denied' state would slot in here (deferred — build nothing).
+          {% endcomment %}
+          {% if rx_required and rx_state == 'review' %}
+            <div class="sticky-product-bar__license-msg sticky-product-bar__license-msg--processing" role="status">
+              <span class="sticky-product-bar__license-icon">🔎</span>
+              <span class="sticky-product-bar__license-text">Under manual review</span>
+            </div>
+          {% elsif rx_required %}
+            <div class="sticky-product-bar__license-msg" role="status">
+              <span class="sticky-product-bar__license-icon">🔒</span>
+              <span class="sticky-product-bar__license-text">Medical License Required</span>
+            </div>
+          {% elsif rx_gated and rx_allowed %}
+            <div class="sticky-product-bar__license-msg sticky-product-bar__license-msg--ok" role="status">
+              <span class="sticky-product-bar__license-icon">✓</span>
+              <span class="sticky-product-bar__license-text">Verified</span>
+            </div>
+          {% endif %}
         </div>
       {% endif %}
     </div>
@@ -172,25 +269,40 @@
   var productWrapper = document.querySelector('[data-product-wrapper]');
   var lastScrollY = window.scrollY;
   var ticking = false;
-  var showThreshold = 400; // Show bar after scrolling 400px down
+  var showThreshold = 400; // Fallback: show bar after scrolling 400px down
+
+  // The bar appears once the in-page buy row (qty + Add to cart, or the
+  // Sold out / Request to Buy row) has scrolled above the viewport - on every
+  // width - and slides away again when the customer scrolls back up to it.
+  var buyRow = productWrapper && (
+    productWrapper.querySelector('[data-product-form-regular] .product-form--buttons-row') ||
+    productWrapper.querySelector('[data-product-form-regular] [data-out-of-stock-wrapper]') ||
+    productWrapper.querySelector('[data-product-form-regular]')
+  );
+
+  function setVisible(show) {
+    stickyBar.classList.toggle('sticky-product-bar--visible', !!show);
+    stickyBar.setAttribute('aria-hidden', show ? 'false' : 'true');
+    // Keep its controls out of the tab order while the bar is off screen
+    stickyBar.inert = !show;
+  }
 
   function updateStickyBar() {
-    var scrollY = window.scrollY;
-
-    if (scrollY > showThreshold) {
-      stickyBar.classList.add('sticky-product-bar--visible');
+    if (buyRow) {
+      setVisible(buyRow.getBoundingClientRect().bottom < 0);
     } else {
-      stickyBar.classList.remove('sticky-product-bar--visible');
+      setVisible(window.scrollY > showThreshold);
     }
-
     ticking = false;
   }
 
   function onScroll() {
     lastScrollY = window.scrollY;
 
+    // Timer-throttled (not rAF): rAF stalls in background/throttled tabs and
+    // would leave the bar in the wrong state until the next paint.
     if (!ticking) {
-      window.requestAnimationFrame(updateStickyBar);
+      window.setTimeout(updateStickyBar, 60);
       ticking = true;
     }
   }
@@ -210,6 +322,24 @@
 
     if (stickyPriceEl && mainPriceEl) {
       stickyPriceEl.innerHTML = mainPriceEl.innerHTML;
+    }
+
+    // Collection extra-discount: mirror the panel's "You pay" figure instead.
+    // The panel has already recomputed it for the new variant (it listens to
+    // variantChange, which fires before this observer callback runs).
+    var xdFinal = document.querySelector('[data-xd-panel] [data-xd-final]');
+    if (stickyPriceEl && xdFinal) {
+      stickyPriceEl.innerHTML = xdFinal.innerHTML;
+    }
+
+    // "% OFF" chip mirrors the in-page one (the theme JS keeps that one current)
+    var mainOff = document.querySelector('[data-pdp-off]');
+    var stickyOff = document.querySelector('[data-sticky-bar-off]');
+    if (mainOff && stickyOff) {
+      var mainPct = mainOff.querySelector('[data-price-percent-saved]');
+      var stickyPct = stickyOff.querySelector('[data-sticky-bar-off-pct]');
+      if (mainPct && stickyPct) stickyPct.textContent = mainPct.textContent;
+      stickyOff.hidden = window.getComputedStyle(mainOff).display === 'none';
     }
 
     // Update compare price and sale styling

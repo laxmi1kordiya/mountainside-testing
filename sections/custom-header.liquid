@@ -1,0 +1,652 @@
+<style>
+  html, body { overflow-x: clip !important; }
+  .custom-header { color: var(--ch-text); font-family: inherit; position: relative; }
+  {%- comment -%}
+    Literal colour, NOT var(--ch-bg): that property is set on .custom-header further
+    down, which is a DESCENDANT of header.site-header. Custom properties only inherit
+    downward, so var(--ch-bg) never resolved here and background computed to
+    transparent — the header stayed colourless until the deliberately low-priority
+    background image painted (~6s on production). This paints on the first frame.
+  {%- endcomment -%}
+  header.site-header { position: sticky; top: 0; z-index: 999; background: {{ section.settings.bg_color | default: '#2f5d3a' }}; }
+  .custom-header__bg { position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: block; pointer-events: none; z-index: 0; }
+  .custom-header__bg img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; }
+  header.site-header .custom-header__bg { top: calc(-1 * var(--announcement-height, 50px)); }
+  header.site-header > .rotating-announcement-section { position: relative; z-index: 1; }
+  .rotating-announcement-bar { background: transparent !important;}
+  .custom-header__middle,
+  .custom-header__nav { position: relative; z-index: 1; }
+  .custom-header__wrap { max-width: 1350px; margin: 0 auto; padding: 0 20px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+  .custom-header__middle { padding: 5px 0; }
+  .custom-header__wrap--middle { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 24px; }
+  .custom-header__logo { grid-column: 1; text-align: left; }
+  .custom-header__logo img { display: block; max-width: 100%; max-height: 100px; object-fit: contain; }
+  .custom-header__shop-name { font-size: 24px; font-weight: 700; color: var(--ch-text); }
+  .custom-header__promo { grid-column: 2; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+  .custom-header__promo-title { font-size: 13px; font-weight: 700; letter-spacing: .5px; }
+  .custom-header__promo-text { font-size: 13px; margin-bottom: 6px; }
+  /* Empty-promo state: when no promo-title/promo-text, vertically center the search + cart */
+  .custom-header__promo:not(:has(.custom-header__promo-title, .custom-header__promo-text)) { justify-content: center; }
+  .custom-header__wrap--middle:not(:has(.custom-header__promo-title, .custom-header__promo-text)) .custom-header__actions { align-self: center; }
+  .custom-header__search { display: flex; align-items: stretch; width: 100%; background: #fff; border-radius: 2px; overflow: hidden; position: relative; }
+  .custom-header__search-field { position: relative; flex: 1; min-width: 0; display: flex; }
+  {%- comment -%}
+    The overlay has to sit exactly where the input's own text sits, so the two properties
+    that place that text — padding and font-size — are always set on both selectors at
+    once, here and in every breakpoint below. Style one without the other and the fake
+    placeholder drifts away from the caret.
+  {%- endcomment -%}
+  .custom-header__search-input,
+  .custom-header__search-placeholder { padding: 10px 40px 10px 16px; font-size: 16px; }
+  .custom-header__search-input { flex: 1; min-width: 0; border: 0; outline: none; color: #222; background: #fff; -webkit-appearance: none; }
+  .custom-header__search-placeholder {
+    position: absolute; inset: 0; display: flex; align-items: center;
+    pointer-events: none; white-space: nowrap; overflow: hidden;
+    {%- comment -%}
+      The gap before the term is an &nbsp; in the markup, not a plain space: this is a
+      flex container, so the prefix becomes its own anonymous flex item and a trailing
+      ordinary space on it gets trimmed — the words render jammed together.
+    {%- endcomment -%}
+    color: var(--ch-ph-color, #ccc); transition: opacity .15s ease;
+  }
+  .custom-header__search-placeholder-term { font-weight: 600; color: var(--ch-ph-strong, var(--ch-accent)); }
+  {%- comment -%}
+    Typing hides the overlay with no script involved. Kept as two separate rules on
+    purpose: Searchanise injects its mic button into this field, and if it ever lands
+    between the input and the overlay the sibling selector stops matching — the :has()
+    rule does not care about order. They cannot share one selector list, because a
+    browser without :has() would throw away the whole list, fallback included.
+  {%- endcomment -%}
+  .custom-header__search-input:not(:placeholder-shown) + .custom-header__search-placeholder { opacity: 0; }
+  .custom-header__search-field:has(.custom-header__search-input:not(:placeholder-shown)) .custom-header__search-placeholder { opacity: 0; }
+  .custom-header__search-input::-webkit-search-cancel-button,
+  .custom-header__search-input::-webkit-search-decoration,
+  .custom-header__search-input::-webkit-search-results-button,
+  .custom-header__search-input::-webkit-search-results-decoration { -webkit-appearance: none; display: none; }
+  .custom-header__search-btn { border: 0; padding: 0 18px; background: var(--ch-accent); color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .custom-header__search-btn--left { display: none; }
+  .custom-header__search-btn:hover { filter: brightness(.95); }
+  .custom-header__nav,
+  .custom-header__nav .site-navigation,
+  .custom-header__nav .site-navigation-wrapper { background: transparent !important;}
+  .custom-header__nav .site-navigation { max-width: 1350px; margin: 0 auto; padding: 0 20px; display: flex; justify-content: center; }
+  {% comment %} .custom-header__nav .site-navigation > ul, {% endcomment %}
+  .custom-header__nav .site-nav,
+  .custom-header__nav .site-navigation--list { justify-content: center !important; margin: 0 auto !important; }
+  .custom-header__toggle { display: none; }
+  .custom-header__wholesale { display: none; }
+  .custom-header__actions { grid-column: 3; display: inline-flex; align-items: center; justify-content: flex-end; gap: 14px; align-self: flex-end; }
+  .custom-header__cart { position: relative; display: inline-flex; align-items: center; justify-content: center; color: var(--ch-text); text-decoration: none; padding: 6px; }
+  .custom-header__cart:hover { opacity: .85; }
+  .custom-header__cart-count { position: absolute; top: -2px; right: -4px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--ch-accent); color: #fff; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; line-height: 1; }
+  .custom-header__cart-count:empty,
+  .custom-header__cart-count[data-count="0"] { display: none; }
+  .custom-header__wishlist { position: relative; display: inline-flex; align-items: center; justify-content: center; color: var(--ch-text); text-decoration: none; padding: 6px; }
+  .custom-header__wishlist:hover { opacity: .85; }
+  .custom-header__wishlist-count { position: absolute; top: -2px; right: -4px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--ch-accent); color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; display: none; box-sizing: border-box; }
+  .custom-header__wishlist-count.visible { display: inline-block; }
+  @media (min-width: 1025px) {
+    .custom-header__search {
+      background: transparent;
+      border: 1px solid rgba(255, 255, 255, 0.7);
+      border-radius: 4px;
+      max-width: 760px;
+      margin-left: auto;
+    }
+    .custom-header__search-input,
+    .custom-header__search-placeholder { padding: 7px 36px 7px 14px; font-size: 14px; }
+    .custom-header__search-input {
+      background: transparent;
+      color: #fff;
+    }
+    .custom-header__search-input::placeholder { color: rgba(255, 255, 255, 0.85); }
+    .custom-header__search { --ch-ph-color: rgba(255, 255, 255, 0.85); --ch-ph-strong: #fff; }
+    .custom-header__search-btn { padding: 0 14px; }
+    .snize-voice-search-trigger svg,
+    .snize-voice-search-trigger img { filter: brightness(0) invert(1) !important; }
+  }
+  @media (max-width: 1024px) {
+    header.site-header { position: sticky; top: 0; z-index: 999; }
+    .custom-header__toggle { display: inline-flex; position: absolute; top: 50%; left: 14px; transform: translateY(-50%); z-index: 3; color: var(--ch-text); }
+    {% comment %} .custom-header__middle { padding: 12px 0; } {% endcomment %}
+    .custom-header__wrap--middle { grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; text-align: left; gap: 10px; padding-left: 56px; padding-right: 16px; }
+    .custom-header__logo { grid-column: 1; text-align: left; min-width: 60px; }
+    .custom-header__logo img { max-height: 48px; width: auto; }
+    .custom-header__promo { grid-column: 2; align-items: flex-end; gap: 0; width: 100%; min-width: 0; }
+    .custom-header__search { max-width: 100%; min-width: 0; }
+    .custom-header__search-btn--left { display: flex; background: #fff; color:#ccc; padding: 0 10px; }
+    .custom-header__search-btn--right { display: none; }
+    {%- comment -%}
+      BUG FIX, not styling, so it applies to tablet as well: color was #fff on a #fff
+      field, making anything typed invisible. The #ccc placeholder kept the box looking
+      fine until a customer started typing. The layout here is otherwise unchanged.
+    {%- endcomment -%}
+    .custom-header__search-input,
+    .custom-header__search-placeholder { padding: 10px 12px 10px 0; }
+    .custom-header__search-input { color: #1d2b20; }
+    .custom-header__search-input::placeholder { color:#ccc; }
+    .custom-header__search { --ch-ph-color: #ccc; --ch-ph-strong: var(--ch-accent); }
+    .custom-header__promo-title,
+    .custom-header__promo-text { display: none; }
+    .custom-header__actions { grid-column: 3; gap: 2px; flex-shrink: 0; }
+    .custom-header__cart { padding: 4px; flex-shrink: 0; min-width: 34px; }
+    .custom-header__wishlist { padding: 4px; flex-shrink: 0; min-width: 34px; }
+    .custom-header__nav { display: none; }
+    .custom-header .site-header-menu-toggle--button{ padding-left: inherit;}
+  }
+  @media (max-width: 600px) {
+    {%- comment -%}
+      MOBILE ONLY. Tablet keeps the inline field above; below 600px it was collapsing
+      to roughly 50px between the logo and the cart icons, too narrow to read a query
+      in, so the search gets its own full-width row here.
+
+      The old 50px left padding cleared the burger. That clearance moves onto the logo
+      so the grid can run edge to edge and the search row uses the full width. Row gap
+      is set on its own — plain `gap` would also squash the two rows together.
+    {%- endcomment -%}
+    {%- comment -%}
+      Row 1 is burger | logo | actions, and the logo is centred in the viewport rather
+      than just in its own column. That needs the two side columns to be equal, hence
+      1fr either side of an auto-width logo — otherwise the logo sits off-centre by the
+      difference between the burger and the cart icons. The 40px minimum keeps the
+      burger from ever being overlapped by a wide logo.
+    {%- endcomment -%}
+    .custom-header__wrap--middle {
+      {%- comment -%}
+        minmax(0, auto) on the logo column, not plain auto: auto refuses to shrink below
+        the image's intrinsic width, so on a narrow screen the logo pushed into the cart
+        icons. With this the column can shrink and the logo scales down instead.
+
+        The actions column keeps an `auto` minimum — pinning it to a fixed 40px let it
+        size BELOW its own content, and the cart icons then spilled back over the logo.
+        The burger column can take a fixed 40px because it is empty; the burger itself
+        is absolutely positioned over it.
+      {%- endcomment -%}
+      grid-template-columns: minmax(40px, 1fr) minmax(0, auto) minmax(auto, 1fr);
+      padding-left: 14px; padding-right: 14px; column-gap: 8px; row-gap: 10px;
+    }
+    .custom-header__logo {
+      grid-column: 2; justify-self: center; text-align: center;
+      min-width: 0; padding-left: 0;
+    }
+    .custom-header__logo img { max-height: 40px; max-width: 100%; margin: 0 auto; }
+    .custom-header__actions { grid-column: 3; justify-self: end; }
+    {%- comment -%}
+      The burger is absolute against .custom-header at top:50%; with a second row that
+      drops it between the two. Pin it to the logo row, 40px tall to match the logo here.
+    {%- endcomment -%}
+    .custom-header__toggle {
+      display: flex; align-items: center; top: 5px; left: 10px; height: 40px; transform: none;
+    }
+    {%- comment -%}
+      Wholesale pill: absolute like the burger, in the empty first grid column
+      (burger bars end at ~40px, the centred logo starts at ~150px on a 375px phone).
+    {%- endcomment -%}
+    .custom-header__wholesale {
+      position: absolute; top: 14px; left: 46px; height: 30px; z-index: 3;
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 0 9px 0 8px;
+      border-radius: 999px; background: #000; color: #fff; text-decoration: none;
+      font-size: 11.5px; font-weight: 700; line-height: 1; white-space: nowrap;
+    }
+    .custom-header__wholesale svg { flex-shrink: 0; }
+    .custom-header__wholesale:active { background: #fff; color: #000; }
+
+    {%- comment -%} Search on its own full-width row. {%- endcomment -%}
+    .custom-header__promo { grid-column: 1 / -1; grid-row: 2; align-items: stretch; }
+    .custom-header__search {
+      height: 46px; align-items: center; border-radius: 12px;
+      box-shadow: 0 1px 0 rgba(0, 0, 0, .05);
+    }
+    {% comment %} .custom-header__search-btn--left {
+      background: none; color: var(--ch-bg); padding: 0 6px 0 13px; flex: 0 0 auto;
+    } {% endcomment %}
+    {%- comment -%} 16px keeps iOS from zooming the page when the field takes focus. {%- endcomment -%}
+    .custom-header__search-input,
+    .custom-header__search-placeholder { padding: 0 46px 0 8px; font-size: 16px; }
+    .custom-header__search-input::placeholder { color: #93a396; }
+    .custom-header__search { --ch-ph-color: #93a396; --ch-ph-strong: var(--ch-accent); }
+    .custom-header__search:focus-within { box-shadow: 0 0 0 3px rgba(248, 151, 28, .45); }
+    {%- comment -%}
+      Searchanise pins its mic at right:58px to clear the desktop submit button, which
+      is hidden here — that left it floating mid-field. Park it at the right edge, with
+      room reserved for it in the input padding above.
+    {%- endcomment -%}
+    .custom-header__search .snize-voice-search-trigger {
+      right: 6px !important; width: 36px !important; height: 36px !important;
+    }
+  }
+  .custom-header__nav .site-navigation .navmenu-depth-1>li{padding: inherit;}
+  .custom-header__nav .navmenu-depth-1 > li > .navmenu-link {padding-bottom: 12px !important;}
+  {%- comment -%}
+    Mobile/tablet tap targets. Kept inline rather than in custom.css: that sheet
+    loads deferred, and the header growing to these sizes after first paint
+    pushed the whole page down (layout shift).
+  {%- endcomment -%}
+  @media screen and (max-width: 1024px) {
+    {%- comment -%} Cart/wishlist were 34x30 {%- endcomment -%}
+    .custom-header__cart,
+    .custom-header__wishlist {
+      min-width: 44px !important;
+      min-height: 44px !important;
+    }
+    {%- comment -%}
+      The hamburger gets 48px (Material's minimum rather than Apple's 44) because
+      there is room: it sits at x 10 and the logo does not start until x 152.
+    {%- endcomment -%}
+    .custom-header__toggle {
+      min-width: 48px !important;
+      min-height: 48px !important;
+    }
+    {%- comment -%} Search submit stretches to the field instead of a short block {%- endcomment -%}
+    .custom-header__search-btn {
+      align-self: stretch;
+      min-height: 40px !important;
+    }
+  }
+</style>
+
+<script
+  type="application/json"
+  data-section-id="{{ section.id }}"
+  data-section-type="static-header"
+  data-section-data>
+  {
+    "settings": {
+      "sticky_header": false,
+      "live_search": {
+        "enable": false,
+        "enable_images": false,
+        "enable_content": false,
+        "money_format": {{ shop.money_format | strip_html | json }},
+        "context": {}
+      }
+    },
+    "currency": {
+      "enable": false,
+      "shop_currency": {{ shop.currency | json }},
+      "default_currency": {{ shop.currency | json }},
+      "display_format": {{ settings.currency_display_format | json }},
+      "money_format": {{ shop[settings.currency_display_format] | strip_html | json }},
+      "money_format_no_currency": {{ shop.money_format | strip_html | json }},
+      "money_format_currency": {{ shop.money_with_currency_format | strip_html | json }}
+    }
+  }
+</script>
+
+{%- liquid
+  assign bg_color = section.settings.bg_color
+  assign text_color = section.settings.text_color
+  assign accent_color = section.settings.accent_color
+  assign promo_title = section.settings.promo_title
+  assign promo_text = section.settings.promo_text
+  assign menu = section.settings.menu
+-%}
+
+<div class="custom-header" style="--ch-bg: {{ bg_color }}; --ch-text: {{ text_color }}; --ch-accent: {{ accent_color }};">
+  {%- if section.settings.bg_image != blank -%}
+    {%- assign bg_opacity = section.settings.bg_opacity | default: 100 | times: 0.01 -%}
+    {%- comment -%}
+      Decorative header background. Serve a phone-sized image on mobile and a
+      larger one on desktop instead of one 2000px file everywhere (~5x oversized
+      on phones).
+
+      This IS the LCP element, on collection and product alike — measured on
+      production with a buffered largest-contentful-paint observer, in a
+      foreground tab at 375x812:
+
+        collection  .custom-header__bg  42,074 px²   (next: h1 19,544 px², text)
+        product     .custom-header__bg  52,828 px²   (next: gallery 45,417 px²)
+
+      An earlier version of this comment claimed the opposite — that the real LCP
+      image was the product photo / first collection card, so this one was left at
+      default priority deliberately to stay out of its way. The measurements above
+      contradict that: the header strip is the largest element in the first
+      viewport on both templates, so leaving it at default priority was holding
+      LCP back rather than protecting it.
+
+      Crop to the header's strip aspect (cover already shows only a center slice),
+      so we don't download a full-height photo to paint a thin bar — the file is
+      ~10.5 KB on mobile, which is why promoting it costs the rest of the page
+      almost nothing. The product gallery preload in layout/theme.liquid keeps its
+      own fetchpriority=high: it is a close second by area, so demoting it would
+      just move the bottleneck onto that image instead of removing it.
+    {%- endcomment -%}
+    {%- comment -%}
+      An <img>, not a CSS background, because this element is the LCP.
+
+      A background image is the worst case for priority: the URL is invisible
+      until the CSS has been fetched and parsed, and a background cannot carry a
+      priority hint - which is why the preloads that used to sit here were doing
+      the work, and doing it late. They were emitted from inside <body>, so on a
+      live collection page they landed at byte 245,385, after a 227 KB head.
+
+      As an element it is found by the preload scanner as the HTML streams,
+      fetchpriority="high" actually applies to it, and no separate preload has
+      to be kept in step with the CSS. It also stays tied to the theme setting,
+      which a hand-written preload in the layout could not be.
+
+      Mobile drops from 800x240 to 600x180 - still above 1x on a 375px screen,
+      and a smaller file transfers faster while the 2.4 MB document is still
+      competing for the connection.
+
+      alt is empty and aria-hidden: it is a decorative strip behind the header,
+      and announcing it would be noise.
+    {%- endcomment -%}
+    <picture class="custom-header__bg" style="opacity: {{ bg_opacity }};">
+      <source media="(min-width: 750px)" srcset="{{ section.settings.bg_image | img_url: '1600x360', crop: 'center' }}">
+      <img
+        src="{{ section.settings.bg_image | img_url: '600x180', crop: 'center' }}"
+        width="600"
+        height="180"
+        alt=""
+        aria-hidden="true"
+        fetchpriority="high"
+        decoding="sync">
+    </picture>
+  {%- endif -%}
+
+  <a class="site-header-menu-toggle custom-header__toggle" href="#" data-menu-toggle aria-label="{{ 'general.accessibility.menu' | t }}">
+    <div class="site-header-menu-toggle--button" tabindex="-1">
+      <span class="toggle-icon--bar toggle-icon--bar-top"></span>
+      <span class="toggle-icon--bar toggle-icon--bar-middle"></span>
+      <span class="toggle-icon--bar toggle-icon--bar-bottom"></span>
+      <span class="visually-hidden">{{ 'general.accessibility.menu' | t }}</span>
+    </div>
+  </a>
+
+  {%- comment -%}
+    Phone-only "Wholesale" pill beside the burger (<= 600px). On phones the
+    announcement bar's own Wholesale link is hidden (assets/custom.css) so the
+    entry point lives here instead.
+  {%- endcomment -%}
+  {%- if section.settings.show_wholesale_mobile -%}
+    <a class="custom-header__wholesale" href="{{ section.settings.wholesale_mobile_url | default: '/pages/wholesale-hub' }}">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+        <path d="M3 7h18l-1.5 12.5a1.5 1.5 0 0 1-1.5 1.5H6a1.5 1.5 0 0 1-1.5-1.5L3 7Z"></path>
+        <path d="M8 7V5a4 4 0 0 1 8 0v2"></path>
+      </svg>
+      <span>{{ section.settings.wholesale_mobile_text | default: 'Wholesale' }}</span>
+    </a>
+  {%- endif -%}
+
+  <div class="custom-header__middle">
+    <div class="custom-header__wrap custom-header__wrap--middle">
+      <div class="custom-header__logo">
+        <a href="{{ routes.root_url }}">
+          {%- if section.settings.logo != blank -%}
+            {%- assign logo_img = section.settings.logo -%}
+            {%- assign logo_w = section.settings.logo_width | default: 220 -%}
+            {%- comment -%} Height from the logo's own aspect ratio so the header
+              reserves the logo's box BEFORE the image decodes (no CLS). CSS still
+              caps it at max-height:100px with object-fit:contain, so appearance is
+              unchanged — this only adds the pre-decode space reservation. {%- endcomment -%}
+            {%- assign logo_h = logo_w | divided_by: logo_img.aspect_ratio | round -%}
+
+            {%- comment -%}
+              The logo used to be fetched at a flat 500w whatever it was shown at,
+              so a header logo displayed at 149x84 still pulled the 500x281 file.
+
+              The width it actually renders at is set by the max-height caps in the
+              CSS above, not by the logo_width setting alone, so each one is worked
+              back through the aspect ratio: 40px tall below 600, 48px below 1024,
+              and logo_width above that - unless logo_width would exceed the 100px
+              cap, in which case that cap wins.
+            {%- endcomment -%}
+            {%- assign cap_desktop = 100 | times: logo_img.aspect_ratio | round -%}
+            {%- assign w_desktop = logo_w -%}
+            {%- if cap_desktop < w_desktop -%}
+              {%- assign w_desktop = cap_desktop -%}
+            {%- endif -%}
+            {%- assign w_tablet = 48 | times: logo_img.aspect_ratio | round -%}
+            {%- assign w_mobile = 40 | times: logo_img.aspect_ratio | round -%}
+
+            {%- comment -%}
+              Each rendered width at 1x and 2x. Candidates are clamped to the file's
+              own width and de-duplicated: img_url hands back the original whenever
+              it is asked for more than the source has, so without the clamp the
+              srcset would list the same oversized file several times over and the
+              browser would pick the widest of them - the problem this is fixing.
+            {%- endcomment -%}
+            {%- capture logo_cands -%}{{ w_mobile }},{{ w_mobile | times: 2 }},{{ w_tablet }},{{ w_tablet | times: 2 }},{{ w_desktop }},{{ w_desktop | times: 2 }}{%- endcapture -%}
+            {%- comment -%} split has to happen in its own assign - `for` does not take filters. {%- endcomment -%}
+            {%- assign logo_cand_list = logo_cands | split: ',' -%}
+            {%- assign logo_seen = ',' -%}
+            {%- capture logo_srcset -%}
+              {%- for c in logo_cand_list -%}
+                {%- assign cw = c | plus: 0 -%}
+                {%- if cw > logo_img.width -%}{%- assign cw = logo_img.width -%}{%- endif -%}
+                {%- assign logo_key = ',' | append: cw | append: ',' -%}
+                {%- unless logo_seen contains logo_key -%}
+                  {%- assign logo_seen = logo_seen | append: cw | append: ',' -%}
+                  {%- assign logo_size = cw | append: 'x' -%}
+                  {{- logo_img | img_url: logo_size }} {{ cw }}w,
+                {%- endunless -%}
+              {%- endfor -%}
+            {%- endcapture -%}
+            {%- assign logo_srcset = logo_srcset | strip | remove_last: ',' -%}
+            {%- assign logo_src_size = w_desktop | append: 'x' -%}
+            <img src="{{ logo_img | img_url: logo_src_size }}"
+                 srcset="{{ logo_srcset }}"
+                 sizes="(max-width: 600px) {{ w_mobile }}px, (max-width: 1024px) {{ w_tablet }}px, {{ w_desktop }}px"
+                 alt="{{ shop.name | escape }}"
+                 width="{{ logo_w }}"
+                 height="{{ logo_h }}"
+                 loading="eager"
+                 fetchpriority="high">
+          {%- else -%}
+            <span class="custom-header__shop-name">{{ shop.name }}</span>
+          {%- endif -%}
+        </a>
+      </div>
+
+      <div class="custom-header__promo">
+        {%- if promo_title != blank -%}
+          <div class="custom-header__promo-title">{{ promo_title }}</div>
+        {%- endif -%}
+        {%- if promo_text != blank -%}
+          <div class="custom-header__promo-text">{{ promo_text }}</div>
+        {%- endif -%}
+        {%- comment -%}
+          Rotating placeholder. The prefix holds still in muted text while the term after
+          it types itself in, holds, clears, and hands over to the next one. A real
+          placeholder attribute cannot style half of itself, so the visible
+          text is an overlay pinned over the field; the CSS keeps its padding and font in
+          lockstep with the input at every breakpoint so the two never drift apart.
+        {%- endcomment -%}
+        {%- assign ch_search_prefix = section.settings.search_placeholder_prefix | strip -%}
+        {%- assign ch_search_terms = section.settings.search_placeholder_terms | strip -%}
+        {%- assign ch_first_term = ch_search_terms | newline_to_br | split: '<br />' | first | strip -%}
+        <form action="{{ routes.search_url }}" method="get" class="custom-header__search" role="search">
+          <input type="hidden" name="type" value="product">
+          <button type="submit" class="custom-header__search-btn custom-header__search-btn--left" aria-label="Search">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          </button>
+          <div class="custom-header__search-field">
+            {%- comment -%}
+              With terms set, the real placeholder is a single non-breaking space so
+              `:placeholder-shown` can hide the overlay the instant a shopper types —
+              that show/hide is pure CSS and keeps working if the script never runs.
+              With no terms there is no overlay, so the plain setting is used instead.
+            {%- endcomment -%}
+            <input type="search"
+                   name="q"
+                   placeholder="{% if ch_first_term != blank %}&nbsp;{% else %}{{ section.settings.search_placeholder | default: 'Search' | escape }}{% endif %}"
+                   aria-label="{{ 'general.search.placeholder' | t }}"
+                   class="custom-header__search-input">
+            {%- if ch_first_term != blank -%}
+              <span class="custom-header__search-placeholder"
+                    aria-hidden="true"
+                    data-search-typewriter
+                    data-typewriter-terms="{{ ch_search_terms | escape }}">{% if ch_search_prefix != blank %}{{ ch_search_prefix }}&nbsp;{% endif %}<b class="custom-header__search-placeholder-term" data-typewriter-term>{{ ch_first_term }}</b></span>
+            {%- endif -%}
+          </div>
+          <button type="submit" class="custom-header__search-btn custom-header__search-btn--right" aria-label="Search">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          </button>
+        </form>
+      </div>
+
+      <div class="custom-header__actions">
+        {% if section.settings.show_wishlist_icon %}
+          {% assign ch_wishlist_url = section.settings.wishlist_page_url | default: '/pages/wishlist' %}
+          <a href="{{ ch_wishlist_url }}" class="custom-header__wishlist" aria-label="Wishlist">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+            </svg>
+            <span class="custom-header__wishlist-count" data-wishlist-count aria-hidden="true">0</span>
+          </a>
+        {% endif %}
+
+        <a href="{{ routes.cart_url }}" class="custom-header__cart" aria-label="{{ 'layout.cart.title' | t }}">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="9" cy="21" r="1"></circle>
+            <circle cx="20" cy="21" r="1"></circle>
+            <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+          </svg>
+          <span class="custom-header__cart-count" data-header-cart-count{% if cart.item_count == 0 %} hidden{% endif %}>{{ cart.item_count }}</span>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  {%- if menu != blank and linklists[menu].links.size > 0 -%}
+    <div class="custom-header__nav site-navigation-wrapper" data-site-navigation>
+      <nav class="site-navigation" aria-label="{{ 'general.accessibility.nav_main' | t }}">
+        {%
+          include 'navmenu',
+          menu: menu,
+          blocks: section.blocks,
+          is_mobile: false,
+          buy_again_link: true
+        %}
+      </nav>
+    </div>
+  {%- endif -%}
+</div>
+
+{%
+  include 'site-mobile-nav',
+  blocks: section.blocks,
+%}
+
+<script>
+  (function() {
+    var header = document.querySelector('header.site-header');
+    var announcement = document.querySelector('.rotating-announcement-bar');
+    if (!header) return;
+    var announcementHeight = announcement ? announcement.offsetHeight : 0;
+    var isScrolled = false;
+    var ticking = false;
+
+    function apply() {
+      ticking = false;
+      var y = window.scrollY;
+      if (!isScrolled && y > announcementHeight) {
+        isScrolled = true;
+        header.classList.add('site-header-sticky--scrolled');
+        if (announcement) announcement.style.display = 'none';
+      } else if (isScrolled && y <= 2) {
+        isScrolled = false;
+        header.classList.remove('site-header-sticky--scrolled');
+        if (announcement) announcement.style.display = '';
+      }
+    }
+
+    window.addEventListener('scroll', function() {
+      if (!ticking) {
+        requestAnimationFrame(apply);
+        ticking = true;
+      }
+    }, { passive: true });
+  })();
+
+  /* Typewriter placeholder: types the term in one character at a time, holds the whole
+     word, then clears it and starts the next one. Only the term text is touched — showing
+     and hiding the overlay is CSS (`:placeholder-shown`), so nothing here runs on input. */
+  (function() {
+    var TYPE_MS = 100;
+    var HOLD_MS = 1000;
+
+    var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    document.querySelectorAll('[data-search-typewriter]').forEach(function(overlay) {
+      var target = overlay.querySelector('[data-typewriter-term]');
+      var terms = (overlay.getAttribute('data-typewriter-terms') || '')
+        .split(/\r?\n/)
+        .map(function(term) { return term.trim(); })
+        .filter(Boolean);
+
+      // One term is a static label, not a rotation, so leave the rendered markup alone.
+      if (!target || reduceMotion || terms.length < 2) return;
+
+      var termIndex = 0;
+      var charCount = terms[0].length; // the first term is already on screen
+      var timer = null;
+
+      function tick() {
+        if (!document.body.contains(target)) return;
+        var term = terms[termIndex];
+
+        if (charCount <= term.length) {
+          target.textContent = term.slice(0, charCount);
+          charCount++;
+          timer = setTimeout(tick, TYPE_MS);
+          return;
+        }
+
+        timer = setTimeout(function() {
+          charCount = 0;
+          termIndex = (termIndex + 1) % terms.length;
+          tick();
+        }, HOLD_MS);
+      }
+
+      timer = setTimeout(tick, HOLD_MS);
+    });
+  })();
+</script>
+
+
+
+{% schema %}
+{
+  "name": "Custom Header",
+  "tag": "header",
+  "class": "custom-header-section",
+  "settings": [
+    { "type": "header", "content": "Colors" },
+    { "type": "color", "id": "bg_color", "label": "Background color", "default": "#2f5d3a" },
+    { "type": "color", "id": "text_color", "label": "Text color", "default": "#ffffff" },
+    { "type": "color", "id": "accent_color", "label": "Search button color", "default": "#6fbf5a" },
+    { "type": "image_picker", "id": "bg_image", "label": "Background image (optional)" },
+    { "type": "range", "id": "bg_opacity", "label": "Background image opacity", "min": 0, "max": 100, "step": 5, "unit": "%", "default": 100 },
+
+    { "type": "header", "content": "Logo" },
+    { "type": "image_picker", "id": "logo", "label": "Logo" },
+    { "type": "range", "id": "logo_width", "label": "Logo width", "min": 100, "max": 400, "step": 10, "unit": "px", "default": 220 },
+
+    { "type": "header", "content": "Promo / Search" },
+    { "type": "text", "id": "promo_title", "label": "Promo title", "default": "NEW USERS?" },
+    { "type": "text", "id": "promo_text", "label": "Promo text", "default": "GET 5% off on your first purchase." },
+    { "type": "text", "id": "search_placeholder", "label": "Search placeholder", "info": "Used only when no rotating terms are set below.", "default": "Search" },
+    { "type": "text", "id": "search_placeholder_prefix", "label": "Rotating placeholder prefix", "info": "Typed in front of every term below, so they do not have to repeat it. A space is added automatically.", "default": "Search for" },
+    { "type": "textarea", "id": "search_placeholder_terms", "label": "Rotating placeholder terms", "info": "One term per line. Leave empty for a plain, static placeholder.", "default": "syringes\ngauze & bandages\nIV solutions\nexam gloves\nlidocaine" },
+
+    { "type": "header", "content": "Navigation" },
+    { "type": "link_list", "id": "menu", "label": "Menu", "default": "main-menu" },
+
+    { "type": "header", "content": "Wholesale (phone)" },
+    { "type": "checkbox", "id": "show_wholesale_mobile", "label": "Show Wholesale pill beside the menu icon", "default": true, "info": "Phones only (600px and below). The announcement bar's Wholesale link is hidden there." },
+    { "type": "text", "id": "wholesale_mobile_text", "label": "Pill text", "default": "Wholesale" },
+    { "type": "url", "id": "wholesale_mobile_url", "label": "Pill link", "info": "Defaults to /pages/wholesale-hub." },
+
+    { "type": "header", "content": "Wishlist" },
+    { "type": "checkbox", "id": "show_wishlist_icon", "label": "Show wishlist icon in header", "default": true },
+    { "type": "url", "id": "wishlist_page_url", "label": "Wishlist page", "info": "Link to the page using the 'page.wishlist' template (default: /pages/wishlist)." }
+  ],
+  "presets": [
+    { "name": "Custom Header" }
+  ]
+}
+{% endschema %}

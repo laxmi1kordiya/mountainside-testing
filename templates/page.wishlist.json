@@ -1,0 +1,16 @@
+{
+  "sections": {
+    "main": {
+      "type": "wishlist-page",
+      "settings": {
+        "heading": "My Wishlist",
+        "subtitle": "Products you've saved for later.",
+        "empty_title": "Your wishlist is empty",
+        "empty_text": "Save your favorite products by tapping the heart icon. They will appear here so you can come back to them later.",
+        "empty_cta_text": "Continue shopping",
+        "empty_cta_url": "/collections/all"
+      }
+    }
+  },
+  "order": ["main"]
+}

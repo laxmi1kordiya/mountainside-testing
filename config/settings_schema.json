@@ -1,5 +1,22 @@
 [
   {
+    "name": "Header",
+    "settings": [
+      {
+        "type": "checkbox",
+        "id": "use_static_header",
+        "label": "Enable old header",
+        "default": true
+      },
+      {
+        "type": "checkbox",
+        "id": "use_custom_header",
+        "label": "Enable new custom header",
+        "default": false
+      }
+    ]
+  },
+  {
     "name": "SEO - Page Titles",
     "settings": [
       {
@@ -651,6 +668,21 @@
         "unit": "%",
         "label": "Letter Spacing",
         "default": 0
+      },
+      {
+        "type": "header",
+        "content": "Mobile text size"
+      },
+      {
+        "type": "range",
+        "id": "mobile_text_size",
+        "label": "Minimum text size on mobile",
+        "info": "Phones and tablets only. Sets the floor for product card text, buttons, the mobile menu and small labels - secondary labels sit 1-2px below it but never under 12px. Larger text makes product cards taller. 14px is the floor because several of these already render at 13.5px.",
+        "min": 14,
+        "max": 18,
+        "step": 1,
+        "unit": "px",
+        "default": 14
       }
     ]
   },
@@ -687,6 +719,63 @@
         "id": "product_show_sku",
         "label": "Show SKU",
         "default": false
+      },
+      {
+        "type": "header",
+        "content": "4th July price badge (collection cards)"
+      },
+      {
+        "type": "checkbox",
+        "id": "july_card_badge_enabled",
+        "label": "Show 4th July price badge after price",
+        "default": true
+      },
+      {
+        "type": "text",
+        "id": "july_card_badge_heading",
+        "label": "Heading",
+        "default": "4TH JULY SALE"
+      },
+      {
+        "type": "image_picker",
+        "id": "july_card_badge_icon_image",
+        "label": "Icon image",
+        "info": "Optional flag/icon. Replaces the flag (and check) icon when set."
+      },
+      {
+        "type": "range",
+        "id": "july_card_badge_percent",
+        "label": "Extra discount",
+        "min": 1,
+        "max": 50,
+        "step": 1,
+        "unit": "%",
+        "default": 10
+      },
+      {
+        "type": "number",
+        "id": "july_card_badge_threshold",
+        "label": "Spend threshold ($)",
+        "default": 100
+      },
+      {
+        "type": "text",
+        "id": "july_card_badge_text_below",
+        "label": "Subtext when item is under threshold",
+        "default": "Spend $100, drops to"
+      },
+      {
+        "type": "text",
+        "id": "july_card_badge_text_over",
+        "label": "Subtext when item is over threshold",
+        "default": "Qualifying order"
+      },
+      {
+        "type": "text",
+        "id": "july_card_badge_text_cart",
+        "label": "Subtext when cart total is over threshold",
+        "info": "Shown on its own (no price) once the customer's cart reaches the threshold.",
+        "default": "You've reached $100 — 10% off is now active"
       },
       {
         "type": "checkbox",
@@ -1042,6 +1131,28 @@
         "id": "enable_checkout_lock_icon",
         "label": "Show lock icon on checkout buttons",
         "default": false
+      },
+      {
+        "type": "header",
+        "content": "Add to cart behavior"
+      },
+      {
+        "type": "checkbox",
+        "id": "open_drawer_on_add",
+        "label": "Open cart drawer on add to cart",
+        "info": "On: the cart drawer opens in place after an add. Off: the shopper is taken to the \"Added to cart\" page instead. Applies to every add - product page, collection cards, carousels and the drawer itself.",
+        "default": false
+      },
+      {
+        "type": "header",
+        "content": "Peek mini-cart"
+      },
+      {
+        "type": "checkbox",
+        "id": "show_cart_peek",
+        "label": "Show peek mini-cart",
+        "info": "Desktop-only sidebar pinned to the right edge of collection and product pages. Shows when the cart has more than one item and the cart drawer is closed.",
+        "default": false
       }
     ]
   },
@@ -1266,256 +1377,329 @@
     ]
   },
   {
-    "name": "Swym Wishlist Product Button",
+    "name": "Collection sale banner",
     "settings": [
       {
-        "type": "header",
-        "content": "Button Placement",
-        "info": "We recommend using the Admin App to configure these settings. [Open App](/admin/apps/swym-relay)"
+        "type": "paragraph",
+        "content": "A promo banner with a flag, message and live countdown shown at the top of every collection page."
       },
       {
-        "type": "select",
-        "id": "swym_button_position",
-        "label": "Select Position",
-        "info": "Choose where the wishlist button appears on your product page. Select 'Custom Placement' to manually specify a location using a CSS selector. [Help](https://help.getswym.com/en/articles/13249541-how-to-find-css-selectors-for-custom-button-placement)",
-        "default": "default",
-        "options": [
-          {
-            "value": "default",
-            "label": "Inline with Product Details"
-          },
-          {
-            "value": "product_image",
-            "label": "Overlay on Product Image"
-          },
-          {
-            "value": "product_title",
-            "label": "Near Product Title"
-          },
-          {
-            "value": "custom",
-            "label": "Custom Placement"
-          }
-        ]
+        "type": "checkbox",
+        "id": "coll_idb_enabled",
+        "label": "Show collection sale banner",
+        "default": true
       },
       {
         "type": "text",
-        "id": "swym_custom_selector",
-        "label": "Custom Placement Selector",
-        "info": "Enter a CSS selector of the parent element to anchor the button. Only used if Button Position is set to 'Custom' Placement. [Help](https://help.getswym.com/en/articles/13249541-how-to-find-css-selectors-for-custom-button-placement)",
-        "default": "#swym-custom-wishlist-button"
+        "id": "coll_idb_heading",
+        "label": "Heading",
+        "default": "Independence Day Sale"
       },
       {
-        "type": "header",
-        "content": "Button Appearance",
-        "info": "We recommend using the Admin App to configure these settings. [Open App](/admin/apps/swym-relay)"
+        "type": "text",
+        "id": "coll_idb_subtext",
+        "label": "Subtext",
+        "default": "Spend $100 or more, take an extra 10% off your whole order"
       },
       {
-        "type": "html",
-        "id": "swym_wishlist_custom_button_before_html",
-        "label": "Add to Wishlist HTML",
-        "info": "Customize the button's appearance for products not yet saved to the wishlist.",
-        "default": "<button class=\"swym-icon-text\" type=\"button\">\n\t<svg class=\"swym-icon\" width=\"20\" height=\"20\" viewbox=\"0 0 24 24\">\n\t\t<path d=\"M19.6706 5.4736C17.6806 3.8336 14.7206 4.1236 12.8906 5.9536L12.0006 6.8436L11.1106 5.9536C9.29063 4.1336 6.32064 3.8336 4.33064 5.4736C2.05064 7.3536 1.93063 10.7436 3.97063 12.7836L11.6406 20.4536C11.8406 20.6536 12.1506 20.6536 12.3506 20.4536L20.0206 12.7836C22.0706 10.7436 21.9506 7.3636 19.6706 5.4736Z\" stroke=\"currentColor\" stroke-width=\"1.75px\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path>\n\t</svg>\n\t<span class=\"swym-custom-btn-txt\">{{WishlistAddCTA}}</span>\n</button>"
+        "type": "image_picker",
+        "id": "coll_idb_flag_image",
+        "label": "Flag image",
+        "info": "Leave empty to use a 🇺🇸 emoji."
       },
       {
-        "type": "html",
-        "id": "swym_wishlist_custom_button_after_html",
-        "label": "Added to Wishlist HTML",
-        "info": "Customize the button's appearance for products already in the wishlist.",
-        "default": "<button class=\"swym-icon-text\" type=\"button\">\n\t<svg class=\"swym-icon\" width=\"20\" height=\"20\" viewbox=\"0 0 24 24\">\n\t\t<path d=\"M19.6706 5.4736C17.6806 3.8336 14.7206 4.1236 12.8906 5.9536L12.0006 6.8436L11.1106 5.9536C9.29063 4.1336 6.32064 3.8336 4.33064 5.4736C2.05064 7.3536 1.93063 10.7436 3.97063 12.7836L11.6406 20.4536C11.8406 20.6536 12.1506 20.6536 12.3506 20.4536L20.0206 12.7836C22.0706 10.7436 21.9506 7.3636 19.6706 5.4736Z\" stroke=\"currentColor\" stroke-width=\"1.75px\" fill=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path>\n\t</svg>\n\t<span class=\"swym-custom-btn-txt\">{{WishlistAddedCTA}}</span>\n</button>"
+        "type": "checkbox",
+        "id": "coll_idb_animate",
+        "label": "Animate flag (wave)",
+        "default": true
       },
       {
-        "type": "textarea",
-        "id": "swym_wishlist_custom_button_css",
-        "label": "Custom Styling (CSS)",
-        "info": "Modify CSS here to fine-tune the button's design and ensure it matches your theme perfectly.",
-        "default": "/* Base button styles using CSS variables (set by JavaScript) */\n/* Loading state for user interactions */\n.swym-loading .swym-button-content button,\n.swym-loading .swym-button-content [role=\"button\"],\n.swym-loading .swym-button-content .btn,\n.swym-loading .swym-button-content a {\n  opacity: 0.6;\n  cursor: not-allowed;\n  pointer-events: none;\n}\n.swym-button-content > button,\n.swym-button-content > [role=\"button\"],\n.swym-button-content > span,\n.swym-button-content > a {\n  color: #fff;  \n  background: #000;\n  border: 1px solid #000;\n  font-family: inherit;\n  padding: 12px 16px;\n  font-size: 14px;\n  font-weight: normal;\n  display: flex;\n  justify-content: center;\n  align-items: center;\n  cursor: pointer;\n  transition: all 0.2s ease;\n  text-align: center;\n  pointer-events: auto;\n  min-height: 45px;\n  width: 100%;\n  letter-spacing: normal;\n}\n\n/* Focus styles for accessibility */\n.swym-button-content button:focus-visible,\n.swym-button-content [role=\"button\"]:focus-visible,\n.swym-button-content .btn:focus-visible,\n.swym-button-content a:focus-visible {\n  outline: 2px solid currentColor;\n  outline-offset: 2px;\n}\n/* Disabled state styles */\n.swym-button-content button:disabled,\n.swym-button-content [role=\"button\"][aria-disabled=\"true\"],\n.swym-button-content .btn:disabled,\n.swym-button-content a[aria-disabled=\"true\"] {\n  opacity: 0.5;\n  cursor: not-allowed;\n  pointer-events: none;\n}\n/* Product image position styling (top-left default) */\n.swym-atw-btn-wrapper-for-img.swym-btn-position-product-img {\n  position: absolute;\n  top: 10px;\n  left: 10px;\n  z-index: 10;\n  width: fit-content!important;\n}\n.swym-custom-pdp-button.swym-btn-position-product-title {\n  width: fit-content;\n}\n.swym-button-content.swym-btn-custom-position {\n  margin-top: 8px;\n} \n.swym-button-content button.swym-icon-text svg {\n  margin-right: 5px;\n}\n/* ACCESSIBILITY IMPROVEMENTS */\n@media (prefers-reduced-motion: reduce) {\n  .swym-button-content,\n  .swym-button-content button,\n  .swym-button-content [role=\"button\"],\n  .swym-button-content .btn,\n  .swym-button-content a {\n    transition: none;\n    animation: none;\n  }  \n  .swym-button-content.swym-initialized button:hover,\n  .swym-button-content.swym-initialized [role=\"button\"]:hover,\n  .swym-button-content.swym-initialized .btn:hover,\n  .swym-button-content.swym-initialized a:hover {\n    transform: none;\n  }\n}\n/* HIGH CONTRAST MODE SUPPORT */\n@media (prefers-contrast: high) {\n  .swym-atw-btn-wrapper-for-img .swym-button-content button,\n  .swym-atw-btn-wrapper-for-img .swym-button-content [role=\"button\"],\n  .swym-atw-btn-wrapper-for-img .swym-button-content .btn,\n  .swym-atw-btn-wrapper-for-img .swym-button-content a {\n    border: 2px solid;\n    background: #fff;\n  }\n}"
+        "type": "checkbox",
+        "id": "coll_idb_show_countdown",
+        "label": "Show countdown",
+        "default": true
+      },
+      {
+        "type": "text",
+        "id": "coll_idb_end_date",
+        "label": "Countdown end date",
+        "info": "Format: YYYY-MM-DD (e.g. 2026-07-04).",
+        "default": "2026-07-04"
+      },
+      {
+        "type": "text",
+        "id": "coll_idb_end_time",
+        "label": "Countdown end time",
+        "info": "24h HH:MM. Defaults to 23:59.",
+        "default": "23:59"
+      },
+      {
+        "type": "color",
+        "id": "coll_idb_bg",
+        "label": "Background color",
+        "default": "#16213f"
+      },
+      {
+        "type": "color",
+        "id": "coll_idb_color",
+        "label": "Text color",
+        "default": "#ffffff"
+      },
+      {
+        "type": "color",
+        "id": "coll_idb_segment_bg",
+        "label": "Countdown box color",
+        "default": "#0d1530"
       }
     ]
   },
   {
-    "name": "Swym Wishlist Collections Button",
+    "name": "Independence sticky badge",
     "settings": [
       {
-        "type": "header",
-        "content": "Configure the wishlist button that appears on collection pages. This button allows customers to add products to their wishlist directly from collection listings. [Help](https://help.getswym.com/en/articles/13712073-customizing-the-advanced-wishlist-button-on-collections-pages)",
-        "info": "We recommend using the Admin App to configure these settings. [Open App](/admin/apps/swym-relay)"
+        "type": "paragraph",
+        "content": "A vertical tab pinned to the side of every page."
       },
       {
         "type": "checkbox",
-        "id": "swym_advanced_collections_wishlist_enabled",
-        "label": "Enable Quick Save Button",
-        "default": false,
-        "info": "Enable Quick Save Button on Collections Pages"
-      },
-      {
-        "type": "checkbox",
-        "id": "swym_advanced_collections_wishlist_social_count",
-        "label": "Show Social Count",
-        "default": false,
-        "info": "Display the number of times a product has been wishlisted"
-      },
-      {
-        "type": "header",
-        "content": "Button HTML Templates"
-      },
-      {
-        "type": "html",
-        "id": "swym_advanced_collections_wishlist_button_before_html",
-        "label": "Button HTML (Before Adding)",
-        "default": "<button\n  type=\"button\"\n  class=\"swym-advanced-wishlist-collections\"\n  aria-label=\"{{ADD_TO_WISHLIST}}\"\n  aria-pressed=\"false\"\n  style=\"color:{{ICON_COLOR}}; transform:{{ICON_POSITION}};\"\n>\n  <div class=\"swym-advanced-wishlist-collections-social-count\">\n    {{SOCIAL_COUNT}}\n  </div>\n  <svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\">\n    <path d=\"M19.6706 5.4736C17.6806 3.8336 14.7206 4.1236 12.8906 5.9536L12.0006 6.8436L11.1106 5.9536C9.29063 4.1336 6.32064 3.8336 4.33064 5.4736C2.05064 7.3536 1.93063 10.7436 3.97063 12.7836L11.6406 20.4536C11.8406 20.6536 12.1506 20.6536 12.3506 20.4536L20.0206 12.7836C22.0706 10.7436 21.9506 7.3636 19.6706 5.4736Z\" stroke=\"{{ICON_COLOR}}\" stroke-width=\"{{ICON_WIDTH}}\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path>\n  </svg>\n</button>",
-        "info": "Custom HTML for the wishlist button before a product is added. Leave empty to use default"
-      },
-      {
-        "type": "html",
-        "id": "swym_advanced_collections_wishlist_button_after_html",
-        "label": "Button HTML (After Adding)",
-        "default": "<button\n  type=\"button\"\n  class=\"swym-advanced-wishlist-collections\"\n  aria-label=\"{{ADDED_TO_WISHLIST}}\"\n  aria-pressed=\"true\"\n  style=\"color:{{ICON_COLOR}}; transform:{{ICON_POSITION}};\"\n>\n  <div class=\"swym-advanced-wishlist-collections-social-count\">\n    {{SOCIAL_COUNT}}\n  </div>\n  <svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\">\n    <path d=\"M19.6706 5.4736C17.6806 3.8336 14.7206 4.1236 12.8906 5.9536L12.0006 6.8436L11.1106 5.9536C9.29063 4.1336 6.32064 3.8336 4.33064 5.4736C2.05064 7.3536 1.93063 10.7436 3.97063 12.7836L11.6406 20.4536C11.8406 20.6536 12.1506 20.6536 12.3506 20.4536L20.0206 12.7836C22.0706 10.7436 21.9506 7.3636 19.6706 5.4736Z\" stroke=\"{{ICON_COLOR}}\" stroke-width=\"{{ICON_WIDTH}}\" fill=\"{{ICON_COLOR}}\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path>\n  </svg>\n</button>",
-        "info": "Custom HTML for the wishlist button after a product is added. Leave empty to use default"
-      },
-      {
-        "type": "header",
-        "content": "Button Styling"
-      },
-      {
-        "type": "textarea",
-        "id": "swym_advanced_collections_wishlist_button_css",
-        "label": "Button CSS",
-        "default": ".swym-advanced-wishlist-collections-container {\n  position: absolute;\n  top: 0;\n  left: 0;\n  padding: 10px;\n  z-index: 5;\n  cursor: pointer;\n  width: 60px;\n  height: 40px;\n}\n\n.swym-advanced-wishlist-collections,\n.swym-advanced-wishlist-collections svg {\n  cursor: pointer;\n  background: unset;\n  border: unset;\n  display: flex;\n  align-items: center;\n  flex-direction: row-reverse;\n  gap: 5px;\n  color: currentColor;\n  min-width: 24px;\n  min-height: 24px;\n}\n\n.swym-advanced-wishlist-collections svg path {\n  stroke: currentColor;\n}\n\n.swym-advanced-wishlist-collections\n  .swym-advanced-wishlist-collections-social-count {\n  font-size: 14px;\n  font-weight: 500;\n  color: currentColor;\n}\n\n.swym-sr-only {\n  clip: rect(0 0 0 0);\n  clip-path: inset(50%);\n  height: 1px;\n  width: 1px;\n  overflow: hidden;\n  white-space: nowrap;\n  position: absolute;\n}\n",
-        "info": "CSS styles for the wishlist button. Leave empty to use default styles."
-      },
-      {
-        "type": "header",
-        "content": "Theme Integration (Advanced)"
+        "id": "ind_sticky_enabled",
+        "label": "Show sticky badge",
+        "default": true
       },
       {
         "type": "text",
-        "id": "swym_advanced_collections_wishlist_product_url_selector",
-        "label": "Product URL Selector",
-        "default": "not_found",
-        "info": "CSS selector to find product links on collection pages. [Help](https://help.getswym.com/en/articles/13712096-finding-selectors-for-advanced-collections-quick-save)"
+        "id": "ind_sticky_text",
+        "label": "Text",
+        "default": "JULY 4TH SALE"
       },
       {
-        "type": "text",
-        "id": "swym_advanced_collections_wishlist_attach_button_selector",
-        "label": "Button Container Selector",
-        "default": "not_found",
-        "info": "CSS selector for where to attach the wishlist button. [Help](https://help.getswym.com/en/articles/13712096-finding-selectors-for-advanced-collections-quick-save)"
+        "type": "url",
+        "id": "ind_sticky_link",
+        "label": "Link",
+        "info": "Optional. Where the badge links to (e.g. a sale collection)."
       },
       {
-        "label": "Button Position on tile",
-        "id": "swym_advanced_collections_wishlist_icon_position",
         "type": "select",
-        "default": "top-left",
+        "id": "ind_sticky_position",
+        "label": "Position",
         "options": [
-          {
-            "value": "top-right",
-            "label": "Top right of the tile"
-          },
-          {
-            "value": "top-left",
-            "label": "Top left of the tile"
-          },
-          {
-            "value": "bottom-left",
-            "label": "Bottom left of the tile"
-          },
-          {
-            "value": "bottom-right",
-            "label": "Bottom right of the tile"
-          }
-        ]
+          { "value": "left", "label": "Left edge" },
+          { "value": "right", "label": "Right edge" }
+        ],
+        "default": "left"
       },
       {
-        "label": "Icon Color",
-        "id": "swym_advanced_collections_wishlist_icon_color",
+        "type": "image_picker",
+        "id": "ind_sticky_flag_image",
+        "label": "Flag image",
+        "info": "Leave empty to use a 🇺🇸 emoji."
+      },
+      {
         "type": "color",
-        "default": "#000000"
+        "id": "ind_sticky_bg",
+        "label": "Background color",
+        "default": "#16213f"
+      },
+      {
+        "type": "color",
+        "id": "ind_sticky_color",
+        "label": "Text color",
+        "default": "#ffffff"
+      }
+    ]
+  },
+  {
+    "name": "Black Friday",
+    "settings": [
+      {
+        "type": "paragraph",
+        "content": "Black Friday Restock sale. One master switch and one schedule run the \"You pay\" box on product cards, the product-page price breakdown, the collection strip, the top bar and the cart-drawer savings row. The discount itself is a Shopify automatic discount (Discounts > Create > Automatic) with the same dates; this only shows it."
+      },
+      {
+        "type": "header",
+        "content": "General"
+      },
+      {
+        "type": "checkbox",
+        "id": "bf_enabled",
+        "label": "Black Friday mode",
+        "info": "Master switch. Off hides everything below in one click.",
+        "default": false
+      },
+      {
+        "type": "text",
+        "id": "bf_start_date",
+        "label": "Start date",
+        "info": "YYYY-MM-DD. Leave empty to start as soon as the switch is on.",
+        "default": "2026-11-26"
+      },
+      {
+        "type": "text",
+        "id": "bf_start_time",
+        "label": "Start time",
+        "info": "24h HH:MM, US Eastern.",
+        "default": "00:00"
+      },
+      {
+        "type": "text",
+        "id": "bf_end_date",
+        "label": "End date",
+        "info": "YYYY-MM-DD. Leave empty to run until the switch is turned off.",
+        "default": "2026-12-04"
+      },
+      {
+        "type": "text",
+        "id": "bf_end_time",
+        "label": "End time",
+        "info": "24h HH:MM, US Eastern. The sale runs through the end of this minute.",
+        "default": "23:59"
+      },
+      {
+        "type": "text",
+        "id": "bf_tz_offset",
+        "label": "Time zone offset",
+        "info": "US Eastern is -05:00 in November and December (EST). Change only if the store moves time zone.",
+        "default": "-05:00"
       },
       {
         "type": "range",
-        "label": "Icon Thickness",
-        "id": "swym_advanced_collections_wishlist_icon_width",
+        "id": "bf_percent",
+        "label": "Extra discount",
         "min": 1,
-        "max": 2.5,
-        "step": 0.1,
-        "unit": "px",
-        "default": 1.7
-      }
+        "max": 50,
+        "step": 1,
+        "unit": "%",
+        "info": "One number. Every pill, the product-page price and the cart savings row read from it.",
+        "default": 10
+      },
+      {
+        "type": "color",
+        "id": "bf_color_bg",
+        "label": "Black",
+        "info": "Pills, box, bar and savings row background.",
+        "default": "#0E1411"
+      },
+      {
+        "type": "color",
+        "id": "bf_color_accent",
+        "label": "Green",
+        "info": "Accent line, pill border and the green half of each pill.",
+        "default": "#388138"
+      },
+      {"type": "header", "content": "Product cards"},
+      {"type": "paragraph", "content": "Two pills on every card: on the photo, bottom-left, black \"Black Friday\" + green \"Save $10.00\"; under the price, black \"At checkout\" + the green price after the discount. The featured product banner keeps the bigger \"You pay\" box."},
+      {"type": "checkbox", "id": "bf_card_enabled", "label": "Show the pills", "default": true},
+      {"type": "text", "id": "bf_card_label", "label": "Photo pill, black part", "info": "A green plus sign is drawn in front.", "default": "Black Friday"},
+      {"type": "text", "id": "bf_card_save_label", "label": "Photo pill, green part", "info": "The amount saved follows it.", "default": "Save"},
+      {"type": "text", "id": "bf_card_price_label", "label": "Price pill, black part", "info": "The price after the discount follows in green.", "default": "At checkout"},
+      {"type": "text", "id": "bf_card_extra_text", "label": "Featured banner, big line", "info": "{percent} fills in from Extra discount. Also used on the upsell rows and in the cart drawer.", "default": "{percent}% extra"},
+      {"type": "text", "id": "bf_card_price_label_wide", "label": "Featured banner, green half label", "default": "You pay at checkout"},
+      {"type": "checkbox", "id": "bf_upsell_enabled", "label": "Also add the box to the \"You Might Also Like\" rows", "info": "Those rows are drawn by the Webrex cross-sell app; the theme adds the same box under each price once the app has drawn them.", "default": true},
+      {"type": "header", "content": "Product page"},
+      {"type": "paragraph", "content": "A green \"+10% extra\" chip next to the \"% OFF\" chip, and under the price a black box: heading, Your price, and the note. Follows the variant and the quantity."},
+      {"type": "checkbox", "id": "bf_pdp_enabled", "label": "Show the chip and the box", "default": true},
+      {"type": "text", "id": "bf_pdp_chip_text", "label": "Chip text", "info": "{percent} fills in from Extra discount.", "default": "+{percent}% extra"},
+      {"type": "text", "id": "bf_pdp_heading", "label": "Box heading", "default": "Black Friday Sale"},
+      {"type": "text", "id": "bf_pdp_pay_label", "label": "Price label", "default": "Black Friday Price"},
+      {"type": "text", "id": "bf_pdp_note", "label": "Note", "info": "{price} fills in with the cart price, {amount} with the discount, {percent} with Extra discount.", "default": "Cart shows {price}. The extra {percent}% ({amount}) comes off at checkout. No code needed."},
+      {"type": "text", "id": "bf_ends_label", "label": "Ends text", "info": "{end_date} fills in from the schedule. Shown in the box note and the collection strip.", "default": "Ends {end_date}"},
+      {"type": "text", "id": "bf_pdp_note_rx", "label": "Extra note on Rx products", "default": "Your Black Friday price holds while we check your license."},
+      {"type": "checkbox", "id": "bf_pdp_show_rx", "label": "Show on Rx products", "info": "The licence flow is not affected either way.", "default": true},
+
+      {"type": "header", "content": "Collection page"},
+      {"type": "checkbox", "id": "bf_coll_strip_enabled", "label": "Show the black strip under the title", "default": true},
+      {"type": "text", "id": "bf_coll_heading", "label": "Strip heading", "default": "Black Friday Restock"},
+      {"type": "text", "id": "bf_coll_text", "label": "Strip text", "info": "{percent} and {highlight} fill in.", "default": "Extra {percent}% off everything at checkout. {highlight} is what you pay."},
+      {"type": "text", "id": "bf_coll_highlight", "label": "Strip highlight", "info": "Shown bold green where {highlight} sits in the text.", "default": "The green price"},
+      {"type": "header", "content": "Top bar"},
+      {"type": "checkbox", "id": "bf_bar_enabled", "label": "Black Friday bar", "info": "Turns the announcement bar black with the thin green line and puts the message below at the front of the rotation. Tick \"Hide during Black Friday\" on any existing message (for example the new-user 5% one) to pause it.", "default": true},
+      {"type": "text", "id": "bf_bar_lead", "label": "Lead (bold, uppercase)", "default": "Black Friday"},
+      {"type": "text", "id": "bf_bar_message", "label": "Message", "info": "{percent}, {end_date} and {highlight} fill in. Keep it short so it fits on phones.", "default": "Extra {percent}% off everything. The {highlight} is what you pay."},
+      {"type": "text", "id": "bf_bar_highlight", "label": "Highlight (bold green)", "info": "Shown where {highlight} sits in the message.", "default": "green price"},
+      {"type": "header", "content": "Cart drawer"},
+      {"type": "paragraph", "content": "Banner, a \"You pay at checkout\" box on every line (with the licence note on Rx lines) and the receipt totals above Checkout. Figures use Shopify's real discount once it is on the cart, estimates before that."},
+      {"type": "text", "id": "bf_cart_banner_text", "label": "Banner text after the pill", "info": "The banner reads: Black Friday, the +10% extra pill, then this. Leave empty to keep today's banner.", "default": "at checkout"},
+      {"type": "text", "id": "bf_discount_match", "label": "Discount title contains", "info": "How the drawer recognises the Black Friday discount once Shopify applies it: the automatic discount's title must contain this. Other automatic discounts (volume tiers) are ignored.", "default": "Black Friday"},
+      {"type": "checkbox", "id": "bf_cart_lines_enabled", "label": "Show the You pay box on each line", "default": true},
+      {"type": "text", "id": "bf_cart_rx_note", "label": "Note on Rx lines", "default": "Ships after license check"},
+      {"type": "checkbox", "id": "bf_cart_savings_enabled", "label": "Show the receipt totals", "info": "Subtotal, the extra discount and the new subtotal replace the plain subtotal row.", "default": true},
+      {"type": "text", "id": "bf_cart_savings_label", "label": "Discount row label", "default": "Black Friday, extra {percent}%"},
+      {"type": "text", "id": "bf_cart_new_subtotal_label", "label": "New subtotal label", "default": "New subtotal"},
+      {"type": "text", "id": "bf_cart_ship_free", "label": "Free shipping reached", "info": "Uses the drawer's free-shipping threshold.", "default": "✓ Free US shipping included"},
+      {"type": "text", "id": "bf_cart_ship_more", "label": "Free shipping not yet reached", "info": "{amount} fills in.", "default": "Add {amount} more for free US shipping"},
+      {"type": "text", "id": "bf_cart_taxes_label", "label": "Taxes note", "default": "Taxes at checkout"}
     ]
   },
   {
-    "name": "Swym Wishlist Launcher Button",
+    "name": "Collection extra-discount badge",
     "settings": [
       {
-        "type": "header",
-        "content": "Configure the wishlist launcher icon that appears in your store header. This icon provides quick access to the wishlist page and can display the count of saved products.",
-        "info": "We recommend using the Admin App to configure these settings. [Open App](/admin/apps/swym-relay)"
-      },
-      {
-        "type": "header",
-        "content": "General Settings"
+        "type": "paragraph",
+        "content": "Shows an \"Extra X% off\" badge on product cards and an itemised panel on product pages for products in the collections below, only between the start and end dates. Display only - create a matching automatic discount in Shopify admin (Discounts) so the price is actually reduced at checkout."
       },
       {
         "type": "checkbox",
-        "id": "swym_header_icon_enabled",
-        "label": "Enable Header Icon",
-        "default": false,
-        "info": "Enable or disable the wishlist launcher icon in your store header"
+        "id": "xd_enabled",
+        "label": "Enable extra-discount badge",
+        "default": true
+      },
+      {
+        "type": "text",
+        "id": "xd_collections",
+        "label": "Collection handles",
+        "info": "Comma separated. A product qualifies when it belongs to any of these collections.",
+        "default": "flu-season-supplies, respiratory-supplies, finger-pulse-oximeter, acne-cleansers-scrubs-treatments, antiviral-medication, isolation-disinfectants"
+      },
+      {
+        "type": "range",
+        "id": "xd_percent",
+        "label": "Extra discount",
+        "min": 1,
+        "max": 50,
+        "step": 1,
+        "unit": "%",
+        "default": 5
       },
       {
         "type": "checkbox",
-        "id": "swym_header_icon_show_count",
-        "label": "Show Wishlist Count",
-        "default": false,
-        "info": "Display the total number of products wishlisted by the customer"
-      },
-      {
-        "type": "header",
-        "content": "Icon HTML Templates"
-      },
-      {
-        "type": "html",
-        "id": "swym_header_icon_custom_html",
-        "label": "Icon HTML",
-        "default": "not_found",
-        "info": "Custom HTML for the wishlist icon. Leave empty to use default"
-      },
-      {
-        "type": "html",
-        "id": "swym_header_icon_count_bubble_html",
-        "label": "Count Bubble HTML",
-        "default": "not_found",
-        "info": "Custom HTML for the count bubble that displays the number of wishlisted items"
-      },
-      {
-        "type": "header",
-        "content": "Icon Styling"
-      },
-      {
-        "type": "textarea",
-        "id": "swym_header_icon_custom_css",
-        "label": "Custom CSS",
-        "default": "not_found",
-        "info": "CSS styles for the header icon. Leave empty to use default styles."
-      },
-      {
-        "type": "header",
-        "content": "Theme Integration (Advanced)"
+        "id": "xd_ignore_dates",
+        "label": "Ignore dates (preview)",
+        "info": "Shows the badge today regardless of the dates below. Use it to check the design, then turn it off before saving.",
+        "default": false
       },
       {
         "type": "text",
-        "id": "swym_header_icon_selector_desktop",
-        "label": "Desktop Placement Selector",
-        "default": "not_found",
-        "info": "CSS selector for where to attach the icon on desktop view"
+        "id": "xd_start_date",
+        "label": "Start date",
+        "info": "Format: YYYY-MM-DD. Shown from 00:00 store time. Leave empty for no start limit.",
+        "default": "2026-10-16"
       },
       {
         "type": "text",
-        "id": "swym_header_icon_selector_mobile",
-        "label": "Mobile Placement Selector",
-        "default": "not_found",
-        "info": "CSS selector for where to attach the icon on mobile view"
+        "id": "xd_end_date",
+        "label": "End date",
+        "info": "Format: YYYY-MM-DD. Shown through 23:59 store time on this day. Leave empty for no end limit.",
+        "default": "2026-10-31"
+      },
+      {
+        "type": "text",
+        "id": "xd_heading",
+        "label": "Product page panel heading",
+        "info": "\"· Extra X% off\" is appended automatically.",
+        "default": "Flu Season Sale"
+      },
+      {
+        "type": "text",
+        "id": "xd_note",
+        "label": "Product page panel note",
+        "default": "Applied automatically at checkout. No code needed."
+      },
+      {
+        "type": "text",
+        "id": "xd_card_note",
+        "label": "Product card note",
+        "info": "Short text after the discounted price on cards (hidden on phones).",
+        "default": "at checkout"
       }
     ]
   }

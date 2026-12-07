@@ -4,6 +4,140 @@
   - Collection pages: shows related collections (from products in the current collection)
 {% endcomment %}
 
+<style>
+  .collection-bar {
+    background: #fff;
+    border-bottom: 1px solid #e5e5e5;
+    padding: 6px 0;
+  }
+
+  .collection-bar__container {
+    {% comment %} max-width: 1400px; {% endcomment %}
+    max-width: 100%;
+    margin: 0 auto;
+    {% comment %} padding: 0 20px; {% endcomment %}
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .collection-bar__track {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    scroll-behavior: auto;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    flex: 1;
+    padding: 2px 0;
+  }
+
+  .collection-bar__track::-webkit-scrollbar {
+    display: none;
+  }
+
+  .collection-bar__pill,
+  .collection-bar__track a.collection-bar__pill {
+    display: inline-flex;
+    align-items: center;
+    white-space: nowrap;
+    min-height: 32px;
+    padding: 0 12px;
+    border: 1px solid #b8b8b8;
+    border-radius: 6px;
+    background: #fff;
+    color: #111;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.2;
+    text-decoration: none;
+    transition: border-color 0.2s, background-color 0.2s, color 0.2s;
+    flex-shrink: 0;
+    cursor: pointer;
+  }
+
+  .collection-bar__pill:hover {
+    border-color: #367b36;
+    background: #f4faf4;
+    color: #111;
+  }
+
+  .collection-bar__pill--active {
+    border-color: #367b36;
+    background: #367b36;
+    color: #fff;
+  }
+
+  .collection-bar__pill--active:hover {
+    background: #2d6a2d;
+    color: #fff;
+  }
+
+  .collection-bar__arrow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 1px solid #d6d6d6;
+    border-radius: 6px;
+    background: #fff;
+    color: #333;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: border-color 0.2s, background-color 0.2s, opacity 0.2s;
+  }
+
+  .collection-bar__arrow:hover {
+    border-color: #999;
+    background: #f7f7f7;
+  }
+
+  .collection-bar__pill:focus-visible,
+  .collection-bar__arrow:focus-visible {
+    outline: 2px solid #2162a1;
+    outline-offset: 1px;
+  }
+
+  .collection-bar__arrow[disabled] {
+    opacity: 0.3;
+    cursor: default;
+  }
+
+  @media screen and (max-width: 767px) {
+    .collection-bar {
+      padding: 4px 0;
+    }
+
+    .collection-bar__container {
+      padding: 0 8px;
+      gap: 6px;
+    }
+
+    .collection-bar__track {
+      gap: 6px;
+    }
+
+    .collection-bar__pill,
+    .collection-bar__track a.collection-bar__pill {
+      min-height: 28px;
+      padding: 0 10px;
+      font-size: 12px;
+    }
+
+    .collection-bar__arrow {
+      width: 28px;
+      height: 28px;
+    }
+
+    .collection-bar__arrow svg {
+      width: 14px;
+      height: 14px;
+    }
+  }
+</style>
+
 {% if section.settings.enable_section %}
 
 {% if template.name == 'product' and product.collections.size > 0 %}
@@ -42,7 +176,7 @@
   <div class="collection-bar__container">
     {% if section.settings.show_arrows %}
       <button class="collection-bar__arrow collection-bar__arrow--prev" data-collection-bar-prev aria-label="Scroll left">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
       </button>
     {% endif %}
 
@@ -75,7 +209,7 @@
 
     {% if section.settings.show_arrows %}
       <button class="collection-bar__arrow collection-bar__arrow--next" data-collection-bar-next aria-label="Scroll right">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
       </button>
     {% endif %}
   </div>
@@ -83,123 +217,6 @@
 {% endif %}
 
 {% endif %}
-
-<style>
-  .collection-bar {
-    background: #fff;
-    border-bottom: 1px solid #e5e5e5;
-    padding: 3px 0;
-  }
-
-  .collection-bar__container {
-    max-width: 1400px;
-    margin: 0 auto;
-    padding: 0 20px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .collection-bar__track {
-    display: flex;
-    gap: 10px;
-    overflow-x: auto;
-    scroll-behavior: smooth;
-    scrollbar-width: none;
-    -ms-overflow-style: none;
-    flex: 1;
-  }
-
-  .collection-bar__track::-webkit-scrollbar {
-    display: none;
-  }
-
-  .collection-bar__pill {
-    display: inline-flex;
-    align-items: center;
-    white-space: nowrap;
-    padding: 3px 10px;
-    border: none;
-    border-radius: 4px;
-    background: #f3f4f6;
-    color: #555;
-    font-size: 13px;
-    font-weight: 500;
-    text-decoration: none;
-    transition: background-color 0.2s, color 0.2s;
-    flex-shrink: 0;
-    cursor: pointer;
-  }
-
-  .collection-bar__pill:hover {
-    background: #e8f5e9;
-    color: #367b36;
-  }
-
-  .collection-bar__pill--active {
-    background: #367b36;
-    color: #fff;
-  }
-
-  .collection-bar__pill--active:hover {
-    background: #2d6a2d;
-    color: #fff;
-  }
-
-  .collection-bar__arrow {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 24px;
-    height: 24px;
-    border: none;
-    border-radius: 4px;
-    background: #fff;
-    color: #333;
-    cursor: pointer;
-    flex-shrink: 0;
-    transition: background-color 0.2s, opacity 0.2s;
-  }
-
-  .collection-bar__arrow:hover {
-    background: #f3f4f6;
-  }
-
-  .collection-bar__arrow[disabled] {
-    opacity: 0.3;
-    cursor: default;
-  }
-
-  @media screen and (max-width: 767px) {
-    .collection-bar {
-      padding: 2px 0;
-    }
-
-    .collection-bar__container {
-      padding: 0 8px;
-      gap: 4px;
-    }
-
-    .collection-bar__track {
-      gap: 5px;
-    }
-
-    .collection-bar__pill {
-      padding: 2px 8px;
-      font-size: 11px;
-    }
-
-    .collection-bar__arrow {
-      width: 22px;
-      height: 22px;
-    }
-
-    .collection-bar__arrow svg {
-      width: 12px;
-      height: 12px;
-    }
-  }
-</style>
 
 <script>
   (function() {
@@ -212,29 +229,119 @@
 
     if (!track) return;
 
-    function updateArrows() {
-      if (!prevBtn || !nextBtn) return;
-      var scrollLeft = Math.round(track.scrollLeft);
-      var maxScroll = track.scrollWidth - track.offsetWidth;
-      prevBtn.disabled = scrollLeft <= 0;
-      nextBtn.disabled = scrollLeft >= maxScroll - 1;
+    var isAutoScrolling = true;
+    var scrollSpeed = 1; // pixels per 30ms, kept from the original for the same feel
+    var rafId = null;
+    var maxScroll = 0;
+    var onScreen = true;
+    var pos = 0;
+    var lastTs = 0;
+
+    // The marquee used to be a setInterval every 30ms that read track.scrollWidth
+    // and track.offsetWidth and then wrote track.scrollLeft. Reading layout and
+    // writing to it in the same tick forces a synchronous reflow 33 times a
+    // second, from load, forever, on every page carrying this bar. Measured with
+    // long-animation-frame attribution on a production product page: 518 ticks,
+    // 706ms of main-thread time - over half of the page's 1360ms total blocking,
+    // and the single largest contributor, ahead of every app script.
+    //
+    // rAF instead: the browser stops calling it when the tab is hidden, and it
+    // runs at frame boundaries rather than fighting them. The width is measured
+    // once and re-measured only when the track actually resizes, so the read is
+    // out of the animation entirely.
+    function measure() {
+      maxScroll = track.scrollWidth - track.offsetWidth;
     }
 
+    function step(ts) {
+      rafId = null;
+      if (!isAutoScrolling || !onScreen) return;
+      // Time-based, not per-frame: rAF is ~60fps against the old ~33fps, so
+      // moving a fixed step per frame would run the marquee at double speed.
+      if (lastTs) {
+        var dt = Math.min(ts - lastTs, 100); // clamp so a background tab cannot jump it
+        if (maxScroll > 0) {
+          // Accumulated in a float and assigned, rather than += on scrollLeft:
+          // sub-pixel deltas get rounded away by scrollLeft and the marquee stalls.
+          pos += (scrollSpeed / 30) * dt;
+          if (pos >= maxScroll) pos = 0;
+          track.scrollLeft = pos;
+        }
+      }
+      lastTs = ts;
+      schedule();
+    }
+
+    function schedule() {
+      if (rafId === null && isAutoScrolling && onScreen) rafId = requestAnimationFrame(step);
+    }
+
+    function startAutoScroll() {
+      if (rafId !== null) return;
+      pos = track.scrollLeft;
+      lastTs = 0;
+      schedule();
+    }
+
+    function stopAutoScroll() {
+      isAutoScrolling = false;
+      if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; }
+    }
+
+    function resumeAutoScroll() {
+      isAutoScrolling = true;
+      startAutoScroll();
+    }
+
+    measure();
+    // Re-measure only when the strip actually changes size, instead of on every
+    // animation tick. Covers late-loading category images changing scrollWidth.
+    if (window.ResizeObserver) {
+      try { new ResizeObserver(measure).observe(track); } catch (e) {}
+    }
+    window.addEventListener('resize', measure);
+
+    // Stop entirely while the bar is off screen. It sits at the top of the page,
+    // so on a product page it is scrolled past almost immediately and was
+    // animating for the whole visit against something nobody could see.
+    if (window.IntersectionObserver) {
+      try {
+        new IntersectionObserver(function (entries) {
+          onScreen = entries[0].isIntersecting;
+          if (onScreen) { lastTs = 0; schedule(); }
+          else if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; }
+        }, { rootMargin: '100px' }).observe(bar);
+      } catch (e) {}
+    }
+
+    // Pause on hover
+    track.addEventListener('mouseenter', stopAutoScroll);
+    track.addEventListener('mouseleave', resumeAutoScroll);
+
+    // Arrow button functionality
     if (prevBtn && nextBtn) {
-      var scrollAmount = 200;
+      var scrollAmount = 150;
 
       prevBtn.addEventListener('click', function() {
+        stopAutoScroll();
         track.scrollBy({ left: -scrollAmount, behavior: 'smooth' });
+        setTimeout(resumeAutoScroll, 1000);
       });
 
       nextBtn.addEventListener('click', function() {
+        stopAutoScroll();
         track.scrollBy({ left: scrollAmount, behavior: 'smooth' });
+        setTimeout(resumeAutoScroll, 1000);
       });
+    }
 
-      track.addEventListener('scroll', updateArrows);
-      updateArrows();
-
-      window.addEventListener('resize', updateArrows);
+    // Start the marquee after load rather than during it. This is decoration; it
+    // has no business competing for the main thread while the page is still
+    // painting, which is when blocking time is counted.
+    var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!reduceMotion) {
+      if (document.readyState === 'complete') startAutoScroll();
+      else window.addEventListener('load', startAutoScroll, { once: true });
     }
   })();
 </script>

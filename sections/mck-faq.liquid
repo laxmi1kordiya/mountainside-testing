@@ -1,0 +1,67 @@
+{{ 'mck-alt.css' | asset_url | stylesheet_tag }}
+
+<section class="mck mck-blk" style="background:var(--mint50)">
+  <div class="mck-wrap">
+    <div class="mck-sh">
+      {%- if section.settings.eyebrow != blank -%}<span class="mck-eyebrow">{{ section.settings.eyebrow }}</span>{%- endif -%}
+      <h2 class="mck-h2">{{ section.settings.heading }}</h2>
+    </div>
+    <div class="mck-faq">
+      {%- for block in section.blocks -%}
+        <details {% if forloop.first and section.settings.open_first %}open{% endif %} {{ block.shopify_attributes }}>
+          <summary>{{ block.settings.question }}</summary>
+          <div class="a">{{ block.settings.answer }}</div>
+        </details>
+      {%- endfor -%}
+    </div>
+  </div>
+</section>
+
+{%- if section.settings.schema and section.blocks.size > 0 -%}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {%- for block in section.blocks -%}
+    {
+      "@type": "Question",
+      "name": {{ block.settings.question | json }},
+      "acceptedAnswer": { "@type": "Answer", "text": {{ block.settings.answer | strip_html | json }} }
+    }{% unless forloop.last %},{% endunless %}
+    {%- endfor -%}
+  ]
+}
+</script>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "McKesson alt: FAQ",
+  "tag": "div",
+  "class": "mck-section",
+  "settings": [
+    { "type": "text", "id": "eyebrow", "label": "Small label", "default": "Questions" },
+    { "type": "text", "id": "heading", "label": "Heading", "default": "Before you switch" },
+    { "type": "checkbox", "id": "open_first", "label": "Open first question", "default": true },
+    { "type": "checkbox", "id": "schema", "label": "Add FAQ schema for Google", "default": true }
+  ],
+  "max_blocks": 12,
+  "blocks": [
+    { "type": "qa", "name": "Question", "settings": [
+      { "type": "text", "id": "question", "label": "Question", "default": "Is there a minimum order?" },
+      { "type": "richtext", "id": "answer", "label": "Answer", "default": "<p>No. Order a single box or a full pallet.</p>" }
+    ] }
+  ],
+  "presets": [{
+    "name": "McKesson alt: FAQ",
+    "blocks": [
+      { "type": "qa", "settings": { "question": "Is McKesson Medical-Surgical closing?", "answer": "<p>No. It is becoming a separate company called Wellverse, and its legal name is planned to change on February 1, 2027. McKesson says products, pricing and agreements are not changing. If you are reviewing your suppliers during this change, we're happy to send you a free quote to compare.</p>" } },
+      { "type": "qa", "settings": { "question": "Are these real McKesson products?", "answer": "<p>Yes. We sell genuine McKesson-brand products, the same items you see on your McKesson invoice. Mountainside Medical is an independent supplier and is not part of McKesson.</p>" } },
+      { "type": "qa", "settings": { "question": "Do I have to stop ordering from McKesson to use you?", "answer": "<p>No. Many practices keep two suppliers. Send us one order list, compare the prices, and decide.</p>" } },
+      { "type": "qa", "settings": { "question": "How fast do you verify my medical licence?", "answer": "<p>Usually within the hour, Monday to Friday, 8am to 4:30pm ET. You get an email as soon as Rx items are unlocked.</p>" } },
+      { "type": "qa", "settings": { "question": "Is there a minimum order?", "answer": "<p>No. Order a single box or a full pallet. Shipping is free on orders over $150.</p>" } }
+    ]
+  }]
+}
+{% endschema %}

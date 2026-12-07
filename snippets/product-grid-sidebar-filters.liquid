@@ -1,14 +1,14 @@
-{% assign tag_limit = filter_limit | times: 1 %}
+{%- assign tag_limit = filter_limit | times: 1 -%}
 
-{% comment %}
+{%- comment -%}
   Collection filters - Native Shopify Storefront Filtering + Custom Vendor Filter
   Uses collection.filters for native filtering (Price, Availability)
   Also includes custom vendor filter that loops through products
 
   ALWAYS show filters on ALL collections for consistent user experience
-{% endcomment %}
+{%- endcomment -%}
 
-{% comment %} Always render filters on all collection pages {% endcomment %}
+{%- comment %} Always render filters on all collection pages {% endcomment -%}
 <div class="productgrid--sidebar-section" data-productgrid-filters-content>
   <h2 class="productgrid--sidebar-title">
     {{ 'product_grid.filters.title_count' | t: count: 0 }}

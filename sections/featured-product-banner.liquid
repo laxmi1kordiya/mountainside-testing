@@ -1,0 +1,1522 @@
+{%- comment -%}
+  Featured Product Banner Slider
+
+  Each block is one full-width featured product banner, auto-rotating like a banner:
+    Zone 1 - product image
+    Zone 2 - copy, badges, rating, price and CTAs
+    Zone 3 - optional related products strip (cross-sell)
+{%- endcomment -%}
+
+{%- assign fpb_count = section.blocks.size -%}
+{%- include 'black-friday-state' -%}
+
+<section
+  class="fpb fpb--{{ section.id }}"
+  data-fpb
+  data-autoplay="{{ section.settings.enable_autoplay | json }}"
+  data-autoplay-speed="{{ section.settings.autoplay_speed }}"
+  data-pause-on-hover="{{ section.settings.pause_on_hover | json }}"
+  aria-roledescription="carousel"
+  aria-label="{{ section.settings.badge_label | default: 'Featured products' | escape }}"
+>
+  <div class="fpb__container">
+    {%- if section.settings.show_badge -%}
+      <div class="fpb__eyebrow-row">
+        {%- if section.settings.badge_text != blank -%}
+          <span class="fpb__badge">{{ section.settings.badge_text }}</span>
+        {%- endif -%}
+        {%- if section.settings.badge_label != blank -%}
+          <span class="fpb__badge-label">{{ section.settings.badge_label }}</span>
+        {%- endif -%}
+      </div>
+    {%- endif -%}
+
+    {%- if fpb_count > 0 -%}
+      <div class="fpb__stage">
+        <div class="fpb__viewport" data-fpb-viewport>
+          <div class="fpb__track" data-fpb-track>
+            {%- for block in section.blocks -%}
+              {%- assign fp = block.settings.product -%}
+              {%- assign fp_variant = fp.selected_or_first_available_variant -%}
+              {%- assign fp_url = fp.url -%}
+              {%- assign fp_title = block.settings.heading | default: fp.title -%}
+              {%- assign fp_image = block.settings.image | default: fp.featured_image -%}
+              {%- assign fp_on_sale = false -%}
+              {%- if fp_variant.compare_at_price > fp_variant.price -%}{%- assign fp_on_sale = true -%}{%- endif -%}
+
+              <div
+                class="fpb__slide{% if forloop.first %} is-active{% endif %}"
+                data-fpb-slide
+                aria-hidden="{% if forloop.first %}false{% else %}true{% endif %}"
+                role="group"
+                aria-roledescription="slide"
+                aria-label="{{ forloop.index }} of {{ fpb_count }}"
+                {{ block.shopify_attributes }}
+              >
+                <div class="fpb__main">
+                  {%- comment -%} Zone 1 - product image {%- endcomment -%}
+                  <div class="fpb__media">
+                    {%- comment -%} Image badge: category by default, vendor or custom text optional {%- endcomment -%}
+                    {%- assign media_badge = '' -%}
+                    {%- case block.settings.badge_source -%}
+                      {%- when 'vendor' -%}
+                        {%- if fp.vendor != blank -%}
+                          {%- assign media_badge = 'by ' | append: fp.vendor -%}
+                        {%- endif -%}
+                      {%- when 'none' -%}
+                      {%- else -%}
+                        {%- assign media_badge = fp.type -%}
+                    {%- endcase -%}
+
+                    {%- if media_badge != blank -%}
+                      <span class="fpb__media-badge">{{ media_badge }}</span>
+                    {%- endif -%}
+
+                    {%- comment -%} Black Friday split pill, bottom-left of the photo (same as the product cards). {%- endcomment -%}
+                    {%- if fp != blank -%}
+                    {%- endif -%}
+
+                    {%- if fp_image != blank -%}
+                      <a href="{{ fp_url }}" class="fpb__media-link" tabindex="-1" aria-hidden="true">
+                        <img
+                          src="{{ fp_image | image_url: width: 900 }}"
+                          srcset="{{ fp_image | image_url: width: 600 }} 600w, {{ fp_image | image_url: width: 900 }} 900w"
+                          sizes="(max-width: 900px) 90vw, 45vw"
+                          alt="{{ fp_image.alt | escape | default: fp_title }}"
+                          width="900"
+                          height="900"
+                          loading="lazy"
+                          class="fpb__image"
+                        >
+                      </a>
+                    {%- else -%}
+                      <div class="fpb__placeholder">
+                        {{ 'product-1' | placeholder_svg_tag: 'fpb__placeholder-svg' }}
+                      </div>
+                    {%- endif -%}
+                  </div>
+
+                  {%- comment -%} Zone 2 - copy, rating, price and CTAs {%- endcomment -%}
+                  <div class="fpb__content">
+                    {%- if block.settings.eyebrow != blank -%}
+                      <p class="fpb__eyebrow">{{ block.settings.eyebrow }}</p>
+                    {%- endif -%}
+
+                    {%- if fp_title != blank -%}
+                      <h2 class="fpb__title">
+                        {%- if fp_url != blank -%}
+                          <a href="{{ fp_url }}">{{ fp_title }}</a>
+                        {%- else -%}
+                          {{ fp_title }}
+                        {%- endif -%}
+                      </h2>
+                    {%- endif -%}
+
+                    {%- comment -%}
+                      Description: the block override first, otherwise the product's own
+                      description stripped of its markup. Clamped to two lines in CSS, and
+                      truncated here so the hidden remainder is not shipped in the HTML.
+                    {%- endcomment -%}
+                    {%- if block.settings.show_description -%}
+                      {%- assign fp_description = block.settings.description | default: fp.description | strip_html | strip -%}
+                      {%- if fp_description != blank -%}
+                        <p class="fpb__description">{{ fp_description | truncatewords: 45 }}</p>
+                      {%- endif -%}
+                    {%- endif -%}
+
+                    {%- if block.settings.show_rating -%}
+                      <div class="fpb__trust-row">
+                        {%- if block.settings.show_rating and fp != blank -%}
+                          <div class="fpb__rating">
+                            <div
+                              class="jdgm-widget jdgm-preview-badge{% if fp.metafields.judgeme.badge != blank %} jdgm--done-setup{% endif %}"
+                              data-id="{{ fp.id }}"
+                            >
+                              {{ fp.metafields.judgeme.badge }}
+                            </div>
+                          </div>
+                        {%- endif -%}
+                      </div>
+                    {%- endif -%}
+
+                    {%- if block.settings.show_price and fp != blank -%}
+                      {%- comment -%} Same layout as the product page price: sale price, struck-through original, "27% OFF" chip (kept in the banner green). {%- endcomment -%}
+                      <div class="fpb__price">
+                        <span class="fpb__price-current">
+                          {%- if fp.price_varies -%}
+                            from {{ fp.price_min | money }}
+                          {%- else -%}
+                            {{ fp_variant.price | money }}
+                          {%- endif -%}
+                        </span>
+                        {%- if fp_on_sale -%}
+                          <span class="fpb__price-compare">{{ fp_variant.compare_at_price | money }}</span>
+                          {%- assign fp_saved = fp_variant.compare_at_price | minus: fp_variant.price -%}
+                          {%- assign fp_saved_pct = fp_saved | times: 100.0 | divided_by: fp_variant.compare_at_price | round -%}
+                          <span class="fpb__price-save">{{ fp_saved_pct }}% OFF</span>
+                        {%- endif -%}
+                        {%- comment -%} Black Friday "+10% extra | You pay at checkout" box on its own row under the price. {%- endcomment -%}
+                        {% include 'black-friday-card', price: fp_variant.price, wide: true %}
+                      </div>
+                    {%- endif -%}
+
+                    {%- comment -%}
+                      Rx gate, mirroring snippets/product-form.liquid so the banner
+                      enforces the same medical-license rules as the product page.
+                      The buy button always renders; when the customer is not allowed
+                      it carries data-rx-* and the global rx-verify-modal interceptor
+                      (layout/theme.liquid) opens the verification popup instead of adding.
+                    {%- endcomment -%}
+                    {%- assign rx_gated = false -%}
+                    {%- if fp.tags contains 'doctor-only' -%}
+                      {%- assign rx_gated = true -%}
+                    {%- endif -%}
+
+                    {%- assign rx_customer_tags_norm = customer.tags | join: '|' | downcase -%}
+                    {%- assign rx_allowed = false -%}
+                    {%- if rx_customer_tags_norm contains 'doctor-only' or rx_customer_tags_norm contains 'rx-review-approved-auto' -%}
+                      {%- assign rx_allowed = true -%}
+                    {%- endif -%}
+
+                    {%- assign rx_required = false -%}
+                    {%- if rx_gated and rx_allowed == false -%}
+                      {%- assign rx_required = true -%}
+                    {%- endif -%}
+
+                    {%- assign rx_state = 'verify' -%}
+                    {%- if customer == nil -%}
+                      {%- assign rx_state = 'guest' -%}
+                    {%- elsif rx_customer_tags_norm contains 'rx-review-rejected' -%}
+                      {%- assign rx_state = 'verify' -%}
+                    {%- elsif rx_customer_tags_norm contains 'rx-review-pending' -%}
+                      {%- assign rx_state = 'review' -%}
+                    {%- endif -%}
+
+                    {%- if rx_required -%}
+                      <p class="fpb__rx-note"><span aria-hidden="true">🔒</span> Medical license required</p>
+                    {%- endif -%}
+
+                    <div class="fpb__buttons">
+                      {%- if fp != blank -%}
+                        {%- if fp.available == false -%}
+                          <button type="button" class="fpb__btn fpb__btn--primary fpb__btn--sold-out" disabled>
+                            {{ 'product.buttons.sold_out' | t | default: 'Sold out' }}
+                          </button>
+                        {%- else -%}
+                          {%- comment -%}
+                            Add to cart is handled by the global assets/product-card-buttons.js
+                            via data-fc-atc (AJAX add, then the cart drawer opens).
+                          {%- endcomment -%}
+                          <button
+                            type="button"
+                            class="fpb__btn fpb__btn--primary"
+                            data-fc-atc
+                            data-product-id="{{ fp.id }}"
+                            data-variant-id="{{ fp_variant.id }}"
+                            data-grid-variants-enabled="false"
+                            {% if fp_variant.inventory_quantity > 0 %}data-inventory-quantity="{{ fp_variant.inventory_quantity }}"{% endif %}
+                            {% if rx_required %}
+                              data-rx-required="true"
+                              data-rx-state="{{ rx_state }}"
+                              data-rx-verify-url="/pages/rx-apply?return_url={{ fp.url | url_encode }}"
+                              data-rx-login-url="/customer_authentication/login?return_to={{ fp.url | url_encode }}"
+                            {% endif %}
+                          >
+                            <span class="atc-button--text">{{ block.settings.add_to_cart_text | default: 'Add to cart' }}</span>
+                            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+                              <path d="M3 4h2l2.4 10.4a2 2 0 0 0 2 1.6h7.5a2 2 0 0 0 2-1.55L20.5 8H6.2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                              <circle cx="10" cy="20" r="1.4" fill="currentColor"/>
+                              <circle cx="17.5" cy="20" r="1.4" fill="currentColor"/>
+                            </svg>
+                          </button>
+                        {%- endif -%}
+
+                        {%- comment -%}
+                          Route through to the product page. It matters most on gated
+                          products, where Add to cart opens the verification modal rather
+                          than adding, but it is shown for every product.
+                        {%- endcomment -%}
+                        {%- if fp.url != blank -%}
+                          <a href="{{ fp.url }}" class="fpb__btn fpb__btn--secondary">View details</a>
+                        {%- endif -%}
+                      {%- endif -%}
+                    </div>
+                  </div>
+                </div>
+
+                {%- comment -%} Zone 3 - related products strip {%- endcomment -%}
+                {%- assign has_related = false -%}
+                {%- for i in (1..4) -%}
+                  {%- assign related_key = 'related_product_' | append: i -%}
+                  {%- if block.settings[related_key] != blank -%}
+                    {%- assign has_related = true -%}
+                  {%- endif -%}
+                {%- endfor -%}
+                {%- if block.settings.related_collection != blank -%}
+                  {%- assign has_related = true -%}
+                {%- endif -%}
+
+                {%- if block.settings.show_related and has_related -%}
+                  <div class="fpb__related">
+                    {%- if block.settings.related_heading != blank -%}
+                      <p class="fpb__related-heading">{{ block.settings.related_heading }}</p>
+                    {%- endif -%}
+
+                    <div class="fpb__related-grid">
+                      {%- for i in (1..4) -%}
+                        {%- assign related_key = 'related_product_' | append: i -%}
+                        {%- assign rp = block.settings[related_key] -%}
+                        {%- if rp != blank -%}
+                          <a href="{{ rp.url }}" class="fpb__related-card">
+                            <span class="fpb__related-media">
+                              {%- if rp.featured_image != blank -%}
+                                <img
+                                  src="{{ rp.featured_image | image_url: width: 200 }}"
+                                  alt="{{ rp.featured_image.alt | escape | default: rp.title }}"
+                                  width="200"
+                                  height="200"
+                                  loading="lazy"
+                                >
+                              {%- else -%}
+                                {{ 'product-2' | placeholder_svg_tag: 'fpb__placeholder-svg' }}
+                              {%- endif -%}
+                            </span>
+                            <span class="fpb__related-title">{{ rp.title }}</span>
+                            {%- if rp.price > 0 -%}
+                              <span class="fpb__related-price">from {{ rp.price_min | money }}</span>
+                            {%- endif -%}
+                          </a>
+                        {%- endif -%}
+                      {%- endfor -%}
+
+                      {%- assign rc = block.settings.related_collection -%}
+                      {%- if rc != blank -%}
+                        <a href="{{ rc.url }}" class="fpb__related-card fpb__related-card--collection">
+                          <span class="fpb__related-media">
+                            {%- if rc.image != blank -%}
+                              <img
+                                src="{{ rc.image | image_url: width: 200 }}"
+                                alt="{{ rc.image.alt | escape | default: rc.title }}"
+                                width="200"
+                                height="200"
+                                loading="lazy"
+                              >
+                            {%- else -%}
+                              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+                                <rect x="4" y="3" width="16" height="18" rx="2" stroke="currentColor" stroke-width="1.6"/>
+                                <path d="M9 3h6v3H9z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+                                <path d="M12 10v6M9 13h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                              </svg>
+                            {%- endif -%}
+                          </span>
+                          <span class="fpb__related-title">{{ block.settings.related_collection_label | default: rc.title }}</span>
+                          <span class="fpb__related-price">view collection</span>
+                        </a>
+                      {%- endif -%}
+                    </div>
+                  </div>
+                {%- endif -%}
+              </div>
+            {%- endfor -%}
+          </div>
+        </div>
+
+        {%- if section.settings.show_arrows and fpb_count > 1 -%}
+          <button type="button" class="fpb__arrow fpb__arrow--prev" data-fpb-prev aria-label="Previous featured product">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+              <path d="M15 18L9 12L15 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+          <button type="button" class="fpb__arrow fpb__arrow--next" data-fpb-next aria-label="Next featured product">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+              <path d="M9 18L15 12L9 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+        {%- endif -%}
+      </div>
+
+      {%- if section.settings.show_dots and fpb_count > 1 -%}
+        <div class="fpb__dots" data-fpb-dots>
+          {%- for block in section.blocks -%}
+            <button
+              type="button"
+              class="fpb__dot{% if forloop.first %} is-active{% endif %}"
+              data-fpb-dot="{{ forloop.index0 }}"
+              aria-label="Show featured product {{ forloop.index }}"
+              {% if forloop.first %}aria-current="true"{% endif %}
+            ></button>
+          {%- endfor -%}
+        </div>
+      {%- endif -%}
+    {%- else -%}
+      <div class="fpb__empty">
+        <p>Add a "Featured banner" block in the theme editor to show a product here.</p>
+      </div>
+    {%- endif -%}
+  </div>
+</section>
+
+<style>
+  .fpb--{{ section.id }} {
+    --fpb-primary: {{ section.settings.primary_color }};
+    --fpb-accent: {{ section.settings.accent_color }};
+    --fpb-text: {{ section.settings.text_color }};
+    --fpb-bg: {{ section.settings.background_color }};
+    --fpb-card-bg: {{ section.settings.card_color }};
+    --fpb-radius: 18px;
+
+    /* soft light pooling from the top-left, warmth bottom-right */
+    background:
+      radial-gradient(900px 400px at 10% -10%, rgba(54, 123, 54, 0.06), transparent 62%),
+      radial-gradient(700px 340px at 98% 110%, rgba(54, 123, 54, 0.04), transparent 58%),
+      var(--fpb-bg);
+    color: var(--fpb-text);
+    padding: {{ section.settings.padding_top }}px 0 {{ section.settings.padding_bottom }}px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* hairline accent, matching the sibling carousel section */
+  .fpb--{{ section.id }}::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, transparent 0%, var(--fpb-primary) 50%, transparent 100%);
+    opacity: 0.55;
+  }
+
+  .fpb--{{ section.id }} :focus-visible {
+    outline: 2px solid var(--fpb-primary);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+
+  .fpb--{{ section.id }} .fpb__container {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 0 20px;
+  }
+
+  /* Section eyebrow row */
+  .fpb--{{ section.id }} .fpb__eyebrow-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 20px;
+    text-align: center;
+  }
+
+  .fpb--{{ section.id }} .fpb__badge {
+    display: inline-block;
+    background: var(--fpb-primary);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    padding: 9px 20px;
+    border-radius: 999px;
+  }
+
+  .fpb--{{ section.id }} .fpb__badge-label {
+    font-size: 16px;
+    color: var(--fpb-text);
+    opacity: 0.85;
+  }
+
+  /* Slider stage */
+  .fpb--{{ section.id }} .fpb__stage {
+    position: relative;
+    /* gutters so the arrows sit beside the banner, never over the product image */
+    padding: 0 58px;
+  }
+
+  .fpb--{{ section.id }} .fpb__viewport {
+    overflow: hidden;
+    border-radius: var(--fpb-radius);
+    /* let the browser own vertical scrolling, we handle horizontal swipes */
+    touch-action: pan-y;
+  }
+
+  .fpb--{{ section.id }} .fpb__track {
+    display: flex;
+    align-items: stretch;
+    transition: transform 0.55s cubic-bezier(0.4, 0, 0.2, 1);
+    will-change: transform;
+  }
+
+  .fpb--{{ section.id }} .fpb__track.is-dragging {
+    transition: none;
+  }
+
+  .fpb--{{ section.id }} .fpb__slide {
+    flex: 0 0 100%;
+    width: 100%;
+    min-width: 0;
+    padding: 4px;
+    visibility: hidden;
+    transition: visibility 0s linear 0.55s;
+  }
+
+  .fpb--{{ section.id }} .fpb__slide.is-active {
+    visibility: visible;
+    transition-delay: 0s;
+  }
+
+  /* content settles in as each banner arrives */
+  .fpb--{{ section.id }} .fpb__slide.is-active .fpb__main,
+  .fpb--{{ section.id }} .fpb__slide.is-active .fpb__related {
+    animation: fpb-rise-{{ section.id }} 0.5s cubic-bezier(0.4, 0, 0.2, 1) both;
+  }
+
+  .fpb--{{ section.id }} .fpb__slide.is-active .fpb__related {
+    animation-delay: 0.08s;
+  }
+
+  @keyframes fpb-rise-{{ section.id }} {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  /* Zone 1 + Zone 2 */
+  .fpb--{{ section.id }} .fpb__main {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    gap: 32px;
+    align-items: center;
+  }
+
+  .fpb--{{ section.id }} .fpb__media {
+    position: relative;
+    background: var(--fpb-card-bg);
+    border: 1px solid rgba(54, 123, 54, 0.16);
+    border-radius: var(--fpb-radius);
+    padding: 22px;
+    min-height: 260px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    box-shadow: 0 10px 30px -18px rgba(20, 45, 20, 0.35);
+  }
+
+  .fpb--{{ section.id }} .fpb__media-badge {
+    position: absolute;
+    top: 16px;
+    left: 16px;
+    z-index: 2;
+    background: var(--fpb-primary);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    padding: 8px 15px;
+    border-radius: 999px;
+    box-shadow: 0 6px 16px -6px rgba(20, 45, 20, 0.7);
+  }
+
+  .fpb--{{ section.id }} .fpb__media-link {
+    display: block;
+    width: 100%;
+    position: relative;
+    z-index: 1;
+  }
+
+  .fpb--{{ section.id }} .fpb__image {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 300px;
+    object-fit: contain;
+    margin: 0 auto;
+    transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .fpb--{{ section.id }} .fpb__media:hover .fpb__image {
+    transform: scale(1.04);
+  }
+
+  .fpb--{{ section.id }} .fpb__placeholder,
+  .fpb--{{ section.id }} .fpb__placeholder-svg {
+    width: 100%;
+    max-width: 240px;
+    height: auto;
+    fill: var(--fpb-primary);
+    opacity: 0.25;
+  }
+
+  .fpb--{{ section.id }} .fpb__content {
+    min-width: 0;
+  }
+
+  .fpb--{{ section.id }} .fpb__eyebrow {
+    margin: 0 0 10px;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 1.6px;
+    text-transform: uppercase;
+    color: var(--fpb-primary);
+  }
+
+  .fpb--{{ section.id }} .fpb__title {
+    margin: 0 0 18px;
+    font-size: 32px;
+    line-height: 1.16;
+    letter-spacing: -0.6px;
+    font-weight: 800;
+    text-wrap: balance;
+    color: var(--fpb-text);
+  }
+
+  .fpb--{{ section.id }} .fpb__title a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .fpb--{{ section.id }} .fpb__title a:hover {
+    color: var(--fpb-primary);
+  }
+
+  /* clamped to two lines, whatever the product description length */
+  .fpb--{{ section.id }} .fpb__description {
+    margin: 0 0 16px;
+    max-width: 56ch;
+    font-size: 15px;
+    line-height: 1.55;
+    opacity: 0.78;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .fpb--{{ section.id }} .fpb__trust-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+
+  .fpb--{{ section.id }} .fpb__price {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 10px 14px;
+    margin-bottom: 20px;
+  }
+
+  .fpb--{{ section.id }} .fpb__price-save {
+    align-self: center;
+    display: inline-flex;
+    align-items: center;
+    height: 32px;
+    padding: 0 12px;
+    border: 1px solid rgba(54, 123, 54, 0.25);
+    border-radius: 6px;
+    background: rgba(54, 123, 54, 0.12);
+    color: var(--fpb-primary);
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .fpb--{{ section.id }} .fpb__price-current {
+    font-family: "Cabin", system-ui, -apple-system, sans-serif;
+    font-size: 36px;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.01em;
+    color: var(--fpb-primary);
+  }
+
+  .fpb--{{ section.id }} .fpb__price-compare {
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1;
+    color: #1B2620;
+    text-decoration: line-through;
+    text-decoration-thickness: 1.5px;
+  }
+
+  .fpb--{{ section.id }} .fpb__buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+
+  .fpb--{{ section.id }} .fpb__rx-note {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    margin: 0 0 12px;
+    padding: 6px 13px;
+    border: 1px solid #c08a12;
+    border-radius: 999px;
+    background: #fff6e0;
+    color: #6b4e07;
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+
+  .fpb--{{ section.id }} .fpb__btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 14px 24px;
+    border: none;
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.2;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color 0.25s ease, color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
+  }
+
+  .fpb--{{ section.id }} .fpb__btn--secondary {
+    background: var(--fpb-card-bg);
+    color: var(--fpb-text);
+    border: 1px solid rgba(0, 0, 0, 0.12);
+  }
+
+  .fpb--{{ section.id }} .fpb__btn--secondary:hover {
+    border-color: var(--fpb-primary);
+    color: var(--fpb-primary);
+    transform: translateY(-2px);
+    box-shadow: 0 10px 22px -16px rgba(20, 45, 20, 0.9);
+  }
+
+  .fpb--{{ section.id }} .fpb__btn--sold-out,
+  .fpb--{{ section.id }} .fpb__btn[disabled] {
+    background: rgba(0, 0, 0, 0.18);
+    color: rgba(0, 0, 0, 0.55);
+    box-shadow: none;
+    cursor: not-allowed;
+  }
+
+  .fpb--{{ section.id }} .fpb__btn[disabled]:hover {
+    transform: none;
+    box-shadow: none;
+  }
+
+  .fpb--{{ section.id }} .fpb__btn svg {
+    width: 20px;
+    height: 20px;
+    flex: 0 0 auto;
+  }
+
+  .fpb--{{ section.id }} .fpb__btn--primary {
+    background: linear-gradient(135deg, var(--fpb-primary) 0%, var(--fpb-accent) 100%);
+    color: #fff;
+    box-shadow: 0 12px 26px -14px rgba(20, 45, 20, 0.95);
+  }
+
+  .fpb--{{ section.id }} .fpb__btn--primary svg {
+    transition: transform 0.25s ease;
+  }
+
+  .fpb--{{ section.id }} .fpb__btn--primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 16px 32px -14px rgba(20, 45, 20, 0.95);
+  }
+
+  .fpb--{{ section.id }} .fpb__btn--primary:not([disabled]):hover svg {
+    transform: scale(1.1);
+  }
+
+  /* Zone 3 - related strip */
+  .fpb--{{ section.id }} .fpb__related {
+    margin-top: 26px;
+    padding-top: 20px;
+    border-top: 1px solid rgba(0, 0, 0, 0.1);
+  }
+
+  .fpb--{{ section.id }} .fpb__related-heading {
+    margin: 0 0 16px;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--fpb-text);
+  }
+
+  .fpb--{{ section.id }} .fpb__related-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .fpb--{{ section.id }} .fpb__related-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    text-align: center;
+    text-decoration: none;
+    color: var(--fpb-text);
+    background: var(--fpb-card-bg);
+    border: 1px solid rgba(54, 123, 54, 0.13);
+    border-radius: 14px;
+    padding: 18px 14px;
+    transition: border-color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
+  }
+
+  .fpb--{{ section.id }} .fpb__related-card:hover {
+    border-color: var(--fpb-primary);
+    transform: translateY(-3px);
+    box-shadow: 0 10px 22px rgba(0, 0, 0, 0.1);
+  }
+
+  .fpb--{{ section.id }} .fpb__related-media {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: 56px;
+    padding: 8px;
+    border-radius: 50%;
+    background: rgba(54, 123, 54, 0.07);
+    transition: background-color 0.25s ease;
+  }
+
+  .fpb--{{ section.id }} .fpb__related-card:hover .fpb__related-media {
+    background: rgba(54, 123, 54, 0.14);
+  }
+
+  .fpb--{{ section.id }} .fpb__related-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  .fpb--{{ section.id }} .fpb__related-media svg {
+    width: 34px;
+    height: 34px;
+    color: var(--fpb-primary);
+  }
+
+  .fpb--{{ section.id }} .fpb__related-title {
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+
+  .fpb--{{ section.id }} .fpb__related-price {
+    font-size: 14px;
+    opacity: 0.6;
+  }
+
+  /* Arrows */
+  .fpb--{{ section.id }} .fpb__arrow {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 3;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 1px solid rgba(0, 0, 0, 0.1);
+    background: var(--fpb-card-bg);
+    color: var(--fpb-primary);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+    transition: background-color 0.25s ease, color 0.25s ease;
+  }
+
+  .fpb--{{ section.id }} .fpb__arrow:hover {
+    background: var(--fpb-primary);
+    color: #fff;
+  }
+
+  .fpb--{{ section.id }} .fpb__arrow svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  .fpb--{{ section.id }} .fpb__arrow--prev {
+    left: 0;
+  }
+
+  .fpb--{{ section.id }} .fpb__arrow--next {
+    right: 0;
+  }
+
+  /* Dots */
+  .fpb--{{ section.id }} .fpb__dots {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 18px;
+  }
+
+  .fpb--{{ section.id }} .fpb__dot {
+    width: 10px;
+    height: 10px;
+    padding: 0;
+    border: none;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.18);
+    cursor: pointer;
+    transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.25s ease;
+  }
+
+  .fpb--{{ section.id }} .fpb__dot:hover {
+    background: rgba(0, 0, 0, 0.32);
+  }
+
+  .fpb--{{ section.id }} .fpb__dot.is-active {
+    width: 28px;
+    background: linear-gradient(90deg, var(--fpb-primary), var(--fpb-accent));
+  }
+
+
+  .fpb--{{ section.id }} .fpb__empty {
+    text-align: center;
+    padding: 40px 20px;
+    opacity: 0.7;
+  }
+
+  /* Responsive */
+  @media screen and (max-width: 900px) {
+    .fpb--{{ section.id }} .fpb__main {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 20px;
+    }
+
+    .fpb--{{ section.id }} .fpb__title {
+      font-size: 24px;
+    }
+
+    .fpb--{{ section.id }} .fpb__media {
+      min-height: 0;
+      padding: 16px;
+    }
+
+    .fpb--{{ section.id }} .fpb__image {
+      max-height: 190px;
+    }
+
+    .fpb--{{ section.id }} .fpb__stage {
+      padding: 0;
+    }
+
+    .fpb--{{ section.id }} .fpb__arrow {
+      display: none;
+    }
+
+    .fpb--{{ section.id }} .fpb__related {
+      margin-top: 24px;
+      padding-top: 20px;
+    }
+  }
+
+  /* Zone 3 becomes a swipeable row instead of a tall grid */
+  @media screen and (max-width: 700px) {
+    .fpb--{{ section.id }} .fpb__related-grid {
+      grid-template-columns: none;
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(138px, 44%);
+      gap: 12px;
+      overflow-x: auto;
+      scroll-snap-type: x proximity;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-x;
+      padding-bottom: 8px;
+      scrollbar-width: thin;
+    }
+
+    .fpb--{{ section.id }} .fpb__related-card {
+      scroll-snap-align: start;
+      padding: 14px 10px;
+      gap: 6px;
+    }
+
+    .fpb--{{ section.id }} .fpb__related-media {
+      width: 48px;
+      height: 48px;
+    }
+
+    .fpb--{{ section.id }} .fpb__related-title {
+      font-size: 14px;
+    }
+
+    .fpb--{{ section.id }} .fpb__related-price {
+      font-size: 13px;
+    }
+  }
+
+  @media screen and (max-width: 600px) {
+    .fpb--{{ section.id }} {
+      padding-top: min({{ section.settings.padding_top }}px, 28px);
+      padding-bottom: min({{ section.settings.padding_bottom }}px, 32px);
+    }
+
+    .fpb--{{ section.id }} .fpb__container {
+      padding: 0 16px;
+    }
+
+    .fpb--{{ section.id }} .fpb__eyebrow-row {
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .fpb--{{ section.id }} .fpb__badge {
+      font-size: 11px;
+      padding: 7px 14px;
+    }
+
+    .fpb--{{ section.id }} .fpb__badge-label {
+      font-size: 14px;
+    }
+
+    .fpb--{{ section.id }} .fpb__media {
+      padding: 12px;
+    }
+
+    .fpb--{{ section.id }} .fpb__image {
+      max-height: 160px;
+    }
+
+    .fpb--{{ section.id }} .fpb__media-badge {
+      top: 10px;
+      left: 10px;
+      font-size: 11px;
+      padding: 5px 11px;
+    }
+
+    .fpb--{{ section.id }} .fpb__eyebrow {
+      font-size: 12px;
+      margin-bottom: 6px;
+    }
+
+    .fpb--{{ section.id }} .fpb__title {
+      font-size: 20px;
+      margin-bottom: 10px;
+    }
+
+    .fpb--{{ section.id }} .fpb__description {
+      font-size: 14px;
+      line-height: 1.5;
+      margin-bottom: 12px;
+    }
+
+    .fpb--{{ section.id }} .fpb__trust-row {
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .fpb--{{ section.id }} .fpb__price {
+      margin-bottom: 14px;
+    }
+
+    .fpb--{{ section.id }} .fpb__price-current {
+      font-size: 32px;
+    }
+
+    .fpb--{{ section.id }} .fpb__buttons {
+      gap: 10px;
+    }
+
+    .fpb--{{ section.id }} .fpb__btn {
+      flex: 1 1 100%;
+      padding: 13px 20px;
+      font-size: 16px;
+    }
+
+    .fpb--{{ section.id }} .fpb__related-heading {
+      font-size: 15px;
+      margin-bottom: 12px;
+    }
+
+    .fpb--{{ section.id }} .fpb__dots {
+      margin-top: 18px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .fpb--{{ section.id }} .fpb__track {
+      transition: none;
+    }
+
+    .fpb--{{ section.id }} .fpb__btn:hover,
+    .fpb--{{ section.id }} .fpb__related-card:hover {
+      transform: none;
+    }
+
+    .fpb--{{ section.id }} .fpb__slide.is-active .fpb__main,
+    .fpb--{{ section.id }} .fpb__slide.is-active .fpb__related {
+      animation: none;
+    }
+
+    .fpb--{{ section.id }} .fpb__media:hover .fpb__image,
+    .fpb--{{ section.id }} .fpb__btn--primary:hover svg {
+      transform: none;
+    }
+  }
+</style>
+
+<script>
+(function() {
+  var root = document.querySelector('.fpb--{{ section.id }}');
+  if (!root) return;
+
+  var track = root.querySelector('[data-fpb-track]');
+  var viewport = root.querySelector('[data-fpb-viewport]');
+  var slides = Array.prototype.slice.call(root.querySelectorAll('[data-fpb-slide]'));
+  var dots = Array.prototype.slice.call(root.querySelectorAll('[data-fpb-dot]'));
+  var prevBtn = root.querySelector('[data-fpb-prev]');
+  var nextBtn = root.querySelector('[data-fpb-next]');
+
+  if (!track || slides.length === 0) return;
+
+  var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var speed = (parseFloat(root.getAttribute('data-autoplay-speed')) || 6) * 1000;
+  var pauseOnHover = root.getAttribute('data-pause-on-hover') === 'true';
+  var autoplayEnabled = root.getAttribute('data-autoplay') === 'true' && slides.length > 1 && !reduceMotion;
+
+  var index = 0;
+  var timer = null;
+  var paused = false;
+
+  function render() {
+    track.style.transform = 'translateX(' + (-100 * index) + '%)';
+
+    slides.forEach(function(slide, i) {
+      var isActive = i === index;
+      slide.classList.toggle('is-active', isActive);
+      slide.setAttribute('aria-hidden', isActive ? 'false' : 'true');
+    });
+
+    dots.forEach(function(dot, i) {
+      var isActive = i === index;
+      dot.classList.toggle('is-active', isActive);
+      if (isActive) {
+        dot.setAttribute('aria-current', 'true');
+      } else {
+        dot.removeAttribute('aria-current');
+      }
+    });
+  }
+
+  function goTo(next) {
+    index = (next + slides.length) % slides.length;
+    render();
+  }
+
+  function next() { goTo(index + 1); }
+  function prev() { goTo(index - 1); }
+
+  function startAutoplay() {
+    if (!autoplayEnabled || paused || timer) return;
+    timer = setInterval(next, speed);
+  }
+
+  function stopAutoplay() {
+    if (timer) {
+      clearInterval(timer);
+      timer = null;
+    }
+  }
+
+  function restartAutoplay() {
+    stopAutoplay();
+    startAutoplay();
+  }
+
+  if (prevBtn) {
+    prevBtn.addEventListener('click', function() {
+      prev();
+      restartAutoplay();
+    });
+  }
+
+  if (nextBtn) {
+    nextBtn.addEventListener('click', function() {
+      next();
+      restartAutoplay();
+    });
+  }
+
+  dots.forEach(function(dot) {
+    dot.addEventListener('click', function() {
+      goTo(parseInt(dot.getAttribute('data-fpb-dot'), 10) || 0);
+      restartAutoplay();
+    });
+  });
+
+  if (pauseOnHover) {
+    root.addEventListener('mouseenter', stopAutoplay);
+    root.addEventListener('mouseleave', startAutoplay);
+  }
+
+  root.addEventListener('focusin', stopAutoplay);
+  root.addEventListener('focusout', function(event) {
+    if (!root.contains(event.relatedTarget)) startAutoplay();
+  });
+
+  document.addEventListener('visibilitychange', function() {
+    if (document.hidden) {
+      stopAutoplay();
+    } else {
+      startAutoplay();
+    }
+  });
+
+  // Keyboard support on the slider itself
+  root.addEventListener('keydown', function(event) {
+    if (event.key === 'ArrowLeft') {
+      prev();
+      restartAutoplay();
+    } else if (event.key === 'ArrowRight') {
+      next();
+      restartAutoplay();
+    }
+  });
+
+  // Touch / pen swipe
+  if (viewport && window.PointerEvent) {
+    var startX = 0;
+    var deltaX = 0;
+    var dragging = false;
+
+    viewport.addEventListener('pointerdown', function(event) {
+      if (event.pointerType === 'mouse' || slides.length < 2) return;
+      // let the related-products strip scroll on its own
+      if (event.target.closest && event.target.closest('.fpb__related-grid')) return;
+      dragging = true;
+      startX = event.clientX;
+      deltaX = 0;
+      stopAutoplay();
+      track.classList.add('is-dragging');
+      if (viewport.setPointerCapture) {
+        try { viewport.setPointerCapture(event.pointerId); } catch (e) {}
+      }
+    });
+
+    viewport.addEventListener('pointermove', function(event) {
+      if (!dragging) return;
+      deltaX = event.clientX - startX;
+      var percent = (deltaX / viewport.offsetWidth) * 100;
+      track.style.transform = 'translateX(' + (-100 * index + percent) + '%)';
+    });
+
+    function endDrag() {
+      if (!dragging) return;
+      dragging = false;
+      track.classList.remove('is-dragging');
+
+      var threshold = Math.max(40, viewport.offsetWidth * 0.15);
+      if (deltaX > threshold) {
+        prev();
+      } else if (deltaX < -threshold) {
+        next();
+      } else {
+        render();
+      }
+      startAutoplay();
+    }
+
+    viewport.addEventListener('pointerup', endDrag);
+    viewport.addEventListener('pointercancel', endDrag);
+  }
+
+  // Theme editor support
+  document.addEventListener('shopify:block:select', function(event) {
+    if (!root.contains(event.target)) return;
+    paused = true;
+    stopAutoplay();
+    var selected = slides.indexOf(event.target);
+    if (selected > -1) goTo(selected);
+  });
+
+  document.addEventListener('shopify:block:deselect', function(event) {
+    if (!root.contains(event.target)) return;
+    paused = false;
+    startAutoplay();
+  });
+
+  render();
+  startAutoplay();
+})();
+</script>
+
+{% schema %}
+{
+  "name": "Featured Product Banner",
+  "tag": "section",
+  "class": "featured-product-banner-section",
+  "max_blocks": 8,
+  "blocks": [
+    {
+      "type": "banner",
+      "name": "Featured banner",
+      "settings": [
+        {
+          "type": "product",
+          "id": "product",
+          "label": "Featured product",
+          "info": "Drives the image, title, price, vendor and link unless you override them below."
+        },
+        {
+          "type": "text",
+          "id": "eyebrow",
+          "label": "Eyebrow line",
+          "info": "Optional small label above the heading. Left blank by default because the category already shows as the image badge."
+        },
+        {
+          "type": "text",
+          "id": "heading",
+          "label": "Heading override",
+          "info": "Leave blank to use the product title."
+        },
+        {
+          "type": "image_picker",
+          "id": "image",
+          "label": "Image override",
+          "info": "Leave blank to use the product's featured image."
+        },
+        {
+          "type": "select",
+          "id": "badge_source",
+          "label": "Image badge",
+          "options": [
+            { "value": "type", "label": "Category (product type)" },
+            { "value": "vendor", "label": "Vendor (by Brand)" },
+            { "value": "none", "label": "Hidden" }
+          ],
+          "default": "type",
+          "info": "The label on the product image, taken from the product's type."
+        },
+        {
+          "type": "checkbox",
+          "id": "show_description",
+          "label": "Show description",
+          "default": true,
+          "info": "Shows the first two lines only, however long the text is."
+        },
+        {
+          "type": "textarea",
+          "id": "description",
+          "label": "Description override",
+          "info": "Leave blank to use the product's own description."
+        },
+        {
+          "type": "checkbox",
+          "id": "show_rating",
+          "label": "Show review stars",
+          "default": true
+        },
+        {
+          "type": "checkbox",
+          "id": "show_price",
+          "label": "Show price",
+          "default": true
+        },
+        {
+          "type": "header",
+          "content": "Buttons"
+        },
+        {
+          "type": "text",
+          "id": "add_to_cart_text",
+          "label": "Add to cart button text",
+          "default": "Add to cart",
+          "info": "Adds the product straight to the cart, with the same medical-license rules as the product page."
+        },
+        {
+          "type": "header",
+          "content": "Related products strip"
+        },
+        {
+          "type": "checkbox",
+          "id": "show_related",
+          "label": "Show related products strip",
+          "default": true
+        },
+        {
+          "type": "text",
+          "id": "related_heading",
+          "label": "Strip heading",
+          "default": "Related products"
+        },
+        {
+          "type": "product",
+          "id": "related_product_1",
+          "label": "Related product 1"
+        },
+        {
+          "type": "product",
+          "id": "related_product_2",
+          "label": "Related product 2"
+        },
+        {
+          "type": "product",
+          "id": "related_product_3",
+          "label": "Related product 3"
+        },
+        {
+          "type": "product",
+          "id": "related_product_4",
+          "label": "Related product 4"
+        },
+        {
+          "type": "collection",
+          "id": "related_collection",
+          "label": "Collection card",
+          "info": "Optional last card linking to a full collection."
+        },
+        {
+          "type": "text",
+          "id": "related_collection_label",
+          "label": "Collection card label",
+          "info": "Leave blank to use the collection title."
+        }
+      ]
+    }
+  ],
+  "settings": [
+    {
+      "type": "header",
+      "content": "Section badge"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_badge",
+      "label": "Show badge row",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "badge_text",
+      "label": "Badge text",
+      "default": "POPULAR NOW"
+    },
+    {
+      "type": "text",
+      "id": "badge_label",
+      "label": "Badge label",
+      "default": "featured diagnostic test"
+    },
+    {
+      "type": "header",
+      "content": "Slider"
+    },
+    {
+      "type": "checkbox",
+      "id": "enable_autoplay",
+      "label": "Auto-rotate banners",
+      "default": true
+    },
+    {
+      "type": "range",
+      "id": "autoplay_speed",
+      "label": "Time on each banner",
+      "min": 3,
+      "max": 12,
+      "step": 1,
+      "unit": "sec",
+      "default": 6
+    },
+    {
+      "type": "checkbox",
+      "id": "pause_on_hover",
+      "label": "Pause on hover",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_arrows",
+      "label": "Show navigation arrows",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_dots",
+      "label": "Show dots",
+      "default": true
+    },
+    {
+      "type": "header",
+      "content": "Colors"
+    },
+    {
+      "type": "color",
+      "id": "background_color",
+      "label": "Section background",
+      "default": "#f8fdf9"
+    },
+    {
+      "type": "color",
+      "id": "card_color",
+      "label": "Card background",
+      "default": "#ffffff"
+    },
+    {
+      "type": "color",
+      "id": "primary_color",
+      "label": "Primary color",
+      "default": "#367b36"
+    },
+    {
+      "type": "color",
+      "id": "accent_color",
+      "label": "Primary hover color",
+      "default": "#2c6329"
+    },
+    {
+      "type": "color",
+      "id": "text_color",
+      "label": "Text color",
+      "default": "#322c2c"
+    },
+    {
+      "type": "header",
+      "content": "Section padding"
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "label": "Padding top",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "unit": "px",
+      "default": 35
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "label": "Padding bottom",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "unit": "px",
+      "default": 35
+    }
+  ],
+  "presets": [
+    {
+      "name": "Featured Product Banner",
+      "blocks": [
+        {
+          "type": "banner"
+        }
+      ]
+    }
+  ]
+}
+{% endschema %}

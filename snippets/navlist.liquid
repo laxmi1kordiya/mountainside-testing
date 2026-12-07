@@ -57,6 +57,7 @@
           href="{{ menu_item.url }}"
         >
           {{ menu_item.title }}
+          {% if menu_item.handle == 'mckesson' %}<span class="navmenu-new-tag">NEW</span>{% endif %}
         </a>
       </li>
     {% else %}
@@ -81,6 +82,7 @@
           {% endif %}
         >
           {{ menu_item.title }}
+          {% if menu_item.handle == 'mckesson' %}<span class="navmenu-new-tag">NEW</span>{% endif %}
 
           {% if show_arrows and is_mobile != true %}
             <span

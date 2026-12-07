@@ -1,3 +1,61 @@
+{%- comment -%}
+  PDP redesign (v2): three-column card — gallery | info + buy box | upsells.
+  Styles are render-blocking so the layout paints on the first frame; the
+  `pdp-v2` class scopes them to this section only (quick-shop and the
+  featured-product section still include snippets/product.liquid unstyled).
+{%- endcomment -%}
+{{ 'pdp-redesign.css' | asset_url | stylesheet_tag }}
+<section class="product--container pdp-v2 {{ section.settings.layout }}" data-product-wrapper>
+  {%
+    include 'product',
+    layout: section.settings.layout,
+    is_product_modal: false
+  %}
+</section>
+
+{%- comment -%}
+  "Product Details" link (rendered under the price in snippets/product.liquid)
+  smooth-scrolls down to the product description tabs section. Styled in
+  assets/pdp-redesign.css.
+{%- endcomment -%}
+<script>
+  (function () {
+    // Targets, in priority order: the Webrex product-description-tabs section
+    // (its section id ends with the block key from templates/product.json), then
+    // the tabs container as a fallback.
+    var SELECTORS = [
+      '[id*="1772171996e9dafcc4"]',
+      '[class*="webrex"][class*="tab"]'
+    ];
+    function findTarget() {
+      for (var i = 0; i < SELECTORS.length; i++) {
+        var el = document.querySelector(SELECTORS[i]);
+        if (el) return el.closest('[id^="shopify-section"]') || el;
+      }
+      return null;
+    }
+    function openDescriptionTab(section) {
+      // Activate the "Description" tab / accordion header so it's the open panel,
+      // even if the shopper had another tab (e.g. Specifications) selected.
+      var els = section.querySelectorAll('button, a, [role="tab"], li, h2, h3, h4, [class*="tab"], [class*="accordion"], [class*="title"], [class*="header"]');
+      for (var i = 0; i < els.length; i++) {
+        if ((els[i].textContent || '').trim().toLowerCase() === 'description') { els[i].click(); return; }
+      }
+    }
+    document.addEventListener('click', function (e) {
+      var link = e.target.closest('[data-scroll-to-description]');
+      if (!link) return;
+      e.preventDefault();
+      var target = findTarget();
+      if (!target) return;
+      openDescriptionTab(target);
+      var header = document.querySelector('header.site-header');
+      var headerH = header ? header.offsetHeight : 80;
+      var y = target.getBoundingClientRect().top + window.pageYOffset - headerH - 12;
+      window.scrollTo({ top: y, behavior: 'smooth' });
+    });
+  })();
+</script>
 <script
   type="application/json"
   data-section-type="static-product"
@@ -7,7 +65,19 @@
   {
     "settings": {
       "cart_redirection": {{ section.settings.product_cart_redirect | json }},
-      "layout": {{ section.settings.layout | json }},
+      {%- comment -%}
+        The product JS uses this "layout" value ONLY to decide whether to move
+        the Add-to-cart form into the right column (StaticProduct _moveForm).
+        We keep the visual 3-column layout (section class + right-hand info card)
+        but force a non-three-col value here so the form STAYS in the centre
+        column directly under the price. The Liquid `layout` variable and the
+        section CSS class still use section.settings.layout unchanged.
+      {%- endcomment -%}
+      {%- if section.settings.layout == 'layout--three-col' -%}
+        "layout": "layout--two-col",
+      {%- else -%}
+        "layout": {{ section.settings.layout | json }},
+      {%- endif -%}
       "money_format": {{ shop.money_format | strip_html | json }},
       "enable_video_autoplay": {{ section.settings.enable_video_autoplay | json }},
       "enable_image_zoom": {{ settings.enable_image_zoom | json }},
@@ -21,15 +91,202 @@
   }
 </script>
 
-<section class="product--container {{ section.settings.layout }}" data-product-wrapper>
-  {%
-    include 'product',
-    layout: section.settings.layout,
-    is_product_modal: false
-  %}
-</section>
-
 {% include 'sticky-product-bar' %}
+
+{%- comment -%}
+  Gallery chrome for the redesign: "1 / N" counter, prev/next arrows (desktop)
+  and pagination dots (mobile). It never talks to Flickity directly - it clicks
+  the existing thumbnail buttons (which the theme JS wires to flickity.select)
+  and watches the `image--selected` class the theme toggles on the active
+  slide, so swipes, thumbnails and variant-image changes all stay in sync.
+{%- endcomment -%}
+<script>
+  // Sticky columns sit below the sticky site header, whose height changes once
+  // the page scrolls (.site-header-sticky--scroll). Measure it and publish the
+  // offset as --pdp-sticky-top (CSS default: 152px).
+  (function () {
+    var header = document.querySelector('.site-header');
+    if (!header || !window.getComputedStyle) return;
+    var last = -1, queued = false;
+    function measure() {
+      queued = false;
+      var pos = window.getComputedStyle(header).position;
+      var h = (pos === 'sticky' || pos === 'fixed') ? header.getBoundingClientRect().height : 0;
+      h = Math.round(h) + 16;
+      if (h === last) return;
+      last = h;
+      document.documentElement.style.setProperty('--pdp-sticky-top', h + 'px');
+    }
+    function schedule() {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(measure);
+    }
+    measure();
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule);
+    window.addEventListener('load', schedule);
+  })();
+
+  (function () {
+    var gallery = document.querySelector('.pdp-v2 [data-product-gallery]');
+    if (!gallery) return;
+    var slides = gallery.querySelectorAll('[data-product-image]');
+    var total = slides.length;
+    var counter = gallery.querySelector('[data-pdp-counter]');
+    var dots = gallery.querySelector('[data-pdp-dots]');
+    if (total < 2) { gallery.classList.add('product-gallery--single'); return; }
+
+    function thumb(i) { return gallery.querySelector('[data-product-thumbnail="' + i + '"]'); }
+    function current() {
+      // Flickity marks the active cell `is-selected` the moment it is chosen;
+      // the theme adds `image--selected` right after. Prefer the former.
+      var sel = gallery.querySelector('[data-product-image].is-selected') ||
+                gallery.querySelector('[data-product-image].image--selected');
+      var i = sel ? parseInt(sel.getAttribute('data-product-image-index'), 10) : 0;
+      return isNaN(i) ? 0 : i;
+    }
+    function go(i) {
+      i = ((i % total) + total) % total;
+      var t = thumb(i);
+      if (t) t.click();
+    }
+
+    // dots
+    var dotButtons = [];
+    if (dots) {
+      for (var d = 0; d < total; d++) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.setAttribute('role', 'tab');
+        b.setAttribute('aria-label', 'Image ' + (d + 1));
+        b.innerHTML = '<i></i>';
+        (function (idx) { b.addEventListener('click', function () { go(idx); }); })(d);
+        dots.appendChild(b);
+        dotButtons.push(b);
+      }
+    }
+
+    function render() {
+      var i = current();
+      if (counter) counter.textContent = (i + 1) + ' / ' + total;
+      for (var k = 0; k < dotButtons.length; k++) {
+        dotButtons[k].setAttribute('aria-current', k === i ? 'true' : 'false');
+      }
+      // keep the selected thumbnail in view inside the rail
+      var t = thumb(i);
+      if (t && t.scrollIntoView && window.matchMedia('(min-width: 720px)').matches) {
+        try { t.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) {}
+      }
+    }
+
+    gallery.querySelectorAll('[data-pdp-nav]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        go(current() + (btn.getAttribute('data-pdp-nav') === 'next' ? 1 : -1));
+      });
+    });
+
+    // Re-render whenever the active slide changes (thumbnail, arrow, swipe or
+    // variant image). A short timer (not rAF, which pauses in background tabs)
+    // coalesces the add/remove class churn into one render.
+    var slider = gallery.querySelector('[data-product-slider]');
+    var timer = null;
+    function schedule() {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(function () { timer = null; render(); }, 40);
+    }
+    if (slider && window.MutationObserver) {
+      new MutationObserver(schedule).observe(slider, { attributes: true, attributeFilter: ['class'], subtree: true });
+    }
+    gallery.addEventListener('click', schedule);
+    slider && slider.addEventListener('pointerup', function () { setTimeout(schedule, 350); }, { passive: true });
+    render();
+  })();
+</script>
+
+{% comment %} Rx click-intercept modal — rendered once per product page, hidden until opened. {% endcomment %}
+{% render 'rx-verify-modal' %}
+
+{% comment %}
+  Post-verification Rx pill — instant, no flash. When the customer verifies, the form
+  page (rx-name-validation.js / rx-form-gate.liquid) confirms the new state against the
+  server and carries it here in sessionStorage['rxFreshState'] before navigating back.
+
+  We apply that known-good state to the pill + Add-to-Cart gating the moment this page
+  loads — BEFORE first paint, since this script sits below the already-rendered pill.
+  So even if the product page HTML itself came back cached (still showing "Verify"),
+  the customer never sees the stale pill: we overwrite it with the state we already
+  confirmed, with no re-fetch and no reload.
+
+  The ?rx_refresh=<timestamp> marker is only used to keep the address bar clean.
+
+  KEEP IN SYNC: the PILL map below mirrors the pill markup in snippets/product-form.liquid.
+  If the pill copy/classes/icons change there, update them here too (state -> appearance).
+{% endcomment %}
+<script>
+  (function () {
+    // Clean the one-shot marker out of the address bar (no navigation).
+    var params = new URLSearchParams(window.location.search);
+    if (params.has('rx_refresh')) {
+      params.delete('rx_refresh');
+      var qs = params.toString();
+      window.history.replaceState(null, '', window.location.pathname + (qs ? '?' + qs : '') + window.location.hash);
+      // Returning here means the verification round is OVER. Clear the processing/overlay
+      // flag so a later visit to /pages/rx-apply can never resume a stale loading overlay
+      // (which would otherwise hang until rx-form-gate's 60s timeout).
+      try { sessionStorage.removeItem('rx_verification_processing'); } catch (e) {}
+    }
+
+    // The state the form page confirmed just before sending us here. One-shot.
+    var state = null;
+    try { state = sessionStorage.getItem('rxFreshState'); sessionStorage.removeItem('rxFreshState'); } catch (e) {}
+    if (!state) return;
+
+    // state -> pill appearance. Mirrors snippets/product-form.liquid (verified/pending/review).
+    // Only the two RESULT states render a pill. 'rx-pending' (automation still running)
+    // is intentionally omitted — the customer stays on the form-page loading screen
+    // until automation lands a result, so they never arrive here in a 'pending' state.
+    var PILL = {
+      verified: { cls: 'rx-pill--ok',   ico: '✓', text: 'License verified',
+                  title: "Your prescription license is verified — you're approved to purchase." },
+      review:   { cls: 'rx-pill--warn', ico: '🔎', text: 'Under manual review',
+                  title: "Your RX verification is currently under manual review. We've received your documents and will email you once the review is complete." }
+    };
+    var def = PILL[state];
+    if (!def) return;
+
+    function applyPill(pill) {
+      pill.className = 'rx-pill ' + def.cls;
+      pill.setAttribute('role', 'status');
+      pill.setAttribute('title', def.title);
+      pill.innerHTML = '<span class="rx-pill__ico" aria-hidden="true">' + def.ico + '</span> ' + def.text;
+    }
+    function applyAtc(btn) {
+      if (!btn) return;
+      if (state === 'verified') {
+        // Customer is now allowed — remove the gate so Add to Cart works directly.
+        ['data-rx-required', 'data-rx-state', 'data-rx-verify-url', 'data-rx-login-url']
+          .forEach(function (a) { btn.removeAttribute(a); });
+      } else {
+        // Still gated (pending / review); keep the gate but show the right modal message.
+        btn.setAttribute('data-rx-state', state);
+      }
+    }
+
+    function run() {
+      // Main product-form pill (the sticky bar uses different markup — its ATC gating
+      // is still corrected below; its compact chip is not swapped).
+      document.querySelectorAll('.rx-pill').forEach(applyPill);
+      applyAtc(document.querySelector('[data-product-page-atc]'));
+      applyAtc(document.querySelector('[data-sticky-bar-atc]'));
+    }
+
+    // The pill is rendered above this script, so run synchronously to beat first paint.
+    if (document.querySelector('.rx-pill')) { run(); }
+    else if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', run); }
+    else { run(); }
+  })();
+</script>
 
 {% schema %}
 {
@@ -83,6 +340,16 @@
       "id": "show_bulk_email_button",
       "label": "Show 'Email for Bulk Order' button",
       "default": false
+    },
+    {
+      "type": "range",
+      "id": "sidebar_app_blocks_count",
+      "label": "App blocks in third column",
+      "info": "Move the last N app blocks to the third column (sidebar). Remaining app blocks stay in the main content area.",
+      "min": 0,
+      "max": 5,
+      "step": 1,
+      "default": 0
     }
   ],
   "blocks": [
@@ -90,6 +357,89 @@
       "type": "title",
       "name": "Product title",
       "limit": 1
+    },
+    {
+      "type": "how_to_buy",
+      "name": "How to buy popup",
+      "limit": 1,
+      "settings": [
+        {
+          "type": "paragraph",
+          "content": "A text link that opens a popup explaining the 5-step Rx verification flow. Shown only on Rx-gated products (tagged doctor-only). The steps are fixed; the fields below fill in the variable copy."
+        },
+        {
+          "type": "text",
+          "id": "button_text",
+          "label": "Button text",
+          "default": "How to buy this item"
+        },
+        {
+          "type": "text",
+          "id": "heading",
+          "label": "Popup heading",
+          "default": "How to buy prescription items"
+        },
+        {
+          "type": "textarea",
+          "id": "intro",
+          "label": "Intro text",
+          "default": "Rx and license-required products need a verified license on your account. You do this once, and it unlocks every Rx item in the store."
+        },
+        {
+          "type": "text",
+          "id": "review_time",
+          "label": "Review time",
+          "info": "Used in step 4 and the \"How long it takes\" card.",
+          "default": "1 business day"
+        },
+        {
+          "type": "text",
+          "id": "file_types",
+          "label": "Accepted license file types",
+          "default": "JPG, PNG or PDF"
+        },
+        {
+          "type": "text",
+          "id": "file_max",
+          "label": "Max license file size",
+          "default": "10 MB"
+        },
+        {
+          "type": "text",
+          "id": "phone",
+          "label": "Support phone",
+          "default": "888-687-4334"
+        },
+        {
+          "type": "text",
+          "id": "support_hours",
+          "label": "Support hours",
+          "default": "Mon–Fri"
+        },
+        {
+          "type": "text",
+          "id": "support_email",
+          "label": "Support email",
+          "default": "sales@mountainside-medical.com"
+        }
+      ]
+    },
+    {
+      "type": "description_link",
+      "name": "Product details link",
+      "limit": 1,
+      "settings": [
+        {
+          "type": "paragraph",
+          "content": "A text link (e.g. \"Product Details\") that smooth-scrolls the page to the product description tabs and opens the Description tab."
+        },
+        {
+          "type": "text",
+          "id": "text",
+          "label": "Link text",
+          "default": "Product Details"
+        }
+      ]
     },
     {
       "type": "vendor",
@@ -170,7 +520,7 @@
         {
           "type": "text",
           "id": "heading",
-          "label": "Heading",
+          "label": "Heading"
         },
         {
           "type": "select",
@@ -209,10 +559,100 @@
       ]
     },
     {
+      "type": "image",
+      "name": "Image",
+      "settings": [
+        {
+          "type": "checkbox",
+          "id": "show_in_sidebar",
+          "label": "Show in right column (3-column layout)",
+          "info": "On desktop, render this image in the 3rd column instead of the centre column. Still shows in the centre on mobile.",
+          "default": false
+        },
+        {
+          "type": "image_picker",
+          "id": "image",
+          "label": "Image"
+        },
+        {
+          "type": "text",
+          "id": "asset_image",
+          "label": "Theme asset filename (optional)",
+          "info": "A file in the theme's assets folder, e.g. volume-savings-banner.png. When set, it is shown instead of the image above."
+        },
+        {
+          "type": "text",
+          "id": "alt_text",
+          "label": "Alt text",
+          "info": "Describes the image for screen readers and when it fails to load. Leave empty to use the image's own alt text, then the product title."
+        },
+        {
+          "type": "url",
+          "id": "link",
+          "label": "Link (optional)"
+        },
+        {
+          "type": "text",
+          "id": "caption",
+          "label": "Caption (optional)"
+        },
+        { "type": "header", "content": "Layout" },
+        {
+          "type": "range",
+          "id": "max_width",
+          "label": "Maximum width",
+          "min": 100,
+          "max": 800,
+          "step": 20,
+          "unit": "px",
+          "default": 600,
+          "info": "The image never exceeds the column width, so on mobile it fills the column regardless of this."
+        },
+        {
+          "type": "select",
+          "id": "align",
+          "label": "Alignment",
+          "options": [
+            { "value": "left", "label": "Left" },
+            { "value": "center", "label": "Centre" },
+            { "value": "right", "label": "Right" }
+          ],
+          "default": "center"
+        },
+        {
+          "type": "range",
+          "id": "margin_top",
+          "label": "Space above",
+          "min": 0,
+          "max": 40,
+          "step": 2,
+          "unit": "px",
+          "default": 12
+        },
+        {
+          "type": "range",
+          "id": "margin_bottom",
+          "label": "Space below",
+          "min": 0,
+          "max": 40,
+          "step": 2,
+          "unit": "px",
+          "default": 12
+        }
+      ]
+    },
+    {
       "type": "icon_row",
       "name": "Icon row",
       "limit": 2,
       "settings": [
+        {
+          "type": "checkbox",
+          "id": "show_in_sidebar",
+          "label": "Show in right column (3-column layout)",
+          "info": "On desktop, render this icon row in the 3rd column after Shipping info instead of the centre column. Still shows in the centre on mobile.",
+          "default": false
+        },
         { "type": "header", "content": "Layout" },
         {
           "type": "select",
@@ -301,6 +741,319 @@
       ]
     },
     {
+      "type": "note_banner",
+      "name": "Note banner",
+      "settings": [
+        {
+          "type": "richtext",
+          "id": "note",
+          "label": "Note",
+          "info": "Connect to dynamic source for product-specific note"
+        },
+        {
+          "type": "checkbox",
+          "id": "show_icon",
+          "label": "Show icon",
+          "default": true
+        },
+        {
+          "type": "color",
+          "id": "bg_color",
+          "label": "Background color",
+          "default": "#fff3e0"
+        },
+        {
+          "type": "color",
+          "id": "text_color",
+          "label": "Text / icon color",
+          "default": "#e65100"
+        }
+      ]
+    },
+    {
+      "type": "independence_sale",
+      "name": "Independence sale banner",
+      "settings": [
+        {
+          "type": "paragraph",
+          "content": "A promo bar with a flag, message and live countdown. Add it where you want it to appear in the product info."
+        },
+        {
+          "type": "text",
+          "id": "text",
+          "label": "Heading",
+          "default": "Independence Day Sale"
+        },
+        {
+          "type": "text",
+          "id": "subtext",
+          "label": "Subheading",
+          "default": "Extra 10% OFF $100+"
+        },
+        {
+          "type": "header",
+          "content": "Flag"
+        },
+        {
+          "type": "checkbox",
+          "id": "show_flag",
+          "label": "Show flag",
+          "default": true
+        },
+        {
+          "type": "image_picker",
+          "id": "flag_image",
+          "label": "Flag image",
+          "info": "Leave empty to use a 🇺🇸 emoji."
+        },
+        {
+          "type": "checkbox",
+          "id": "animate_flag",
+          "label": "Animate flag (wave)",
+          "default": true
+        },
+        {
+          "type": "range",
+          "id": "flag_size",
+          "label": "Flag size",
+          "min": 24,
+          "max": 96,
+          "step": 2,
+          "unit": "px",
+          "default": 56
+        },
+        {
+          "type": "header",
+          "content": "Countdown"
+        },
+        {
+          "type": "checkbox",
+          "id": "show_countdown",
+          "label": "Show countdown",
+          "default": true
+        },
+        {
+          "type": "checkbox",
+          "id": "show_days",
+          "label": "Show days in countdown",
+          "info": "Adds a days segment (e.g. 13:08:25:41) instead of counting all remaining time in hours.",
+          "default": true
+        },
+        {
+          "type": "text",
+          "id": "end_date",
+          "label": "End date",
+          "info": "Format: YYYY-MM-DD (e.g. 2026-07-04). Countdown hides if empty.",
+          "default": "2026-07-04"
+        },
+        {
+          "type": "text",
+          "id": "end_time",
+          "label": "End time",
+          "info": "24h format HH:MM (visitor's local time). Defaults to 23:59.",
+          "default": "23:59"
+        },
+        {
+          "type": "header",
+          "content": "Colors"
+        },
+        {
+          "type": "color",
+          "id": "bg_color",
+          "label": "Background color",
+          "default": "#16213f"
+        },
+        {
+          "type": "color",
+          "id": "text_color",
+          "label": "Text color",
+          "default": "#ffffff"
+        },
+        {
+          "type": "color",
+          "id": "countdown_bg",
+          "label": "Countdown background",
+          "default": "#0d1530"
+        },
+        {
+          "type": "color",
+          "id": "countdown_color",
+          "label": "Countdown text",
+          "default": "#ffffff"
+        },
+        {
+          "type": "range",
+          "id": "border_radius",
+          "label": "Corner radius",
+          "min": 0,
+          "max": 30,
+          "step": 1,
+          "unit": "px",
+          "default": 14
+        }
+      ]
+    },
+    {
+      "type": "extra_discount_note",
+      "name": "Price extra-discount note",
+      "settings": [
+        {
+          "type": "paragraph",
+          "content": "Shows a line after the price (e.g. \"Order qualifies — extra 10% off → $166.50\"). Does not change the actual price. Place it right after the Price block."
+        },
+        {
+          "type": "text",
+          "id": "lead_text",
+          "label": "Lead text (below threshold)",
+          "info": "The percent and discounted price are added automatically after this.",
+          "default": "Spend $100 — extra"
+        },
+        {
+          "type": "text",
+          "id": "lead_text_over",
+          "label": "Lead text (price above threshold)",
+          "info": "Used when the product price is at or above the threshold below. Leave empty to always use the text above.",
+          "default": "Above $100 — extra"
+        },
+        {
+          "type": "text",
+          "id": "lead_text_cart",
+          "label": "Message (cart total above threshold)",
+          "info": "Shown with the discounted price once the customer's cart total reaches the threshold.",
+          "default": "You've reached $100 — 10% off is now active"
+        },
+        {
+          "type": "number",
+          "id": "qualify_threshold",
+          "label": "Threshold for the \"above\" text ($)",
+          "info": "In your store currency. Set 0 to always use the first text."
+        },
+        {
+          "type": "range",
+          "id": "percent",
+          "label": "Extra discount",
+          "min": 1,
+          "max": 50,
+          "step": 1,
+          "unit": "%",
+          "default": 10
+        },
+        {
+          "type": "number",
+          "id": "min_price",
+          "label": "Only show when price is at least",
+          "info": "In your store currency. Set 0 to always show."
+        },
+        {
+          "type": "checkbox",
+          "id": "show_icon",
+          "label": "Show star icon",
+          "default": true
+        },
+        {
+          "type": "image_picker",
+          "id": "icon_image",
+          "label": "Icon image",
+          "info": "Optional. Replaces the star icon when set."
+        },
+        {
+          "type": "text",
+          "id": "badge_text",
+          "label": "Pill badge text",
+          "info": "Leave empty to hide.",
+          "default": "NEW"
+        },
+        {
+          "type": "header",
+          "content": "Colors"
+        },
+        {
+          "type": "color",
+          "id": "text_color",
+          "label": "Text color",
+          "default": "#2b3a8c"
+        },
+        {
+          "type": "color",
+          "id": "badge_bg",
+          "label": "Badge background",
+          "default": "#16213f"
+        },
+        {
+          "type": "color",
+          "id": "badge_color",
+          "label": "Badge text",
+          "default": "#ffffff"
+        },
+        {
+          "type": "range",
+          "id": "font_size",
+          "label": "Font size",
+          "min": 11,
+          "max": 22,
+          "step": 1,
+          "unit": "px",
+          "default": 15
+        }
+      ]
+    },
+    {
+      "type": "delivery_info",
+      "name": "Delivery info",
+      "settings": [
+        { "type": "text", "id": "label", "label": "Label", "default": "Estimated Delivery:" },
+        { "type": "range", "id": "delivery_days", "label": "Delivery days from today", "min": 1, "max": 30, "step": 1, "default": 4 },
+        { "type": "checkbox", "id": "skip_sunday", "label": "Skip Sunday (move to Monday)", "default": true }
+      ]
+    },
+    {
+      "type": "product_tags",
+      "name": "Product Tags",
+      "settings": [
+        {
+          "type": "paragraph",
+          "content": "Display product tags from the 'custom.product_tags' metafield. Tags will only appear if the metafield has values."
+        },
+        { "type": "header", "content": "Tag Styling" },
+        { "type": "color", "id": "background_color", "label": "Background Color", "default": "#FDB913" },
+        { "type": "color", "id": "text_color", "label": "Text Color", "default": "#000000" },
+        { "type": "range", "id": "border_radius", "label": "Border Radius", "min": 0, "max": 50, "step": 1, "unit": "px", "default": 20 },
+        { "type": "range", "id": "font_size", "label": "Font Size", "min": 10, "max": 24, "step": 1, "unit": "px", "default": 14 },
+        {
+          "type": "select",
+          "id": "font_weight",
+          "label": "Font Weight",
+          "options": [
+            { "value": "400", "label": "Normal" },
+            { "value": "500", "label": "Medium" },
+            { "value": "600", "label": "Semi Bold" },
+            { "value": "700", "label": "Bold" }
+          ],
+          "default": "600"
+        },
+        { "type": "header", "content": "Border" },
+        { "type": "range", "id": "border_width", "label": "Border Width", "min": 0, "max": 10, "step": 1, "unit": "px", "default": 0 },
+        {
+          "type": "select",
+          "id": "border_style",
+          "label": "Border Style",
+          "options": [
+            { "value": "solid", "label": "Solid" },
+            { "value": "dashed", "label": "Dashed" },
+            { "value": "dotted", "label": "Dotted" }
+          ],
+          "default": "solid"
+        },
+        { "type": "color", "id": "border_color", "label": "Border Color", "default": "#000000" },
+        { "type": "header", "content": "Spacing" },
+        { "type": "range", "id": "padding_vertical", "label": "Padding Top/Bottom", "min": 2, "max": 30, "step": 1, "unit": "px", "default": 8 },
+        { "type": "range", "id": "padding_horizontal", "label": "Padding Left/Right", "min": 5, "max": 50, "step": 1, "unit": "px", "default": 16 },
+        { "type": "range", "id": "gap", "label": "Gap Between Tags", "min": 0, "max": 30, "step": 1, "unit": "px", "default": 8 },
+        { "type": "range", "id": "margin_top", "label": "Margin Top", "min": 0, "max": 50, "step": 1, "unit": "px", "default": 0 },
+        { "type": "range", "id": "margin_bottom", "label": "Margin Bottom", "min": 0, "max": 50, "step": 1, "unit": "px", "default": 16 }
+      ]
+    },
+    {
       "type": "shipping_info",
       "name": "Shipping info",
       "limit": 1,
@@ -315,7 +1068,7 @@
           "type": "text",
           "id": "text",
           "label": "Shipping text",
-          "default": "Free Shipping on orders $100"
+          "default": "Free Shipping on orders $125"
         },
         {
           "type": "text",
@@ -479,6 +1232,105 @@
           "id": "policy_link_text_3",
           "label": "Read more text",
           "default": "Read shipping policy"
+        }
+      ]
+    },
+    {
+      "type": "stock_status",
+      "name": "Stock status",
+      "limit": 1,
+      "settings": [
+        {
+          "type": "text",
+          "id": "in_stock_text",
+          "label": "In stock text",
+          "default": "In stock"
+        },
+        {
+          "type": "color",
+          "id": "in_stock_color",
+          "label": "In stock color",
+          "default": "#27ae60"
+        },
+        {
+          "type": "text",
+          "id": "low_stock_text",
+          "label": "Low stock text",
+          "default": "Low stock — order soon"
+        },
+        {
+          "type": "color",
+          "id": "low_stock_color",
+          "label": "Low stock color",
+          "default": "#e67e22"
+        },
+        {
+          "type": "range",
+          "id": "low_stock_threshold",
+          "label": "Low stock threshold",
+          "min": 1,
+          "max": 50,
+          "step": 1,
+          "default": 10,
+          "info": "Show low stock when inventory is at or below this number"
+        },
+        {
+          "type": "text",
+          "id": "out_of_stock_text",
+          "label": "Out of stock text",
+          "default": "Out of stock"
+        },
+        {
+          "type": "color",
+          "id": "out_of_stock_color",
+          "label": "Out of stock color",
+          "default": "#c0392b"
+        }
+      ]
+    },
+    {  
+      "type": "wishlist",
+      "name": "Wishlist button",
+      "limit": 1,
+      "settings": [
+        {
+          "type": "paragraph",
+          "content": "Displays an 'Add to Wishlist' button. Logged-in customers can save products; guests are prompted to log in. Products tagged with 'doctor-only' (medical license required) are automatically excluded."
+        },
+        {
+          "type": "checkbox",
+          "id": "enabled",
+          "label": "Enable wishlist button",
+          "default": true
+        },
+        {
+          "type": "select",
+          "id": "style",
+          "label": "Button style",
+          "options": [
+            { "value": "full", "label": "Icon + label" },
+            { "value": "icon", "label": "Icon only" }
+          ],
+          "default": "full"
+        },
+        {
+          "type": "color",
+          "id": "bg_color",
+          "label": "Background color",
+          "default": "#f5f5f5"
+        },
+        {
+          "type": "color",
+          "id": "font_color",
+          "label": "Font color",
+          "default": "#2e5e2e"
+        },
+        {
+          "type": "text",
+          "id": "license_tag",
+          "label": "Medical-license product tag",
+          "info": "Products with this tag will not show the wishlist button.",
+          "default": "doctor-only"
         }
       ]
     },

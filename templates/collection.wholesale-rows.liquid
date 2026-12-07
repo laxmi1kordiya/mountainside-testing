@@ -1,0 +1,18 @@
+{% comment %}
+  Alternate collection view (?view=wholesale-rows) fetched by assets/wholesale-hub.js
+  when a Wholesale Hub category tab is switched or "Load more" is pressed.
+  Renders only product rows plus the next-page URL; no layout.
+{% endcomment %}
+{% layout none %}
+{%- assign wsh_limit = 36 -%}
+{%- paginate collection.products by wsh_limit -%}
+<div data-wsh-rows-page
+  data-handle="{{ collection.handle }}"
+  data-count="{{ collection.products_count }}"
+  data-next="{% if paginate.next %}{{ paginate.next.url }}{% endif %}">
+  {%- for product in collection.products -%}
+    {%- assign wsh_pos = paginate.current_offset | plus: forloop.index -%}
+    {%- render 'wholesale-hub-row', product: product, position: wsh_pos -%}
+  {%- endfor -%}
+</div>
+{%- endpaginate -%}

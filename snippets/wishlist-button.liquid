@@ -1,0 +1,53 @@
+{% comment %}
+  Reusable wishlist button.
+
+  Params:
+    product      {Object}   Required
+    style        {String}   'full' (icon + label) or 'icon' (icon only). Default 'full'
+    license_tag  {String}   Tag that means product needs medical license. Default 'doctor-only'
+    classes      {String}   Extra classes to append (e.g. 'wishlist-btn--card')
+
+  Behavior:
+    - Hides button entirely if product is tagged with license_tag
+{% endcomment %}
+
+{%- if license_tag == blank -%}
+  {%- assign license_tag = 'doctor-only' -%}
+{%- endif -%}
+
+{%- assign wb_requires_license = false -%}
+{%- if product.tags contains license_tag -%}
+  {%- assign wb_requires_license = true -%}
+{%- endif -%}
+
+{%- if wb_requires_license == false -%}
+  {%- if style == blank -%}
+    {%- assign style = 'full' -%}
+  {%- endif -%}
+
+  {%- assign extra_class = '' -%}
+  {%- if style == 'icon' -%}
+    {%- assign extra_class = 'wishlist-btn--icon-only' -%}
+  {%- endif -%}
+
+  <button
+    type="button"
+    class="wishlist-btn {{ extra_class }} {{ classes }}"
+    data-wishlist-button
+    data-wishlist-handle="{{ product.handle }}"
+    data-wishlist-product-id="{{ product.id }}"
+    data-wishlist-title="{{ product.title | escape }}"
+    data-label-add="Add to Wishlist"
+    data-label-added="Wishlisted"
+    aria-pressed="false"
+    aria-label="Add to wishlist"
+    {%- if bg_color != blank or font_color != blank %} style="{% if bg_color != blank %}background-color: {{ bg_color }};{% endif %}{% if font_color != blank %}color: {{ font_color }};{% endif %}"{% endif -%}
+  >
+    <svg class="wishlist-btn__icon" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+    </svg>
+    {%- if style != 'icon' -%}
+      <span class="wishlist-btn__label" data-wishlist-label>Add to Wishlist</span>
+    {%- endif -%}
+  </button>
+{%- endif -%}

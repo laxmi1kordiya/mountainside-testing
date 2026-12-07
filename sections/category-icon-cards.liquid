@@ -1,0 +1,656 @@
+{%- comment -%}
+  Category Icon Cards
+  Icon card per category — circular icon, title, examples line, outlined button —
+  with a small popup listing that category's collections on hover / tap / keyboard.
+
+  Popup links have two sources per card. Pick a menu and its links are used; leave the
+  menu empty and the manual collection slots (collection_1 … collection_6) are used
+  instead. Either way at most 6 links render, so the popup keeps a consistent size, and
+  a missing collection is skipped rather than rendering a dead link.
+
+  The card icon is the uploaded image if there is one; otherwise it falls back to the
+  first collection the card points at (its own image, else its first product's), so a
+  card is never left with an empty circle just because no icon was uploaded.
+
+  Images use a plain <img loading="lazy">, not `rimg lazy` — rimg's lazy mode paints
+  nothing until its JS runs, which leaves the popup art blank.
+{%- endcomment -%}
+
+{%- assign s = section.settings -%}
+{%- assign brand = s.brand_color | default: '#227622' -%}
+{%- assign surface = s.surface_color | default: '#eef4ec' -%}
+{%- assign pop_w = s.popup_width | default: 288 -%}
+
+<style>
+  #shopify-section-{{ section.id }} {
+    --cic-brand: {{ brand }};
+    --cic-surface: {{ surface }};
+    --cic-line: #e4eae0;
+    --cic-head: {{ s.heading_color | default: '#14331b' }};
+    --cic-text: {{ s.text_color | default: '#6b7c6e' }};
+    --cic-pop: {{ pop_w }}px;
+  }
+
+  #shopify-section-{{ section.id }} .cic { padding: {{ s.padding_top | default: 40 }}px 0 {{ s.padding_bottom | default: 40 }}px; }
+  #shopify-section-{{ section.id }} .cic__wrap { max-width: 1200px; margin: 0 auto; padding: 0 20px; }
+
+  #shopify-section-{{ section.id }} .cic__head { text-align: center; margin: 0 0 26px; }
+  #shopify-section-{{ section.id }} .cic__head h2 {
+    margin: 0 0 6px; font-size: 27px; font-weight: 700; color: var(--cic-head); letter-spacing: -0.01em;
+  }
+  #shopify-section-{{ section.id }} .cic__head p { margin: 0; font-size: 14.5px; color: var(--cic-text); }
+
+  #shopify-section-{{ section.id }} .cic__grid {
+    display: grid;
+    grid-template-columns: repeat({{ s.columns_desktop | default: 3 }}, minmax(0, 1fr));
+    gap: 18px;
+  }
+
+  /* ---------- card ---------- */
+  #shopify-section-{{ section.id }} .cic__card {
+    position: relative; background: #fff; border: 1px solid var(--cic-line); border-radius: 16px;
+    padding: 26px 20px 22px; text-align: center;
+    display: flex; flex-direction: column; align-items: center;
+    transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+  }
+  {%- comment -%}
+    The hover transform creates a stacking context on the card, which traps the
+    popup's z-index inside it — cards later in the DOM then paint over the popup.
+    Lifting the whole card above its siblings is what actually fixes it; a bigger
+    z-index on the popup alone cannot escape its own card.
+  {%- endcomment -%}
+  #shopify-section-{{ section.id }} .cic__card.is-open {
+    border-color: #c3d8bf; box-shadow: 0 8px 26px rgba(20, 51, 27, .10); transform: translateY(-2px);
+    z-index: 80;
+  }
+
+  {%- comment -%}
+    Every :hover rule lives behind this guard. A touch device latches :hover onto
+    the last element tapped, so an unguarded hover style stays stuck after a tap —
+    which is why one row's chevron stayed filled dark while the rest were outlined.
+    `.is-open` rules stay outside the guard: that is real state, not a pointer hint.
+  {%- endcomment -%}
+  @media (hover: hover) and (pointer: fine) {
+    #shopify-section-{{ section.id }} .cic__card:hover {
+      border-color: #c3d8bf; box-shadow: 0 8px 26px rgba(20, 51, 27, .10);
+      transform: translateY(-2px); z-index: 80;
+    }
+    #shopify-section-{{ section.id }} .cic__card:hover .cic__icon { transform: scale(1.07) translateY(-2px); }
+    #shopify-section-{{ section.id }} .cic__btn:hover { background: var(--cic-brand); color: #fff; }
+    #shopify-section-{{ section.id }} .cic__btn:hover svg { transform: translateX(2px); }
+    #shopify-section-{{ section.id }} .cic__pop-links a:hover { background: var(--cic-surface); color: var(--cic-brand); }
+    #shopify-section-{{ section.id }} .cic__pop-all:hover { background: var(--cic-surface); }
+  }
+
+  {%- comment -%} Raise the whole section too, so the popup can overlay whatever follows. {%- endcomment -%}
+  #shopify-section-{{ section.id }} .cic.has-open { position: relative; z-index: 90; }
+
+  #shopify-section-{{ section.id }} .cic__icon {
+    width: 74px; height: 74px; border-radius: 50%; background: var(--cic-surface);
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 14px; overflow: hidden;
+    transition: transform .22s ease, background .18s ease;
+    color: var(--cic-brand);
+  }
+  #shopify-section-{{ section.id }} .cic__icon-fallback { opacity: .55; }
+  {%- comment -%}
+    ONE treatment for every image, uploaded or taken from a collection. `cover` was
+    tried and looked wrong: product shots are on white, so filling the circle painted
+    over the tint and the ring vanished on those cards while uploaded icons kept
+    theirs — one section rendering two different looks.
+
+    contain + multiply keeps the tinted ring on every card and lets the white
+    background of a product shot melt into it. 8px of padding rather than 12px so the
+    artwork is not shrunk to ~50px inside a 74px circle.
+
+    box-sizing must be set here rather than relied on from a global reset: under
+    content-box, `width:100%` plus padding makes the image LARGER than the circle,
+    so it overflows and gets cropped by overflow:hidden instead of sitting inside it.
+  {%- endcomment -%}
+  #shopify-section-{{ section.id }} .cic__icon img {
+    box-sizing: border-box;
+    width: 100%; height: 100%;
+    object-fit: contain;
+    padding: 8px;
+    mix-blend-mode: multiply;
+  }
+
+  #shopify-section-{{ section.id }} .cic__title {
+    margin: 0 0 6px; font-size: 18px; font-weight: 700; color: var(--cic-head); line-height: 1.25;
+  }
+  #shopify-section-{{ section.id }} .cic__sub {
+    margin: 0 0 16px; font-size: 13.5px; line-height: 1.45; color: var(--cic-text);
+  }
+  #shopify-section-{{ section.id }} .cic__btn {
+    margin-top: auto; display: inline-flex; align-items: center; gap: 7px;
+    padding: 9px 20px; border-radius: 999px; background: #fff;
+    border: 1.5px solid var(--cic-brand); color: var(--cic-brand);
+    font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; text-decoration: none;
+    transition: background .16s ease, color .16s ease;
+  }
+  #shopify-section-{{ section.id }} .cic__card.is-open .cic__btn { background: var(--cic-brand); color: #fff; }
+  #shopify-section-{{ section.id }} .cic__btn svg { transition: transform .18s ease; }
+
+  /* ---------- popup ---------- */
+  #shopify-section-{{ section.id }} .cic__pop {
+    position: absolute; left: 50%; top: calc(100% + 10px); transform: translateX(-50%);
+    width: var(--cic-pop); z-index: 70; display: none;
+    background: #fff; border: 1px solid var(--cic-line); border-radius: 14px;
+    box-shadow: 0 18px 44px rgba(20, 51, 27, .18); overflow: hidden; text-align: left;
+  }
+  #shopify-section-{{ section.id }} .cic__card.is-open .cic__pop {
+    display: block; animation: cic-in-{{ section.id }} .18s cubic-bezier(.2,.7,.3,1) both;
+  }
+  #shopify-section-{{ section.id }} .cic__card.is-open.flip-up .cic__pop { top: auto; bottom: calc(100% + 10px); }
+  @keyframes cic-in-{{ section.id }} {
+    from { opacity: 0; transform: translateX(-50%) translateY(-6px); }
+    to   { opacity: 1; transform: translateX(-50%) translateY(0); }
+  }
+  #shopify-section-{{ section.id }} .cic__pop::before {
+    content: ""; position: absolute; top: -6px; left: 50%; margin-left: -6px; width: 11px; height: 11px;
+    background: #fff; border-left: 1px solid var(--cic-line); border-top: 1px solid var(--cic-line);
+    transform: rotate(45deg);
+  }
+  #shopify-section-{{ section.id }} .cic__card.flip-up .cic__pop::before {
+    top: auto; bottom: -6px; transform: rotate(225deg);
+  }
+
+  #shopify-section-{{ section.id }} .cic__pop-media {
+    position: relative; height: 78px; overflow: hidden; background: var(--cic-surface);
+  }
+  #shopify-section-{{ section.id }} .cic__pop-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  #shopify-section-{{ section.id }} .cic__pop-media::after {
+    content: ""; position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(20,51,27,.05), rgba(20,51,27,.68));
+  }
+  #shopify-section-{{ section.id }} .cic__pop-media span {
+    position: absolute; left: 14px; bottom: 9px; z-index: 2; color: #fff;
+    font-size: 13.5px; font-weight: 700;
+  }
+
+  #shopify-section-{{ section.id }} .cic__pop-links {
+    list-style: none; margin: 0; padding: 8px 6px; max-height: 210px; overflow-y: auto;
+  }
+  #shopify-section-{{ section.id }} .cic__pop-links a {
+    display: block; padding: 7px 12px; border-radius: 8px;
+    font-size: 13.5px; line-height: 1.35; color: var(--cic-text); text-decoration: none;
+    transition: background .14s ease, color .14s ease;
+  }
+  #shopify-section-{{ section.id }} .cic__pop-links a:focus-visible {
+    background: var(--cic-surface); color: var(--cic-brand); outline: none;
+  }
+  #shopify-section-{{ section.id }} .cic__pop-all {
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 11px 12px; border-top: 1px solid var(--cic-line);
+    font-size: 13.5px; font-weight: 700; color: var(--cic-brand); text-decoration: none;
+    transition: background .14s ease;
+  }
+
+  @media screen and (max-width: 980px) {
+    #shopify-section-{{ section.id }} .cic__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
+  {%- comment -%} No hover on phones: the popup drops inline instead of floating. {%- endcomment -%}
+  {%- comment -%}
+    Mobile is a list of rows, not a 2-up grid. Two tiles at 375px leaves ~170px per
+    card, which wraps a title like "Gauze, Bandages & Dressings" over three lines with
+    the button label under it over two more. A row — icon, text, chevron — reads at a
+    glance, matches the popup that already expands inline below it, and gives a
+    full-width tap target.
+  {%- endcomment -%}
+  @media screen and (max-width: 620px) {
+    #shopify-section-{{ section.id }} .cic__head { margin-bottom: 18px; }
+    #shopify-section-{{ section.id }} .cic__head h2 { font-size: 21px; }
+    #shopify-section-{{ section.id }} .cic__head p { font-size: 13.5px; }
+
+    #shopify-section-{{ section.id }} .cic__grid { grid-template-columns: 1fr; gap: 10px; }
+
+    #shopify-section-{{ section.id }} .cic__card {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      grid-template-areas:
+        "icon title btn"
+        "icon sub   btn"
+        "pop  pop   pop";
+      column-gap: 12px;
+      align-items: center;
+      text-align: left;
+      padding: 12px 14px;
+      {%- comment -%}
+        Fixed row heights rather than auto: a title that wraps to two lines would
+        otherwise make its row taller than its neighbours, and an uneven stack of
+        rows reads as broken rather than as a list. The two rows together clear the
+        52px icon, so the icon never drives the height either.
+      {%- endcomment -%}
+      grid-template-rows: 24px 20px auto;
+    }
+    {%- comment -%} No lift on a phone — the row is the control, not a floating tile. {%- endcomment -%}
+    #shopify-section-{{ section.id }} .cic__card.is-open {
+      border-color: #c3d8bf; box-shadow: 0 6px 18px rgba(20, 51, 27, .10); transform: none;
+    }
+
+    #shopify-section-{{ section.id }} .cic__icon { grid-area: icon; width: 52px; height: 52px; margin: 0; }
+    #shopify-section-{{ section.id }} .cic__title {
+      grid-area: title; font-size: 15.5px; line-height: 1.3; margin: 0;
+      display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical;
+      overflow: hidden; align-self: end;
+    }
+    {%- comment -%}
+      One line, not two: the examples line is secondary, and letting it wrap gave every
+      row a different height and pushed the icon off centre against its own text.
+    {%- endcomment -%}
+    #shopify-section-{{ section.id }} .cic__sub {
+      grid-area: sub; font-size: 12.5px; line-height: 1.35; margin: 2px 0 0;
+      display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical;
+      overflow: hidden; align-self: start;
+    }
+
+    {%- comment -%}
+      The label just repeats the title sitting next to it, so the button collapses to a
+      round chevron. font-size:0 hides the label because it is a bare text node, not
+      wrapped in an element, so it cannot be targeted on its own. The SVG keeps its
+      width/height attributes and rotates to point down, like an accordion.
+    {%- endcomment -%}
+    #shopify-section-{{ section.id }} .cic__btn {
+      grid-area: btn; margin: 0; width: 30px; height: 30px; padding: 0;
+      border: 0; background: none; border-radius: 0;
+      color: var(--cic-text); font-size: 0; justify-content: center; flex: 0 0 auto;
+    }
+    #shopify-section-{{ section.id }} .cic__btn svg { width: 18px; height: 18px; transform: rotate(90deg); }
+    #shopify-section-{{ section.id }} .cic__card.is-open .cic__btn { background: none; color: var(--cic-brand); }
+    #shopify-section-{{ section.id }} .cic__card.is-open .cic__btn svg { transform: rotate(-90deg); }
+
+    #shopify-section-{{ section.id }} .cic__pop {
+      grid-area: pop; position: static; transform: none; width: 100%;
+      margin-top: 12px; box-shadow: none; border-radius: 12px;
+    }
+    #shopify-section-{{ section.id }} .cic__card.is-open .cic__pop { animation: none; }
+    #shopify-section-{{ section.id }} .cic__pop::before { display: none; }
+    #shopify-section-{{ section.id }} .cic__pop-links { max-height: none; }
+    #shopify-section-{{ section.id }} .cic__pop-links a { padding: 10px 12px; font-size: 13.5px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    #shopify-section-{{ section.id }} .cic__card,
+    #shopify-section-{{ section.id }} .cic__icon,
+    #shopify-section-{{ section.id }} .cic__btn,
+    #shopify-section-{{ section.id }} .cic__pop-links a { transition: none; }
+    #shopify-section-{{ section.id }} .cic__card.is-open .cic__pop { animation: none; }
+  }
+</style>
+
+<section class="cic" data-cic>
+  <div class="cic__wrap">
+
+    {%- if s.heading != blank or s.subheading != blank -%}
+      <div class="cic__head">
+        {%- if s.heading != blank -%}<h2>{{ s.heading | escape }}</h2>{%- endif -%}
+        {%- if s.subheading != blank -%}<p>{{ s.subheading | escape }}</p>{%- endif -%}
+      </div>
+    {%- endif -%}
+
+    <div class="cic__grid">
+      {%- for block in section.blocks -%}
+        {%- assign b = block.settings -%}
+        {%- assign parent = collections[b.button_collection] -%}
+
+        {%- comment -%}
+          Button target: the picked collection, else the manual URL. The rest of
+          the chain needs the popup source, so it is finished once that has been
+          worked out below.
+        {%- endcomment -%}
+        {%- assign btn_url = b.button_link -%}
+        {%- if parent != empty and parent.handle != blank -%}
+          {%- assign btn_url = parent.url -%}
+        {%- endif -%}
+
+        {%- comment -%}
+          Popup links come from a menu when one is picked, otherwise from the manual
+          collection slots. Either way at most 6 are shown, so the popup keeps its size.
+        {%- endcomment -%}
+        {%- assign pop_menu = linklists[b.menu] -%}
+        {%- assign use_menu = false -%}
+        {%- if pop_menu.links.size > 0 -%}
+          {%- assign use_menu = true -%}
+        {%- endif -%}
+
+        {%- assign pop_count = 0 -%}
+        {%- if use_menu -%}
+          {%- assign pop_count = pop_menu.links.size -%}
+          {%- if pop_count > 6 -%}{%- assign pop_count = 6 -%}{%- endif -%}
+        {%- else -%}
+          {%- for i in (1..6) -%}
+            {%- assign ckey = 'collection_' | append: i -%}
+            {%- assign c = collections[b[ckey]] -%}
+            {%- if c != empty and c.handle != blank -%}
+              {%- assign pop_count = pop_count | plus: 1 -%}
+            {%- endif -%}
+          {%- endfor -%}
+        {%- endif -%}
+
+        {%- comment -%}
+          Still nothing to point at: send the button where the card's own popup
+          points - the first collection in the menu, or the first manual slot.
+          Same chain the icon uses just below, so a card's button and its icon
+          always describe the same collection instead of the button quietly
+          going to the home page.
+
+          Home stays as the last resort, for a card with nothing configured at
+          all.
+        {%- endcomment -%}
+        {%- if btn_url == blank -%}
+          {%- if use_menu -%}
+            {%- for link in pop_menu.links -%}
+              {%- if link.url != blank -%}
+                {%- assign btn_url = link.url -%}
+                {%- break -%}
+              {%- endif -%}
+            {%- endfor -%}
+          {%- else -%}
+            {%- for i in (1..6) -%}
+              {%- assign fkey = 'collection_' | append: i -%}
+              {%- assign fc = collections[b[fkey]] -%}
+              {%- if fc != empty and fc.handle != blank -%}
+                {%- assign btn_url = fc.url -%}
+                {%- break -%}
+              {%- endif -%}
+            {%- endfor -%}
+          {%- endif -%}
+        {%- endif -%}
+        {%- if btn_url == blank -%}{%- assign btn_url = routes.root_url -%}{%- endif -%}
+
+        {%- comment -%}
+          Icon: the uploaded image if there is one, otherwise fall back to the first
+          collection this card points at — its own image, else its first product's.
+          Mirrors the fallback chain in sections/dynamic-menu-list.liquid.
+        {%- endcomment -%}
+        {%- assign icon_img = blank -%}
+        {%- if b.icon_image != blank -%}
+          {%- assign icon_img = b.icon_image -%}
+        {%- elsif use_menu -%}
+          {%- for link in pop_menu.links -%}
+            {%- if link.object.image != blank -%}
+              {%- assign icon_img = link.object.image -%}
+              {%- break -%}
+            {%- elsif link.object.featured_image != blank -%}
+              {%- assign icon_img = link.object.featured_image -%}
+              {%- break -%}
+            {%- elsif link.object.products.first.featured_image != blank -%}
+              {%- assign icon_img = link.object.products.first.featured_image -%}
+              {%- break -%}
+            {%- endif -%}
+          {%- endfor -%}
+        {%- else -%}
+          {%- for i in (1..6) -%}
+            {%- assign ckey = 'collection_' | append: i -%}
+            {%- assign c = collections[b[ckey]] -%}
+            {%- if c != empty and c.handle != blank -%}
+              {%- if c.image != blank -%}
+                {%- assign icon_img = c.image -%}
+                {%- break -%}
+              {%- elsif c.products.first.featured_image != blank -%}
+                {%- assign icon_img = c.products.first.featured_image -%}
+                {%- break -%}
+              {%- endif -%}
+            {%- endif -%}
+          {%- endfor -%}
+        {%- endif -%}
+
+        <div class="cic__card" data-cic-card {{ block.shopify_attributes }}>
+          <div class="cic__icon" aria-hidden="true">
+            {%- if icon_img != blank -%}
+              <img
+                src="{{ icon_img | image_url: width: 160 }}"
+                srcset="{{ icon_img | image_url: width: 96 }} 96w, {{ icon_img | image_url: width: 160 }} 160w"
+                sizes="74px"
+                alt=""
+                width="74" height="74" loading="lazy">
+            {%- else -%}
+              {%- comment -%} Nothing to draw from: a neutral mark keeps the circle from looking broken. {%- endcomment -%}
+              <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.6"
+                   stroke-linecap="round" stroke-linejoin="round" class="cic__icon-fallback">
+                <path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/>
+              </svg>
+            {%- endif -%}
+          </div>
+
+          <h3 class="cic__title">{{ b.title | escape }}</h3>
+          {%- if b.subtitle != blank -%}
+            <p class="cic__sub">{{ b.subtitle | escape }}</p>
+          {%- endif -%}
+
+          {%- comment -%}
+            With popup links this is a button that opens them; with none it is just a
+            link straight to the collection, so a card never becomes a dead control.
+          {%- endcomment -%}
+          {%- capture btn_label -%}
+            {{ b.button_label | default: b.title }}
+          {%- endcapture -%}
+          {%- assign arrow = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>' -%}
+
+          {%- if s.enable_popup and pop_count > 0 -%}
+            {%- comment -%}
+              A real link, not a button, so the card's headline control goes
+              somewhere: the picked collection, the manual URL, or the popup's
+              first collection - the same target the "Shop all" link inside the
+              popup uses.
+
+              It still toggles the popup where there is no hover (see the click
+              handler below). On a touch device the popup has no other way in
+              from this control, so it must not navigate there.
+            {%- endcomment -%}
+            <a class="cic__btn" href="{{ btn_url }}" data-cic-btn aria-expanded="false">
+              {{ btn_label | strip }}{{ arrow }}
+            </a>
+
+            <div class="cic__pop" data-cic-pop>
+              {%- if b.popup_image != blank -%}
+                <div class="cic__pop-media">
+                  <img
+                    src="{{ b.popup_image | image_url: width: 600 }}"
+                    srcset="{{ b.popup_image | image_url: width: 300 }} 300w, {{ b.popup_image | image_url: width: 600 }} 600w"
+                    sizes="{{ pop_w }}px"
+                    alt=""
+                    loading="lazy">
+                  <span>{{ b.title | escape }}</span>
+                </div>
+              {%- endif -%}
+
+              <ul class="cic__pop-links">
+                {%- if use_menu -%}
+                  {%- for link in pop_menu.links limit: 6 -%}
+                    <li><a href="{{ link.url }}">{{ link.title | escape }}</a></li>
+                  {%- endfor -%}
+                {%- else -%}
+                  {%- for i in (1..6) -%}
+                    {%- assign ckey = 'collection_' | append: i -%}
+                    {%- assign c = collections[b[ckey]] -%}
+                    {%- if c != empty and c.handle != blank -%}
+                      {%- assign lkey = 'label_' | append: i -%}
+                      <li><a href="{{ c.url }}">{{ b[lkey] | default: c.title | escape }}</a></li>
+                    {%- endif -%}
+                  {%- endfor -%}
+                {%- endif -%}
+              </ul>
+
+              <a class="cic__pop-all" href="{{ btn_url }}">
+                {{ b.popup_all_label | default: 'Shop all' }}{{ arrow }}
+              </a>
+            </div>
+          {%- else -%}
+            <a class="cic__btn" href="{{ btn_url }}">{{ btn_label | strip }}{{ arrow }}</a>
+          {%- endif -%}
+        </div>
+      {%- endfor -%}
+    </div>
+  </div>
+</section>
+
+<script>
+  (function () {
+    var root = document.getElementById('shopify-section-{{ section.id }}');
+    if (!root) return;
+    var cards = Array.prototype.slice.call(root.querySelectorAll('[data-cic-card]'));
+    if (!cards.length) return;
+
+    var touch = window.matchMedia('(hover: none)');
+    var small = window.matchMedia('(max-width: 620px)');
+    var openTimer, closeTimer, current = null;
+
+    function setBtn(card, on) {
+      var b = card.querySelector('[data-cic-btn]');
+      if (b) b.setAttribute('aria-expanded', on ? 'true' : 'false');
+    }
+    var wrapEl = root.querySelector('.cic');
+    function close() {
+      cards.forEach(function (c) { c.classList.remove('is-open', 'flip-up'); setBtn(c, false); });
+      if (wrapEl) wrapEl.classList.remove('has-open');
+      current = null;
+    }
+    function open(card) {
+      clearTimeout(closeTimer);
+      if (current === card) return;
+      close();
+      current = card;
+      card.classList.add('is-open');
+      if (wrapEl) wrapEl.classList.add('has-open');
+      setBtn(card, true);
+      // Flip above when the popup would run past the bottom of the viewport.
+      if (!small.matches) {
+        var pop = card.querySelector('[data-cic-pop]');
+        if (pop) {
+          var r = pop.getBoundingClientRect();
+          if (r.bottom > window.innerHeight - 8) card.classList.add('flip-up');
+        }
+      }
+    }
+    function closeSoon() { clearTimeout(closeTimer); closeTimer = setTimeout(close, 170); }
+
+    cards.forEach(function (card) {
+      if (!card.querySelector('[data-cic-pop]')) return; // plain link card
+
+      card.addEventListener('mouseenter', function () {
+        if (touch.matches || small.matches) return;
+        clearTimeout(openTimer);
+        openTimer = setTimeout(function () { open(card); }, 100);
+      });
+      card.addEventListener('mouseleave', function () {
+        if (touch.matches || small.matches) return;
+        clearTimeout(openTimer);
+        closeSoon();
+      });
+
+      var btn = card.querySelector('[data-cic-btn]');
+      if (!btn) return;
+      // Keyboard focus only. A mouse click fires focus first, so opening on every
+      // focus would let the click that follows toggle it straight back shut.
+      btn.addEventListener('focus', function () {
+        if (touch.matches) return;
+        try { if (!btn.matches(':focus-visible')) return; } catch (e) {}
+        open(card);
+      });
+      btn.addEventListener('click', function (e) {
+        // Without hover, this control is the only way into the popup, so it has
+        // to keep toggling rather than navigate away.
+        if (touch.matches || small.matches) {
+          e.preventDefault();
+          if (current === card) { close(); } else { open(card); }
+          return;
+        }
+        // With hover the popup is already open by the time this fires, so the
+        // click is free to follow the link.
+      });
+
+      // On phones the whole row toggles: a 34px chevron is a poor target in a
+      // full-width row, and the row already reads as an accordion header.
+      card.addEventListener('click', function (e) {
+        if (!small.matches) return;
+        if (e.target.closest('[data-cic-pop]')) return;  // popup links must still work
+        if (e.target.closest('[data-cic-btn]')) return;  // the button has its own handler
+        if (current === card) { close(); } else { open(card); }
+      });
+    });
+
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+    document.addEventListener('click', function (e) { if (!root.contains(e.target)) close(); });
+  })();
+</script>
+
+{% schema %}
+{
+  "name": "Category icon cards",
+  "class": "category-icon-cards--section",
+  "max_blocks": 12,
+  "settings": [
+    { "type": "text", "id": "heading", "label": "Heading", "default": "Shop by category" },
+    { "type": "text", "id": "subheading", "label": "Subheading", "default": "Everything a clinic reorders, grouped the way you order it." },
+    {
+      "type": "select", "id": "columns_desktop", "label": "Columns (desktop)",
+      "options": [
+        { "value": "2", "label": "2" },
+        { "value": "3", "label": "3" },
+        { "value": "4", "label": "4" }
+      ],
+      "default": "3"
+    },
+    { "type": "header", "content": "Popup" },
+    { "type": "checkbox", "id": "enable_popup", "label": "Enable popup", "default": true,
+      "info": "Off, or a card with no collections picked, turns that card's button into a plain link." },
+    { "type": "range", "id": "popup_width", "label": "Popup width", "min": 240, "max": 380, "step": 4, "unit": "px", "default": 288 },
+    { "type": "header", "content": "Colors" },
+    { "type": "color", "id": "brand_color", "label": "Button / links", "default": "#227622" },
+    { "type": "color", "id": "surface_color", "label": "Icon circle", "default": "#eef4ec" },
+    { "type": "color", "id": "heading_color", "label": "Headings", "default": "#14331b" },
+    { "type": "color", "id": "text_color", "label": "Body text", "default": "#6b7c6e" },
+    { "type": "header", "content": "Spacing" },
+    { "type": "range", "id": "padding_top", "label": "Top padding", "min": 0, "max": 100, "step": 4, "unit": "px", "default": 40 },
+    { "type": "range", "id": "padding_bottom", "label": "Bottom padding", "min": 0, "max": 100, "step": 4, "unit": "px", "default": 40 }
+  ],
+  "blocks": [
+    {
+      "type": "category",
+      "name": "Category card",
+      "settings": [
+        { "type": "image_picker", "id": "icon_image", "label": "Icon image", "info": "Optional. Leave empty to use the image of the first collection this card points at." },
+        { "type": "text", "id": "title", "label": "Title", "default": "Injectables" },
+        { "type": "text", "id": "subtitle", "label": "Examples line", "default": "Sodium chloride, dexamethasone & more" },
+        { "type": "header", "content": "Button" },
+        { "type": "text", "id": "button_label", "label": "Button label", "info": "Leave blank to use the title." },
+        { "type": "collection", "id": "button_collection", "label": "Button collection" },
+        { "type": "url", "id": "button_link", "label": "Button link", "info": "Optional. Used when no collection is picked above. Leave both empty and the button follows the popup’s first collection." },
+        { "type": "header", "content": "Popup" },
+        { "type": "image_picker", "id": "popup_image", "label": "Popup image", "info": "Optional banner across the top of the popup. Wide crop, about 600x160." },
+        { "type": "text", "id": "popup_all_label", "label": "Popup footer label", "default": "Shop all" },
+        { "type": "link_list", "id": "menu", "label": "Popup menu", "info": "Pick a menu to fill the popup from it. Only the first 6 links are shown. Leave empty to use the collections below instead." },
+        { "type": "paragraph", "content": "Used only when no menu is picked above. Any slot left blank — or pointing at a deleted collection — is skipped. Maximum 6." },
+        { "type": "collection", "id": "collection_1", "label": "Collection 1" },
+        { "type": "text", "id": "label_1", "label": "Label 1", "info": "Leave blank to use the collection title." },
+        { "type": "collection", "id": "collection_2", "label": "Collection 2" },
+        { "type": "text", "id": "label_2", "label": "Label 2" },
+        { "type": "collection", "id": "collection_3", "label": "Collection 3" },
+        { "type": "text", "id": "label_3", "label": "Label 3" },
+        { "type": "collection", "id": "collection_4", "label": "Collection 4" },
+        { "type": "text", "id": "label_4", "label": "Label 4" },
+        { "type": "collection", "id": "collection_5", "label": "Collection 5" },
+        { "type": "text", "id": "label_5", "label": "Label 5" },
+        { "type": "collection", "id": "collection_6", "label": "Collection 6" },
+        { "type": "text", "id": "label_6", "label": "Label 6" }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Category icon cards",
+      "category": "Collection",
+      "blocks": [
+        { "type": "category" },
+        { "type": "category" },
+        { "type": "category" },
+        { "type": "category" },
+        { "type": "category" },
+        { "type": "category" }
+      ]
+    }
+  ]
+}
+{% endschema %}

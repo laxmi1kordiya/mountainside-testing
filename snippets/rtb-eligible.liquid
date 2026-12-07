@@ -1,0 +1,21 @@
+{% comment %}
+  Sets rtb_product_eligible for the current `product`.
+
+  Included rather than rendered so the flag lands in the caller's scope. Both
+  the product form and the sticky footer bar have to agree on which products
+  get Request to Buy, so the rule lives here rather than being written twice.
+
+  Collection membership drives it, plus a request-to-buy tag so the list can be
+  extended from the admin without touching theme files. Callers add their own
+  out-of-stock gate - this snippet says nothing about availability.
+{% endcomment %}
+{% assign rtb_product_eligible = false %}
+{% for rtb_collection in product.collections %}
+  {% if rtb_collection.handle == 'regenerative-medicine' %}
+    {% assign rtb_product_eligible = true %}
+    {% break %}
+  {% endif %}
+{% endfor %}
+{% if product.tags contains 'request-to-buy' %}
+  {% assign rtb_product_eligible = true %}
+{% endif %}

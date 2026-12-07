@@ -9,6 +9,140 @@
  */
 {
   "sections": {
+    "brand_category_gQUfw8": {
+      "type": "brand-category",
+      "blocks": {
+        "brand_Qz8xiL": {
+          "type": "brand",
+          "settings": {
+            "vendor_name": "",
+            "bw_image": "shopify://shop_images/10.png",
+            "link": "https://www.mountainside-medical.com/collections/vendors?q=Mountain%20Ice",
+            "open_new_tab": false
+          }
+        },
+        "brand_aQ8iEw": {
+          "type": "brand",
+          "settings": {
+            "vendor_name": "",
+            "bw_image": "shopify://shop_images/6_c9b7921b-e784-4053-9158-e87fe9542907.png",
+            "link": "https://www.mountainside-medical.com/collections/vendors?q=Hospira",
+            "open_new_tab": false
+          }
+        },
+        "brand_iVLndc": {
+          "type": "brand",
+          "settings": {
+            "vendor_name": "",
+            "bw_image": "shopify://shop_images/12.png",
+            "link": "https://www.mountainside-medical.com/collections/vendors?q=GC%20America",
+            "open_new_tab": false
+          }
+        },
+        "brand_CUPVxW": {
+          "type": "brand",
+          "settings": {
+            "vendor_name": "",
+            "bw_image": "shopify://shop_images/1_8f52a7a1-8291-475f-907a-c334bb426f45.png",
+            "link": "https://www.mountainside-medical.com/collections/vendors?q=B%20Braun",
+            "open_new_tab": false
+          }
+        },
+        "brand_3QX67r": {
+          "type": "brand",
+          "settings": {
+            "vendor_name": "",
+            "bw_image": "shopify://shop_images/3_23064f66-5f74-4048-af77-5adce46a1a9b.png",
+            "link": "https://www.mountainside-medical.com/collections/vendors?q=Dynarex",
+            "open_new_tab": false
+          }
+        },
+        "brand_RnkQmp": {
+          "type": "brand",
+          "settings": {
+            "vendor_name": "",
+            "bw_image": "shopify://shop_images/8.png",
+            "link": "https://www.mountainside-medical.com/collections/vendors?q=Pfizer%20Injectables",
+            "open_new_tab": false
+          }
+        },
+        "brand_a3bAHL": {
+          "type": "brand",
+          "settings": {
+            "vendor_name": "",
+            "bw_image": "shopify://shop_images/13.png",
+            "link": "https://www.mountainside-medical.com/collections/vendors?q=BD",
+            "open_new_tab": false
+          }
+        },
+        "brand_hQaNYT": {
+          "type": "brand",
+          "settings": {
+            "vendor_name": "",
+            "bw_image": "shopify://shop_images/15.png",
+            "link": "https://www.mountainside-medical.com/collections/vendors?q=perrigo",
+            "open_new_tab": false
+          }
+        },
+        "brand_krfmPq": {
+          "type": "brand",
+          "settings": {
+            "vendor_name": "",
+            "bw_image": "shopify://shop_images/Untitled_design_40.png",
+            "link": "https://www.mountainside-medical.com/collections/vendors?q=McKesson",
+            "open_new_tab": false
+          }
+        }
+      },
+      "block_order": [
+        "brand_Qz8xiL",
+        "brand_aQ8iEw",
+        "brand_iVLndc",
+        "brand_CUPVxW",
+        "brand_3QX67r",
+        "brand_RnkQmp",
+        "brand_a3bAHL",
+        "brand_hQaNYT",
+        "brand_krfmPq"
+      ],
+      "name": "Shop by Brand",
+      "settings": {
+        "eyebrow": "",
+        "title": "",
+        "subtitle": "",
+        "title_size": 26,
+        "view_all_label": "View all brands",
+        "view_all_link": "",
+        "source": "blocks",
+        "show_other_vendors": true,
+        "max_brands": 24,
+        "min_brands": 2,
+        "style": "plain",
+        "layout": "marquee",
+        "grid_scrollable": true,
+        "grid_rows": "2",
+        "marquee_speed": 35,
+        "marquee_direction": "left",
+        "marquee_rows": "1",
+        "marquee_pause": true,
+        "marquee_card_width": 120,
+        "columns_desktop": 6,
+        "columns_mobile": "2",
+        "logo_height": 32,
+        "card_radius": 10,
+        "grayscale": false,
+        "card_cta": "Shop now",
+        "accent_color": "#388138",
+        "background_color": "#ffffff",
+        "panel_bg": "#f6f7f9",
+        "card_bg": "#ffffff",
+        "card_border": "#e6eae6",
+        "title_color": "#1a1a1a",
+        "text_color": "#6b6b6b",
+        "padding_top": 12,
+        "padding_bottom": 12
+      }
+    },
     "6c2c9dd5-7199-44e9-b0ad-24b88ca4c3c3": {
       "type": "static-collection",
       "blocks": {
@@ -45,15 +179,47 @@
       ],
       "settings": {
         "show_collection_image": false,
+        "b2b_banner_desktop_link": "",
+        "b2b_banner_mobile_link": "",
         "products_per_page_range": 48,
         "sort_by": true,
         "show_by": true,
         "grid_list": true,
         "show_sidebar": true,
         "filter_style": "none",
+        "enable_menu_accordion": true,
+        "show_related_searches": true,
+        "related_searches_title": "People Also Searched For",
+        "related_searches_max": 10,
+        "related_searches_bg": "#ffffff",
+        "related_searches_title_color": "#1a1a1a",
+        "related_searches_pill_bg": "#e8f5e9",
+        "related_searches_pill_text": "#388138",
+        "related_searches_pill_hover_bg": "#e8f5e9",
+        "related_searches_pill_hover_text": "#388138",
+        "show_active_filters_bar": false,
+        "show_filter_availability": true,
+        "show_filter_price": true,
+        "show_filter_vendor": true,
+        "show_filter_collection": true,
+        "show_filter_tags": true,
         "filter_limit": "20",
         "filter_position": "above_menus",
         "menu_depth_range": 3
+      }
+    },
+    "aa79e2d4-e525-4b20-acb0-9c478cf6f7f5": {
+      "type": "static-recently-viewed",
+      "settings": {
+        "enable_recently_viewed_products": true
+      }
+    },
+    "collection_description_XxviWT": {
+      "type": "collection-description",
+      "settings": {
+        "max_width": 1200,
+        "padding_top": 20,
+        "padding_bottom": 20
       }
     },
     "17593416355e639ab7": {
@@ -91,47 +257,13 @@
         "webrex_seo_schema_faq_section_hHGexG"
       ],
       "settings": {}
-    },
-    "dynamic_rich_text_LNjHmp": {
-      "type": "dynamic-rich-text",
-      "blocks": {
-        "text_hwUWJK": {
-          "type": "text",
-          "settings": {
-            "title": "Epidural Medications – Advanced Pain Relief for Labor, Back Pain & Chronic Conditions",
-            "text": "<p><strong>Discover the Most Effective, Trusted Epidural Drugs for Labor, Spinal Stenosis & Back Pain Relief – Safe, Targeted, Long-Lasting Anesthesia Solutions</strong></p><h3>Precision Pain Management Starts Here</h3><p>Epidural medications deliver powerful pain relief directly to the source—the nerves around the spinal cord—making them the <strong>top choice for labor pain relief, chronic back pain, sciatica, and spinal stenosis.</strong> Trusted by anesthesiologists and pain management specialists, these medications provide rapid, localized anesthesia with fewer side effects than general painkillers.</p><p><em>Transform your chronic or acute pain care with precision epidural medications—safe, reliable, and recommended by leading healthcare professionals for labor, back conditions, and more.</em></p>",
-            "heading_size": "small",
-            "text_alignment": "left"
-          }
-        }
-      },
-      "block_order": [
-        "text_hwUWJK"
-      ],
-      "settings": {
-        "width": "wide"
-      }
-    },
-    "aa79e2d4-e525-4b20-acb0-9c478cf6f7f5": {
-      "type": "static-recently-viewed",
-      "settings": {
-        "enable_recently_viewed_products": true
-      }
-    },
-    "collection_description_XxviWT": {
-      "type": "collection-description",
-      "settings": {
-        "max_width": 1200,
-        "padding_top": 20,
-        "padding_bottom": 20
-      }
     }
   },
   "order": [
+    "brand_category_gQUfw8",
     "6c2c9dd5-7199-44e9-b0ad-24b88ca4c3c3",
     "aa79e2d4-e525-4b20-acb0-9c478cf6f7f5",
     "collection_description_XxviWT",
-    "17593416355e639ab7",
-    "dynamic_rich_text_LNjHmp"
+    "17593416355e639ab7"
   ]
 }

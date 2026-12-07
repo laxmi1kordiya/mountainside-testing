@@ -1,0 +1,49 @@
+{% comment %}
+  Records the current product into localStorage ("msm-recently-viewed") so the
+  "Added to cart" page can show a "browsing history" row. Stores minimal,
+  ready-to-render data (no extra fetches needed). Include on product pages.
+
+  @param product {Product} - the current product
+{% endcomment %}
+
+{%- if product != blank -%}
+  {%- assign rv_variant = product.selected_or_first_available_variant -%}
+  {%- comment -%}
+    `contains` is a comparison operator, so it only works inside a tag — not in an
+    output expression. Resolve it to a boolean here.
+  {%- endcomment -%}
+  {%- assign rv_requires_license = false -%}
+  {%- if product.tags contains 'doctor-only' -%}
+    {%- assign rv_requires_license = true -%}
+  {%- endif -%}
+  <script>
+    (function () {
+      var KEY = 'msm-recently-viewed';
+      var MAX = 12;
+      var item = {
+        id: {{ product.id | json }},
+        handle: {{ product.handle | json }},
+        title: {{ product.title | json }},
+        url: {{ product.url | json }},
+        image: {{ product.featured_image | image_url: width: 240 | json }},
+        price: {{ rv_variant.price | default: product.price | json }},
+        compare_at_price: {{ rv_variant.compare_at_price | default: 0 | json }},
+        {%- comment -%}
+          Needed by the "Add to cart" button on the Added to cart page. `requires_license`
+          is product state (the 'doctor-only' tag); whether THIS customer may buy such
+          products is read server-side on that page, since it depends on the customer.
+        {%- endcomment -%}
+        variant_id: {{ rv_variant.id | json }},
+        available: {{ rv_variant.available | default: false | json }},
+        requires_license: {{ rv_requires_license | json }}
+      };
+      try {
+        var list = JSON.parse(localStorage.getItem(KEY) || '[]');
+        list = list.filter(function (p) { return p && p.id !== item.id; });
+        list.unshift(item);
+        if (list.length > MAX) list = list.slice(0, MAX);
+        localStorage.setItem(KEY, JSON.stringify(list));
+      } catch (e) {}
+    })();
+  </script>
+{%- endif -%}

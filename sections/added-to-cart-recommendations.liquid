@@ -1,0 +1,55 @@
+{%- comment -%}
+  Generic product-card list for the "Added to cart" page blocks. Rendered with
+  the theme's standard product card (brand, reviews, variant, wishlist,
+  Independence Day banner, Medical License gating) and fetched client-side by
+  assets/added-to-cart.js via section rendering:
+
+    /collections/<handle>?section_id=added-to-cart-recommendations
+    /collections/<handle>?section_id=added-to-cart-recommendations&sort_by=best-selling
+    /recommendations/products?section_id=added-to-cart-recommendations&product_id=<id>&intent=related
+    /search?section_id=added-to-cart-recommendations&type=product&q=vendor:"<v>" product_type:"<t>"
+    /products/<handle>?section_id=added-to-cart-recommendations
+
+  Whatever context the request URL provides (collection / recommendations /
+  search / product) drives the list. The single-product form is how the
+  "Recently viewed" row renders: its handles come from localStorage, so there is
+  no collection or search that describes them - the row requests one card per
+  handle and keeps the stored order.
+{%- endcomment -%}
+
+{%- assign atc_limit = 12 -%}
+{%- if collection and collection.products_count > 0 -%}
+  <ul class="productgrid--items atcp-recs" data-atcp-recs-list>
+    {%- for product in collection.products limit: atc_limit -%}
+      {% include 'product-grid-item', product: product, eager_images: true, hide_wishlist: true %}
+    {%- endfor -%}
+  </ul>
+{%- elsif recommendations.performed and recommendations.products_count > 0 -%}
+  <ul class="productgrid--items atcp-recs" data-atcp-recs-list>
+    {%- for product in recommendations.products -%}
+      {% include 'product-grid-item', product: product, eager_images: true, hide_wishlist: true %}
+    {%- endfor -%}
+  </ul>
+{%- elsif search.performed and search.results_count > 0 -%}
+  <ul class="productgrid--items atcp-recs" data-atcp-recs-list>
+    {%- for product in search.results limit: atc_limit -%}
+      {%- if product.object_type == 'product' -%}
+        {% include 'product-grid-item', product: product, eager_images: true, hide_wishlist: true %}
+      {%- endif -%}
+    {%- endfor -%}
+  </ul>
+{%- elsif product != blank -%}
+  {%- comment -%}
+    Single-product form (/products/<handle>?section_id=...). Last, so it can only
+    apply when no collection / recommendation / search context was supplied.
+  {%- endcomment -%}
+  <ul class="productgrid--items atcp-recs" data-atcp-recs-list>
+    {% include 'product-grid-item', product: product, eager_images: true, hide_wishlist: true %}
+  </ul>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "ATC card list"
+}
+{% endschema %}

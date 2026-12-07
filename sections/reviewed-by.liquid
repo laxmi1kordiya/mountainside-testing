@@ -1,0 +1,306 @@
+{% comment %}
+  Reviewed By Section
+  A medical/expert reviewer credential byline. Fully configurable in the theme editor.
+{% endcomment %}
+
+{%- liquid
+  assign name = section.settings.name
+  assign initials = section.settings.initials
+  if initials == blank and name != blank
+    assign parts = name | split: ' '
+    assign first = parts[0] | slice: 0
+    assign last = ''
+    if parts.size > 1
+      assign lastword = parts | last
+      assign last = lastword | slice: 0
+    endif
+    assign initials = first | append: last | upcase
+  endif
+-%}
+
+<div class="reviewed-by-wrap" style="--rb-accent: {{ section.settings.accent_color }}; --rb-bg: {{ section.settings.bg_color }}; --rb-border: {{ section.settings.border_color }}; --rb-name: {{ section.settings.name_color }}; --rb-meta: {{ section.settings.meta_color }};">
+  <div class="reviewed-by container">
+    <div class="rb-card">
+      <div class="rb-avatar">
+        {%- if section.settings.image != blank -%}
+          {{ section.settings.image | image_url: width: 160 | image_tag: alt: name, class: 'rb-avatar-img', loading: 'lazy', widths: '80, 120, 160' }}
+        {%- else -%}
+          <span class="rb-initials">{{ initials | default: 'CN' }}</span>
+        {%- endif -%}
+      </div>
+
+      <div class="rb-body">
+        {%- if name != blank -%}
+          <p class="rb-name">
+            {{ section.settings.prefix }} {{ name }}{% if section.settings.credentials != blank %}, {{ section.settings.credentials }}{% endif %}
+          </p>
+        {%- endif -%}
+
+        {%- if section.settings.meta != blank -%}
+          <p class="rb-meta">{{ section.settings.meta }}</p>
+        {%- endif -%}
+
+        {%- if section.settings.link_url != blank and section.settings.link_text != blank -%}
+          <a class="rb-link" href="{{ section.settings.link_url }}">
+            {{ section.settings.link_text }} <span aria-hidden="true">&rarr;</span>
+          </a>
+        {%- endif -%}
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .reviewed-by-wrap {
+    padding: {{ section.settings.padding_top }}px 20px {{ section.settings.padding_bottom }}px;
+  }
+
+  .reviewed-by.container {
+    max-width: {{ section.settings.max_width }}px;
+    margin: 0 auto;
+  }
+
+  .rb-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 18px;
+    background: var(--rb-bg);
+    border: 1px solid var(--rb-border);
+    border-radius: {{ section.settings.corner_radius }}px;
+    padding: 22px 26px;
+  }
+
+  .rb-avatar {
+    flex: 0 0 auto;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--rb-accent);
+  }
+
+  .rb-avatar-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .rb-initials {
+    color: #ffffff;
+    font-weight: 700;
+    font-size: 18px;
+    letter-spacing: 0.5px;
+  }
+
+  .rb-body {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .rb-name {
+    margin: 0 0 4px;
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: var(--rb-name);
+  }
+
+  .rb-meta {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.4;
+    color: var(--rb-meta);
+  }
+
+  .rb-link {
+    display: inline-block;
+    margin-top: 12px;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--rb-accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .rb-link span {
+    transition: transform 0.2s ease;
+    display: inline-block;
+  }
+
+  .rb-link:hover span {
+    transform: translateX(4px);
+  }
+
+  @media (max-width: 600px) {
+    .rb-card {
+      gap: 14px;
+      padding: 18px 18px;
+    }
+
+    .rb-avatar {
+      width: 48px;
+      height: 48px;
+    }
+
+    .rb-name {
+      font-size: 16px;
+    }
+
+    .rb-meta {
+      font-size: 14px;
+    }
+  }
+</style>
+
+{% schema %}
+{
+  "name": "Reviewed By",
+  "tag": "section",
+  "class": "section-reviewed-by",
+  "settings": [
+    {
+      "type": "header",
+      "content": "Reviewer"
+    },
+    {
+      "type": "image_picker",
+      "id": "image",
+      "label": "Photo",
+      "info": "Optional. If empty, initials are shown."
+    },
+    {
+      "type": "text",
+      "id": "initials",
+      "label": "Initials",
+      "info": "Leave blank to auto-generate from name.",
+      "placeholder": "CN"
+    },
+    {
+      "type": "text",
+      "id": "prefix",
+      "label": "Prefix",
+      "default": "Reviewed by"
+    },
+    {
+      "type": "text",
+      "id": "name",
+      "label": "Name",
+      "default": "Christina Nelson"
+    },
+    {
+      "type": "text",
+      "id": "credentials",
+      "label": "Credentials",
+      "default": "RN"
+    },
+    {
+      "type": "text",
+      "id": "meta",
+      "label": "Meta line",
+      "default": "12 years clinical nursing experience · IV therapy specialist"
+    },
+    {
+      "type": "header",
+      "content": "Link"
+    },
+    {
+      "type": "text",
+      "id": "link_text",
+      "label": "Link text",
+      "default": "View full bio and credentials"
+    },
+    {
+      "type": "url",
+      "id": "link_url",
+      "label": "Link URL"
+    },
+    {
+      "type": "header",
+      "content": "Colors"
+    },
+    {
+      "type": "color",
+      "id": "bg_color",
+      "label": "Background",
+      "default": "#f4faf4"
+    },
+    {
+      "type": "color",
+      "id": "border_color",
+      "label": "Border",
+      "default": "#d8e6d8"
+    },
+    {
+      "type": "color",
+      "id": "accent_color",
+      "label": "Accent (avatar / link)",
+      "default": "#388138"
+    },
+    {
+      "type": "color",
+      "id": "name_color",
+      "label": "Name text",
+      "default": "#0e0e0e"
+    },
+    {
+      "type": "color",
+      "id": "meta_color",
+      "label": "Meta text",
+      "default": "#5f6f5f"
+    },
+    {
+      "type": "header",
+      "content": "Layout"
+    },
+    {
+      "type": "range",
+      "id": "max_width",
+      "label": "Max width",
+      "min": 600,
+      "max": 1400,
+      "step": 20,
+      "unit": "px",
+      "default": 1200
+    },
+    {
+      "type": "range",
+      "id": "corner_radius",
+      "label": "Corner radius",
+      "min": 0,
+      "max": 24,
+      "step": 2,
+      "unit": "px",
+      "default": 10
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "label": "Padding top",
+      "min": 0,
+      "max": 80,
+      "step": 4,
+      "unit": "px",
+      "default": 16
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "label": "Padding bottom",
+      "min": 0,
+      "max": 80,
+      "step": 4,
+      "unit": "px",
+      "default": 16
+    }
+  ],
+  "presets": [
+    {
+      "name": "Reviewed By"
+    }
+  ]
+}
+{% endschema %}

@@ -1,0 +1,67 @@
+{% comment %}
+  Desktop "peek" mini-cart pinned to the right edge of the viewport.
+
+  Visible only while the full cart drawer is CLOSED and the cart holds MORE
+  than one item. Clicking the panel (thumbnails / subtotal) navigates to the
+  full /cart page; the quantity steppers update line quantities in place via
+  ajax (assets/cart-peek.js) without leaving the page.
+
+  Initial markup is rendered server-side from `cart`; cart-peek.js keeps it in
+  sync on every `cart:updated` event and after its own quantity changes.
+{% endcomment %}
+
+<div
+  class="cart-peek"
+  data-cart-peek
+  data-cart-peek-min="1"
+  {% comment %}
+    The per-unit prices and the cart total travel in the markup so the first
+    press can price itself. The panel is server-rendered, so its JS has no cart
+    JSON until something changes - without these the quantity moved on the click
+    but the money sat still until the response landed.
+  {% endcomment %}
+  data-total-price="{{ cart.total_price }}"
+  {% comment %}
+    Same reason as the cart drawer: Shopify.money_format reports "${{amount}}"
+    on this store while the money filter renders "$ {{amount}}", so every price
+    this file's JS redraws was losing the space. Plain comment tags - the
+    stripping form eats the newlines and welds the attributes together.
+  {% endcomment %}
+  data-money-format="{{ shop.money_format | escape }}"
+  aria-label="Cart preview"
+  {% if cart.item_count < 1 %}hidden{% endif %}
+>
+  <div class="cart-peek__head" data-cart-peek-head>
+    <span class="cart-peek__count" data-cart-peek-count>{{ cart.item_count }} item{% if cart.item_count != 1 %}s{% endif %}</span>
+  </div>
+
+  <ul class="cart-peek__items" data-cart-peek-items>
+    {%- for item in cart.items -%}
+      <li class="cart-peek__item" data-cart-peek-item data-line="{{ forloop.index }}" data-key="{{ item.key }}" data-unit-price="{{ item.final_price }}" data-qty="{{ item.quantity }}">
+        <a class="cart-peek__item-img" href="{{ routes.cart_url }}" aria-label="View cart — {{ item.product.title | escape }}">
+          {%- if item.image -%}
+            <img src="{{ item.image | img_url: '120x' }}" alt="{{ item.product.title | escape }}" loading="lazy" width="60" height="60">
+          {%- endif -%}
+        </a>
+        <span class="cart-peek__item-price" data-cart-peek-item-price>{{ item.final_line_price | money }}</span>
+        <div class="cart-peek__qty" data-cart-peek-qty>
+          <button type="button" class="cart-peek__qty-btn" data-cart-peek-decrease aria-label="Decrease quantity">
+            {%- if item.quantity <= 1 -%}
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-2 14a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>
+            {%- else -%}
+              &minus;
+            {%- endif -%}
+          </button>
+          <span class="cart-peek__qty-value" data-cart-peek-qty-value>{{ item.quantity }}</span>
+          <button type="button" class="cart-peek__qty-btn" data-cart-peek-increase aria-label="Increase quantity">+</button>
+        </div>
+      </li>
+    {%- endfor -%}
+  </ul>
+
+  <div class="cart-peek__foot" data-cart-peek-foot>
+    <span class="cart-peek__subtotal-label">Subtotal</span>
+    <span class="cart-peek__subtotal-value" data-cart-peek-subtotal>{{ cart.total_price | money }}</span>
+    <a class="cart-peek__cta" href="{{ routes.cart_url }}">Go to Cart</a>
+  </div>
+</div>

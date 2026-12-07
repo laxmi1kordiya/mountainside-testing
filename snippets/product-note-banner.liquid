@@ -1,0 +1,43 @@
+{%- liquid
+  assign note = block.settings.note
+  assign bg_color = block.settings.bg_color | default: '#fff3e0'
+  assign text_color = block.settings.text_color | default: '#e65100'
+-%}
+
+{%- if note != blank -%}
+  <div class="product-note-banner"
+       style="background: {{ bg_color }}; color: {{ text_color }};"
+       {{ block.shopify_attributes }}>
+    {%- if block.settings.show_icon -%}
+      <div class="product-note-banner__icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="8" x2="12" y2="12"></line>
+          <line x1="12" y1="16" x2="12.01" y2="16"></line>
+        </svg>
+      </div>
+    {%- endif -%}
+    <div class="product-note-banner__text rte">{{ note }}</div>
+  </div>
+{%- endif -%}
+
+<style>
+  .product-note-banner {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 10px;
+    margin: 6px 0 16px;
+    border-radius: 4px;
+  }
+  .product-note-banner__icon { flex-shrink: 0; display: inline-flex; }
+  .product-note-banner__icon svg { width: 16px; height: 16px; }
+  .product-note-banner__text { font-size: 13px; font-weight: 600; line-height: 1.35; }
+  .product-note-banner__text p { margin: 0; }
+  .product-note-banner__text p + p { margin-top: 3px; }
+  @media screen and (max-width: 767px) {
+    .product-note-banner { padding: 5px 8px; }
+    .product-note-banner__text { font-size: 12px; }
+    .product-note-banner__icon svg { width: 14px; height: 14px; }
+  }
+</style>

@@ -1,0 +1,456 @@
+{%- comment -%}
+  Category Grid Cards
+  Amazon-style multi-column category grid. Each block is one column with a heading,
+  up to four image/label cards (2x2), and a "Discover more" link.
+{%- endcomment -%}
+
+{%- assign s = section.settings -%}
+
+<section
+  class="cgc cgc--{{ section.id }}"
+  data-cgc-section
+>
+  <div class="cgc__container">
+    {%- if s.section_title != blank -%}
+      <h2 class="cgc__section-title">{{ s.section_title | escape }}</h2>
+    {%- endif -%}
+
+    {%- if section.blocks.size > 0 -%}
+      <div
+        class="cgc__grid-wrap"
+        data-cgc-grid-wrap
+      >
+        <button type="button" class="cgc__grid-arrow cgc__grid-arrow--prev" aria-label="Scroll categories left" data-cgc-grid-prev>
+          <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M12.5 4.5L7 10l5.5 5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+
+        <div
+          class="cgc__grid"
+          data-cgc-grid
+          style="--cgc-columns: {{ s.columns_desktop | default: 4 }}; --cgc-columns-tablet: {{ s.columns_tablet | default: 2 }};"
+        >
+          {%- for block in section.blocks -%}
+            {%- assign b = block.settings -%}
+            <div class="cgc__column" {{ block.shopify_attributes }}>
+              {%- if b.column_heading != blank -%}
+                <h3 class="cgc__column-title">{{ b.column_heading | escape }}</h3>
+              {%- endif -%}
+
+              <div class="cgc__cards">
+                {%- for i in (1..4) -%}
+                  {%- assign coll_key = 'item_' | append: i | append: '_collection' -%}
+                  {%- assign coll_handle = b[coll_key] -%}
+                  {%- assign coll = collections[coll_handle] -%}
+
+                  {%- if coll != blank and coll.handle != blank -%}
+                    {%- if coll.image != blank -%}
+                      {%- assign card_image = coll.image -%}
+                    {%- elsif coll.products.first.featured_image != blank -%}
+                      {%- assign card_image = coll.products.first.featured_image -%}
+                    {%- else -%}
+                      {%- assign card_image = blank -%}
+                    {%- endif -%}
+
+                    <a class="cgc__card" href="{{ coll.url }}">
+                      <div class="cgc__card-image-wrap">
+                        {%- if card_image != blank -%}
+                          <img
+                            class="cgc__card-image"
+                            src="{{ card_image | image_url: width: 400 }}"
+                            srcset="{{ card_image | image_url: width: 200 }} 200w, {{ card_image | image_url: width: 400 }} 400w, {{ card_image | image_url: width: 600 }} 600w"
+                            sizes="(max-width: 749px) 45vw, (max-width: 989px) 22vw, 220px"
+                            alt="{{ coll.title | escape }}"
+                            loading="lazy"
+                            width="{{ card_image.width }}"
+                            height="{{ card_image.height }}"
+                          >
+                        {%- else -%}
+                          <div class="cgc__card-image cgc__card-image--placeholder">
+                            {{ 'image' | placeholder_svg_tag: 'cgc__placeholder-svg' }}
+                          </div>
+                        {%- endif -%}
+                      </div>
+                      <span class="cgc__card-label">{{ coll.title | escape }}</span>
+                    </a>
+                  {%- endif -%}
+                {%- endfor -%}
+              </div>
+
+              {%- if b.footer_link_text != blank -%}
+                <a
+                  class="cgc__footer-link"
+                  {% if b.footer_link_url != blank %}href="{{ b.footer_link_url }}"{% else %}href="#" aria-disabled="true"{% endif %}
+                >
+                  {{ b.footer_link_text | escape }}
+                </a>
+              {%- endif -%}
+            </div>
+          {%- endfor -%}
+        </div>
+
+        <button type="button" class="cgc__grid-arrow cgc__grid-arrow--next" aria-label="Scroll categories right" data-cgc-grid-next>
+          <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M7.5 4.5L13 10l-5.5 5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </div>
+    {%- endif -%}
+  </div>
+</section>
+
+{%- style -%}
+  .cgc {
+    padding: {{ s.padding_top }}px 0 {{ s.padding_bottom }}px;
+    background: {{ s.section_bg }};
+  }
+  .cgc__container {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 0 16px;
+  }
+  .cgc__section-title {
+    font-size: 24px;
+    font-weight: 700;
+    margin: 0 0 20px;
+    color: {{ s.title_color }};
+  }
+  .cgc__grid {
+    display: grid;
+    grid-template-columns: repeat(var(--cgc-columns), minmax(0, 1fr));
+    gap: 16px;
+  }
+  .cgc__grid-wrap {
+    position: relative;
+  }
+  .cgc__grid-arrow {
+    display: none;
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 36px;
+    height: 36px;
+    border-radius: 999px;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    background: rgba(255, 255, 255, 0.9);
+    color: rgba(0, 0, 0, 0.75);
+    align-items: center;
+    justify-content: center;
+    z-index: 2;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+  }
+  .cgc__grid-arrow svg { display: block; }
+  .cgc__grid-arrow--prev { left: -6px; }
+  .cgc__grid-arrow--next { right: -6px; }
+  .cgc__column {
+    background: {{ s.card_bg }};
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    border-radius: 4px;
+  }
+  .cgc__column-title {
+    font-size: 21px;
+    font-weight: 700;
+    line-height: 1.2;
+    margin: 0 0 16px;
+    min-height: 2.4em; /* reserve 2 lines so all card grids start at the same height */
+    color: {{ s.title_color }};
+  }
+  .cgc__cards {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    flex: 1 1 auto;
+  }
+  .cgc__card {
+    display: flex;
+    flex-direction: column;
+    text-decoration: none;
+    color: inherit;
+  }
+  .cgc__card-image-wrap {
+    position: relative;
+    aspect-ratio: 1 / 1;
+    background: {{ s.tile_bg }};
+    overflow: hidden;
+    border-radius: 2px;
+  }
+  .cgc__card-image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .cgc__card-image--placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .cgc__card-image--placeholder svg {
+    width: 60%;
+    height: 60%;
+    fill: rgba(0, 0, 0, 0.15);
+  }
+  .cgc__card-label {
+    margin-top: 8px;
+    font-size: 14px;
+    font-weight: 400;
+    color: {{ s.label_color }};
+  }
+  .cgc__card[href]:hover .cgc__card-label {
+    text-decoration: underline;
+  }
+  .cgc__footer-link {
+    display: inline-block;
+    align-self: flex-start;
+    margin-top: auto; /* push link to the bottom so it aligns across all columns */
+    padding-top: 18px;
+    font-size: 14px;
+    color: {{ s.link_color }};
+    text-decoration: none;
+  }
+  .cgc__footer-link:hover {
+    text-decoration: underline;
+  }
+  @media (max-width: 989px) {
+    .cgc__grid {
+      grid-template-columns: repeat(var(--cgc-columns-tablet), minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 749px) {
+    .cgc__grid {
+      display: flex;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      gap: 14px;
+      scroll-snap-type: x mandatory;
+      -webkit-overflow-scrolling: touch;
+      padding: 0 44px 6px;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+    .cgc__grid::-webkit-scrollbar { display: none; }
+    .cgc__grid-arrow {
+      display: inline-flex;
+    }
+    .cgc__column {
+      flex: 0 0 265px;
+      scroll-snap-align: start;
+      padding: 16px;
+    }
+    .cgc__container {
+      padding: 0 12px;
+    }
+    .cgc__column-title {
+      font-size: 18px;
+    }
+  }
+{%- endstyle -%}
+
+<script>
+  (function() {
+    var sections = document.querySelectorAll('[data-cgc-section]');
+    sections.forEach(function(section) {
+      var wrap = section.querySelector('[data-cgc-grid-wrap]');
+      if (!wrap) return;
+
+      var track = wrap.querySelector('[data-cgc-grid]');
+      var prev = wrap.querySelector('[data-cgc-grid-prev]');
+      var next = wrap.querySelector('[data-cgc-grid-next]');
+      if (!track || !prev || !next) return;
+
+      function scrollByAmount(dir) {
+        var amount = Math.max(220, Math.floor(track.clientWidth * 0.9));
+        track.scrollBy({ left: dir * amount, behavior: 'smooth' });
+      }
+
+      prev.addEventListener('click', function() { scrollByAmount(-1); });
+      next.addEventListener('click', function() { scrollByAmount(1); });
+    });
+  })();
+</script>
+
+{% schema %}
+{
+  "name": "Category Grid Cards",
+  "class": "category-grid-cards-section",
+  "max_blocks": 8,
+  "settings": [
+    {
+      "type": "text",
+      "id": "section_title",
+      "label": "Section heading (optional)"
+    },
+    {
+      "type": "header",
+      "content": "Layout"
+    },
+    {
+      "type": "range",
+      "id": "columns_desktop",
+      "label": "Columns on desktop",
+      "min": 2,
+      "max": 5,
+      "step": 1,
+      "default": 4
+    },
+    {
+      "type": "range",
+      "id": "columns_tablet",
+      "label": "Columns on tablet",
+      "min": 1,
+      "max": 3,
+      "step": 1,
+      "default": 2
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "label": "Padding top",
+      "min": 0,
+      "max": 100,
+      "step": 4,
+      "unit": "px",
+      "default": 24
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "label": "Padding bottom",
+      "min": 0,
+      "max": 100,
+      "step": 4,
+      "unit": "px",
+      "default": 24
+    },
+    {
+      "type": "header",
+      "content": "Colors"
+    },
+    {
+      "type": "color",
+      "id": "section_bg",
+      "label": "Section background",
+      "default": "#eaeded"
+    },
+    {
+      "type": "color",
+      "id": "card_bg",
+      "label": "Column background",
+      "default": "#ffffff"
+    },
+    {
+      "type": "color",
+      "id": "tile_bg",
+      "label": "Card image background",
+      "default": "#f5f5f5"
+    },
+    {
+      "type": "color",
+      "id": "title_color",
+      "label": "Heading color",
+      "default": "#0f1111"
+    },
+    {
+      "type": "color",
+      "id": "label_color",
+      "label": "Label color",
+      "default": "#0f1111"
+    },
+    {
+      "type": "color",
+      "id": "link_color",
+      "label": "Footer link color",
+      "default": "#007185"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "column",
+      "name": "Column",
+      "settings": [
+        {
+          "type": "text",
+          "id": "column_heading",
+          "label": "Column heading",
+          "default": "Elevate your Electronics"
+        },
+        {
+          "type": "paragraph",
+          "content": "Each card uses the selected collection's image (or first product image), title, and URL."
+        },
+        {
+          "type": "collection",
+          "id": "item_1_collection",
+          "label": "Card 1 collection"
+        },
+        {
+          "type": "collection",
+          "id": "item_2_collection",
+          "label": "Card 2 collection"
+        },
+        {
+          "type": "collection",
+          "id": "item_3_collection",
+          "label": "Card 3 collection"
+        },
+        {
+          "type": "collection",
+          "id": "item_4_collection",
+          "label": "Card 4 collection"
+        },
+        {
+          "type": "header",
+          "content": "Footer link"
+        },
+        {
+          "type": "text",
+          "id": "footer_link_text",
+          "label": "Link text",
+          "default": "Discover more"
+        },
+        {
+          "type": "url",
+          "id": "footer_link_url",
+          "label": "Link URL"
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Category Grid Cards",
+      "category": "Image",
+      "blocks": [
+        {
+          "type": "column",
+          "settings": {
+            "column_heading": "Elevate your Electronics"
+          }
+        },
+        {
+          "type": "column",
+          "settings": {
+            "column_heading": "Wireless Tech"
+          }
+        },
+        {
+          "type": "column",
+          "settings": {
+            "column_heading": "Gaming merchandise"
+          }
+        },
+        {
+          "type": "column",
+          "settings": {
+            "column_heading": "Gear up to get fit"
+          }
+        }
+      ]
+    }
+  ]
+}
+{% endschema %}

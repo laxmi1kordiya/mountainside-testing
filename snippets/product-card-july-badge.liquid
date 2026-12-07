@@ -1,0 +1,44 @@
+{% comment %}
+  4th July swallowtail price badge for collection product cards.
+
+  Shows a ribbon after the price with the per-item price AFTER an extra % off.
+  Navy "Spend $X, drops to <price>" while the customer's CART total is below the
+  threshold; turns green "<unlocked> <price>" once the live cart total reaches it.
+
+  The green/unlocked state is driven by the `cart-qualified` class on <body>
+  (set server-side from cart.total_price and kept live by july-cart-badge.js),
+  so every card flips together as items are added to the cart.
+
+  Controlled by the global Products theme settings (july_card_badge_*).
+
+  @param price {Number} - current product/variant price in cents
+{% endcomment %}
+
+{%- if settings.july_card_badge_enabled and price != blank and price > 0 -%}
+  {%- assign jcb_percent = settings.july_card_badge_percent | default: 10 -%}
+  {%- assign jcb_remain = 100 | minus: jcb_percent -%}
+  {%- assign jcb_disc = price | times: jcb_remain | divided_by: 100 -%}
+  {%- comment -%} Item price alone clears the threshold → always green (cart doesn't matter). {%- endcomment -%}
+  {%- assign jcb_threshold_cents = settings.july_card_badge_threshold | default: 100 | times: 100 -%}
+  {%- assign jcb_over_price = false -%}
+  {%- if jcb_threshold_cents > 0 and price >= jcb_threshold_cents -%}{%- assign jcb_over_price = true -%}{%- endif -%}
+
+  <div class="jcb-wrap">
+    <span class="jcb-stripe" aria-hidden="true"></span>
+    <div class="jcb{% if jcb_over_price %} jcb--over{% endif %}" data-jcb>
+      {%- if settings.july_card_badge_icon_image != blank -%}
+        <span class="jcb__icon jcb__icon--image" aria-hidden="true">
+          <img src="{{ settings.july_card_badge_icon_image | image_url: width: 60 }}" alt="" loading="lazy" width="20" height="20">
+        </span>
+      {%- endif -%}
+      <span class="jcb__copy">
+        <span class="jcb__heading">{{ settings.july_card_badge_heading | default: '4TH JULY SALE' }}</span>
+        {%- comment -%} All three render; CSS shows one based on price (.jcb--over) / cart (body.cart-qualified). {%- endcomment -%}
+        <span class="jcb__sub jcb__sub--below">{{ settings.july_card_badge_text_below | default: 'Spend $100, drops to' }}</span>
+        <span class="jcb__sub jcb__sub--over">{{ settings.july_card_badge_text_over | default: 'Qualifying order' }}</span>
+        <span class="jcb__sub jcb__sub--cart">{{ settings.july_card_badge_text_cart | default: "You've reached $100 — 10% off is now active" }}</span>
+      </span>
+      <span class="jcb__price">{{ jcb_disc | money }}</span>
+    </div>
+  </div>
+{%- endif -%}

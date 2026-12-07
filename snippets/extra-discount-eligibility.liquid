@@ -1,0 +1,55 @@
+{% comment %}
+  Decides whether the collection extra-discount badge applies to a product and
+  works out the figures. Include (not render) it, then read the variables it
+  leaves behind. Driven by Theme settings > "Collection extra-discount badge".
+
+  @param xd_product {Object} - the product to test (its collections are checked)
+  @param xd_price   {Number} - the price to discount, in cents
+
+  Sets:
+    xd_active  {Bool}   - true when enabled, inside the date window and the
+                          product sits in one of the configured collections
+    xd_percent {Number} - the extra percent off
+    xd_final   {Number} - price after the extra percent, in cents (rounded the
+                          way Shopify rounds an automatic percentage discount)
+    xd_saved   {Number} - cents taken off
+
+  The "Ignore dates (preview)" setting overrides the window so the badge can
+  be checked in the theme editor before the sale starts.
+
+  Dates compare as YYYYMMDD integers in the store's timezone ('now' is the shop
+  time), so the badge is live from 00:00 on the start date through 23:59 on the
+  end date. An empty date means no limit on that side.
+{% endcomment %}
+
+{%- assign xd_active = false -%}
+{%- assign xd_percent = settings.xd_percent | default: 0 -%}
+{%- assign xd_final = xd_price -%}
+{%- assign xd_saved = 0 -%}
+
+{%- if settings.xd_enabled and xd_percent > 0 and xd_product != blank and xd_price != blank -%}
+  {%- assign xd_in_window = true -%}
+  {%- assign xd_now = 'now' | date: '%Y%m%d' | plus: 0 -%}
+  {%- assign xd_start = settings.xd_start_date | strip | replace: '-', '' | plus: 0 -%}
+  {%- assign xd_end = settings.xd_end_date | strip | replace: '-', '' | plus: 0 -%}
+  {%- if xd_start > 0 and xd_now < xd_start -%}{%- assign xd_in_window = false -%}{%- endif -%}
+  {%- if xd_end > 0 and xd_now > xd_end -%}{%- assign xd_in_window = false -%}{%- endif -%}
+  {%- comment -%} "Ignore dates (preview)" theme setting: show it today whatever the window. {%- endcomment -%}
+  {%- if settings.xd_ignore_dates -%}{%- assign xd_in_window = true -%}{%- endif -%}
+
+  {%- if xd_in_window -%}
+    {%- assign xd_handles = settings.xd_collections | strip_newlines | replace: ' ', '' | downcase | split: ',' -%}
+    {%- for xd_collection in xd_product.collections -%}
+      {%- if xd_handles contains xd_collection.handle -%}
+        {%- assign xd_active = true -%}
+        {%- break -%}
+      {%- endif -%}
+    {%- endfor -%}
+  {%- endif -%}
+
+  {%- if xd_active -%}
+    {%- assign xd_remain = 100 | minus: xd_percent -%}
+    {%- assign xd_final = xd_price | times: xd_remain | divided_by: 100.0 | round -%}
+    {%- assign xd_saved = xd_price | minus: xd_final -%}
+  {%- endif -%}
+{%- endif -%}

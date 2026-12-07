@@ -1,0 +1,104 @@
+{% comment %}
+  Black Friday price breakdown under the product-page price line
+  (snippets/product.liquid, main pricing block and the 3-column sidebar copy):
+  black box that replaces the price line (black-friday.css hides .product-pricing):
+  heading + Ends / Retail price (struck compare-at) / Sale price [N% OFF] /
+  Black Friday price [EXTRA N% OFF] big / You save $x, N% off retail.
+  Follows the variant and the quantity (line totals, like Shopify charges).
+  Include black-friday-state first; renders nothing unless bf_active.
+
+  @param price    {Number} selected variant price in cents
+  @param compare_at_price {Number} selected variant compare-at in cents
+  @param instance {String} 'alt' for the sidebar copy (hidden on mobile)
+{% endcomment %}
+{%- if bf_active and settings.bf_pdp_enabled and price > 0 -%}
+  {%- assign bf_rx = false -%}
+  {%- if product.tags contains 'doctor-only' -%}{%- assign bf_rx = true -%}{%- endif -%}
+  {%- assign bf_title_dc = product.title | downcase -%}
+  {%- if bf_title_dc contains '(rx)' -%}{%- assign bf_rx = true -%}{%- endif -%}
+  {%- assign bf_pdp_blocked = false -%}
+  {%- if bf_rx and settings.bf_pdp_show_rx == false -%}{%- assign bf_pdp_blocked = true -%}{%- endif -%}
+  {%- unless bf_pdp_blocked -%}
+    {%- assign bf_pdp_off = price | times: bf_percent | plus: 50 | divided_by: 100 -%}
+    {%- assign bf_pdp_pay = price | minus: bf_pdp_off -%}
+    {%- assign bf_pdp_cmp = compare_at_price | default: 0 -%}
+    {%- assign bf_pdp_sale = 0 -%}
+    {%- if bf_pdp_cmp > price -%}{%- assign bf_pdp_sale = bf_pdp_cmp | minus: price | times: 100.0 | divided_by: bf_pdp_cmp | round -%}{%- endif -%}
+    {%- assign bf_pdp_base = price -%}
+    {%- if bf_pdp_sale > 0 -%}{%- assign bf_pdp_base = bf_pdp_cmp -%}{%- endif -%}
+    {%- assign bf_pdp_saved = bf_pdp_base | minus: bf_pdp_pay -%}
+    {%- assign bf_pdp_saved_pct = bf_pdp_saved | times: 100 | divided_by: bf_pdp_base -%}
+
+    <div class="bf-bkd" data-bf-pdp data-bf-percent="{{ bf_percent }}"{% if instance == 'alt' %} data-bf-pdp-alt{% endif %}>
+      <div class="bf-bkd__h"><span><i class="bf-plus" aria-hidden="true"></i>{{ settings.bf_pdp_heading | default: 'Black Friday Sale' }}</span>{% if bf_ends_text != blank %}<small>{{ bf_ends_text }}</small>{% endif %}</div>
+      <div class="bf-bkd__r" data-bf-retail{% if bf_pdp_sale == 0 %} hidden{% endif %}><span>Retail price</span><s data-bf-cmp>{{ bf_pdp_cmp | money }}</s></div>
+      <div class="bf-bkd__r"><span><span data-bf-sale-label>{% if bf_pdp_sale > 0 %}Sale price{% else %}Price{% endif %}</span> <em data-bf-sale-pct{% if bf_pdp_sale == 0 %} hidden{% endif %}>{{ bf_pdp_sale }}% off</em></span><b data-bf-sale>{{ price | money }}</b></div>
+      <div class="bf-bkd__p"><span>{{ settings.bf_pdp_pay_label | default: 'Black Friday Price' }} <small data-bf-qty-note hidden></small><em>Extra {{ bf_percent }}% off</em></span><b data-bf-pay>{{ bf_pdp_pay | money }}</b></div>
+      <div class="bf-bkd__sv">You save <b data-bf-saved>{{ bf_pdp_saved | money }}</b>, <b><span data-bf-saved-pct>{{ bf_pdp_saved_pct }}</span>% off <span data-bf-saved-of>{% if bf_pdp_sale > 0 %}retail{% else %}today{% endif %}</span></b>.</div>
+    </div>
+
+    {%- unless bf_pdp_js_done -%}
+      {%- assign bf_pdp_js_done = true -%}
+      <script>
+        (function () {
+          if (window.__bfPdpInit) return;
+          window.__bfPdpInit = true;
+          var format = {{ shop.money_format | json }};
+          var unit = {{ price }}, cmp = {{ compare_at_price | default: 0 }};
+          function fmt(cents) {
+            if (window.Shopify && typeof Shopify.formatMoney === 'function') return Shopify.formatMoney(cents, format);
+            // Theme JS not loaded yet: follow the shop's money format by hand ("$ 1,617.00").
+            var n = (cents / 100).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+            return format.replace(/\{\{\s*amount[a-z_]*\s*\}\}/, n).replace(/<[^>]*>/g, '');
+          }
+          function qty() {
+            var el = document.querySelector('[data-product-form] [data-product-page-qty-value]') || document.querySelector('[data-product-form] [name="quantity"]');
+            var q = el ? parseInt(el.value, 10) : 1;
+            return q > 0 ? q : 1;
+          }
+          function render() {
+            var q = qty();
+            var boxes = document.querySelectorAll('[data-bf-pdp]');
+            for (var i = 0; i < boxes.length; i++) {
+              var box = boxes[i];
+              var pct = parseInt(box.getAttribute('data-bf-percent'), 10) || 0;
+              var line = unit * q, sale = cmp > unit ? Math.round((cmp - unit) * 100 / cmp) : 0;
+              var off = Math.floor((line * pct + 50) / 100), base = sale ? cmp * q : line, saved = base - line + off;
+              var set = function (sel, txt) { var els = box.querySelectorAll(sel); for (var j = 0; j < els.length; j++) els[j].textContent = txt; };
+              set('[data-bf-off]', fmt(off)); set('[data-bf-pay]', fmt(line - off)); set('[data-bf-line]', fmt(line));
+              set('[data-bf-sale]', fmt(line)); set('[data-bf-cmp]', fmt(cmp * q));
+              set('[data-bf-sale-label]', sale ? 'Sale price' : 'Price'); set('[data-bf-sale-pct]', sale + '% off');
+              set('[data-bf-saved]', fmt(saved)); set('[data-bf-saved-pct]', Math.floor(saved * 100 / base)); set('[data-bf-saved-of]', sale ? 'retail' : 'today');
+              var r = box.querySelector('[data-bf-retail]'); if (r) r.hidden = !sale;
+              var sp = box.querySelector('[data-bf-sale-pct]'); if (sp) sp.hidden = !sale;
+              var n = box.querySelector('[data-bf-qty-note]');
+              if (n) { if (q > 1) { n.textContent = '(' + q + ' x ' + fmt(unit) + ')'; n.removeAttribute('hidden'); } else { n.textContent = ''; n.setAttribute('hidden', ''); } }
+            }
+          }
+          function findVariant(id) {
+            var json = document.querySelector('[data-section-type="static-product"][data-section-data]');
+            if (!json) return null;
+            try {
+              var vs = JSON.parse(json.textContent).product.variants;
+              for (var i = 0; i < vs.length; i++) if (vs[i].id === id) return vs[i];
+            } catch (e) {}
+            return null;
+          }
+          document.addEventListener('variantChange', function (e) {
+            if (e.detail && e.detail.variant && typeof e.detail.variant.price === 'number') { unit = e.detail.variant.price; cmp = e.detail.variant.compare_at_price || 0; render(); }
+          });
+          document.addEventListener('change', function (e) {
+            if (e.target.matches('[data-product-form] [data-variants]')) { var v = findVariant(parseInt(e.target.value, 10)); if (v) { unit = v.price; cmp = v.compare_at_price || 0; } render(); }
+            else if (e.target.matches('[data-product-page-qty-value], [data-product-page-qty-input]')) render();
+          });
+          document.addEventListener('input', function (e) { if (e.target.matches('[data-product-page-qty-value]')) render(); });
+          document.addEventListener('click', function (e) {
+            if (e.target.closest('[data-product-page-qty-increase], [data-product-page-qty-decrease]')) setTimeout(render, 30);
+          });
+          // The server already rendered quantity 1; only re-render if the field is not at 1.
+          if (qty() !== 1) render();
+        })();
+      </script>
+    {%- endunless -%}
+  {%- endunless -%}
+{%- endif -%}

@@ -1,0 +1,139 @@
+{% comment %}
+  Black Friday hero slide (block type "black_friday" in sections/hero-slider.liquid).
+  Rendered inside the slider's .hero-slider__slide wrapper, only while the sale
+  is on. Dark green slide: copy and buttons on the left, a white price card on
+  the right that shows one of up to four products (Today / Black Friday, extra
+  10% / You pay at checkout). The card moves to the next product each time the
+  slideshow comes back round to this slide (or every 4.5 s when it is the only
+  slide). Reduced motion: no cycling.
+
+  @param block {Block}
+{% endcomment %}
+{%- include 'black-friday-state' -%}
+{%- if bf_active -%}
+  {%- assign bf_hero_products = '' -%}
+  {%- for i in (1..4) -%}
+    {%- assign bf_hero_key = 'product_' | append: i -%}
+    {%- assign bf_hero_p = block.settings[bf_hero_key] -%}
+    {%- if bf_hero_p != blank -%}
+      {%- if bf_hero_products == '' -%}{%- assign bf_hero_products = bf_hero_p.handle -%}{%- else -%}{%- assign bf_hero_products = bf_hero_products | append: ',' | append: bf_hero_p.handle -%}{%- endif -%}
+    {%- endif -%}
+  {%- endfor -%}
+  {%- assign bf_hero_handles = bf_hero_products | split: ',' -%}
+  {%- assign bf_hero_count = bf_hero_handles.size -%}
+  {%- if bf_hero_products == '' -%}{%- assign bf_hero_count = 0 -%}{%- endif -%}
+
+  {%- assign bf_hero_heading = block.settings.heading | default: 'Your restock, {highlight}' -%}
+  {%- assign bf_hero_hl = block.settings.heading_highlight | default: '{percent}% less' | replace: '{percent}', bf_pct_str | escape -%}
+  {%- capture bf_hero_hl_html -%}<em>{{ bf_hero_hl }}</em>{%- endcapture -%}
+  {%- assign bf_hero_heading = bf_hero_heading | escape | replace: '{highlight}', bf_hero_hl_html | replace: '{percent}', bf_pct_str -%}
+  {%- assign bf_hero_pre = block.settings.pretitle | replace: '{percent}', bf_pct_str | replace: '{end_date}', bf_end_label -%}
+  {%- assign bf_hero_sub = block.settings.subtitle | replace: '{percent}', bf_pct_str | replace: '{end_date}', bf_end_label -%}
+  {%- assign bf_hero_today = settings.bf_pdp_today_label | default: 'Today' -%}
+  {%- assign bf_hero_extra = settings.bf_pdp_extra_label | default: 'Black Friday, extra {percent}%' | replace: '{percent}', bf_pct_str -%}
+  {%- assign bf_hero_pay = settings.bf_pdp_pay_label | default: 'You pay at checkout' -%}
+
+  <div class="bf-hero" data-bf-hero>
+    <div class="bf-hero__tx">
+      {%- if bf_hero_pre != blank -%}<div class="bf-hero__pre"><i class="bf-plus" aria-hidden="true"></i>{{ bf_hero_pre }}</div>{%- endif -%}
+      <h2 class="bf-hero__h">{{ bf_hero_heading }}</h2>
+      {%- if bf_hero_sub != blank -%}<p class="bf-hero__sb">{{ bf_hero_sub }}</p>{%- endif -%}
+      {%- if block.settings.button_text != blank or block.settings.button_2_text != blank -%}
+        <div class="bf-hero__acts">
+          {%- if block.settings.button_text != blank -%}<a class="bf-hero__btn bf-hero__btn--g" href="{{ block.settings.button_url | default: '/collections/all' }}">{{ block.settings.button_text }}</a>{%- endif -%}
+          {%- if block.settings.button_2_text != blank -%}<a class="bf-hero__btn bf-hero__btn--o" href="{{ block.settings.button_2_url | default: '/collections/all' }}">{{ block.settings.button_2_text }}</a>{%- endif -%}
+        </div>
+      {%- endif -%}
+    </div>
+
+    {%- if bf_hero_count > 0 -%}
+      <div class="bf-hero__card" data-bf-pcards data-bf-count="{{ bf_hero_count }}">
+        {%- assign bf_hero_i = 0 -%}
+        {%- for i in (1..4) -%}
+          {%- assign bf_hero_key = 'product_' | append: i -%}
+          {%- assign bf_hero_p = block.settings[bf_hero_key] -%}
+          {%- if bf_hero_p != blank -%}
+            {%- assign bf_hero_i = bf_hero_i | plus: 1 -%}
+            {%- assign bf_hero_v = bf_hero_p.selected_or_first_available_variant -%}
+            {%- assign bf_hero_price = bf_hero_v.price -%}
+            {%- assign bf_hero_off = bf_hero_price | times: bf_percent | plus: 50 | divided_by: 100 -%}
+            {%- assign bf_hero_rx = false -%}
+            {%- if bf_hero_p.tags contains 'doctor-only' -%}{%- assign bf_hero_rx = true -%}{%- endif -%}
+            {%- assign bf_hero_t = bf_hero_p.title | downcase -%}
+            {%- if bf_hero_t contains '(rx)' -%}{%- assign bf_hero_rx = true -%}{%- endif -%}
+            <div class="bf-pcard{% if bf_hero_i == 1 %} is-on{% endif %}" data-bf-pcard>
+              <div class="bf-pcard__hd">
+                <span class="bf-pcard__im">
+                  {%- if bf_hero_p.featured_image -%}<img src="{{ bf_hero_p.featured_image | img_url: '120x120' }}" alt="" width="52" height="52" loading="{% if bf_hero_i == 1 %}eager{% else %}lazy{% endif %}">{%- endif -%}
+                </span>
+                <div>
+                  <div class="bf-pcard__n">{{ bf_hero_p.title }}</div>
+                  <div class="bf-pcard__mt">
+                    {%- if bf_hero_p.vendor != blank -%}<span>{{ bf_hero_p.vendor }} &middot;</span>{%- endif -%}
+                    {%- if bf_hero_rx -%}<span class="bf-pcard__lic"><span aria-hidden="true">🔒</span> Medical License Required</span>{%- else -%}<span class="bf-pcard__nolic"><span aria-hidden="true">&#10003;</span> No license needed</span>{%- endif -%}
+                  </div>
+                </div>
+                <span class="bf-pcard__ix">{{ bf_hero_i }} of {{ bf_hero_count }}</span>
+              </div>
+              <div class="bf-pcard__rows">
+                <div class="bf-pcard__r"><span>{{ bf_hero_today }}</span><b>{{ bf_hero_price | money }}</b></div>
+                <div class="bf-pcard__r bf-pcard__r--d"><span>{{ bf_hero_extra }}</span><b>&minus;{{ bf_hero_off | money }}</b></div>
+                <div class="bf-pcard__r bf-pcard__r--y"><span>{{ bf_hero_pay }}</span><b>{{ bf_hero_price | minus: bf_hero_off | money }}</b></div>
+              </div>
+              <div class="bf-pcard__ft">
+                <span class="bf-pcard__dots" aria-hidden="true">{%- for d in (1..bf_hero_count) -%}<i{% if d == bf_hero_i %} class="is-on"{% endif %}></i>{%- endfor -%}</span>
+                <a href="{{ bf_hero_p.url }}">{{ block.settings.card_link_text | default: 'View product' }} &rsaquo;</a>
+              </div>
+            </div>
+          {%- endif -%}
+        {%- endfor -%}
+      </div>
+
+      {%- unless bf_hero_js_done -%}
+        {%- assign bf_hero_js_done = true -%}
+        <script>
+          (function () {
+            if (window.__bfHeroInit) return;
+            window.__bfHeroInit = true;
+            var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            // This script sits inside the first slide, so it runs before the
+            // other slides are parsed: decide once the whole document is in.
+            function setup() { document.querySelectorAll('[data-bf-pcards]').forEach(setupCard); }
+            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setup); else setup();
+            function setupCard(wrap) {
+              var cards = wrap.querySelectorAll('[data-bf-pcard]');
+              if (cards.length < 2 || reduce) return;
+              var idx = 0;
+              function show(n) {
+                idx = n % cards.length;
+                wrap.classList.add('is-switching');
+                setTimeout(function () {
+                  for (var i = 0; i < cards.length; i++) cards[i].classList.toggle('is-on', i === idx);
+                  wrap.classList.remove('is-switching');
+                }, 220);
+              }
+              var slide = wrap.closest('.hero-slider__slide');
+              var slider = slide && slide.closest('[data-hero-slider]');
+              var siblings = slider ? slider.querySelectorAll('.hero-slider__slide').length : 1;
+              if (siblings > 1 && window.MutationObserver) {
+                // The slider hides a slide with display:none when it leaves and
+                // shows it again when it returns: each return is the cue.
+                var wasAway = false;
+                new MutationObserver(function () {
+                  var away = slide.style.display === 'none';
+                  if (away) wasAway = true;
+                  else if (wasAway) { wasAway = false; show(idx + 1); }
+                }).observe(slide, { attributes: true, attributeFilter: ['style'] });
+              } else {
+                var paused = false;
+                wrap.addEventListener('mouseenter', function () { paused = true; });
+                wrap.addEventListener('mouseleave', function () { paused = false; });
+                setInterval(function () { if (!paused && !document.hidden) show(idx + 1); }, 4500);
+              }
+            }
+          })();
+        </script>
+      {%- endunless -%}
+    {%- endif -%}
+  </div>
+{%- endif -%}

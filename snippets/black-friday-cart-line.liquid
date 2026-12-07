@@ -1,0 +1,42 @@
+{% comment %}
+  Black Friday "You pay at checkout" box under a cart-drawer line
+  (sections/cart-drawer.liquid), with the licence note on Rx lines.
+  Include black-friday-state first; renders nothing unless bf_active.
+
+  The figure is the LINE total (quantity x price), like Shopify charges.
+  Once the Black Friday discount is on the line (matched by its title, see
+  Theme settings > Black Friday > Cart drawer) it shows the real
+  final_line_price; before that it is the estimate: line minus percent-of-line
+  rounded half up. assets/cart-drawer.js keeps it current.
+
+  @param item {LineItem}
+{% endcomment %}
+{%- if bf_active and settings.bf_cart_lines_enabled -%}
+  {%- comment -%} Only the Black Friday discount counts (found by its title); the store's other automatic discounts do not. {%- endcomment -%}
+  {%- assign bf_cl_match = settings.bf_discount_match | default: 'Black Friday' | downcase -%}
+  {%- assign bf_cl_applied = 0 -%}
+  {%- for bf_cl_alloc in item.line_level_discount_allocations -%}
+    {%- assign bf_cl_title = bf_cl_alloc.discount_application.title | downcase -%}
+    {%- if bf_cl_title contains bf_cl_match -%}{%- assign bf_cl_applied = bf_cl_applied | plus: bf_cl_alloc.amount -%}{%- endif -%}
+  {%- endfor -%}
+  {%- if bf_cl_applied > 0 -%}
+    {%- assign bf_cl_pay = item.final_line_price -%}
+  {%- else -%}
+    {%- assign bf_cl_off = item.original_line_price | times: bf_percent | plus: 50 | divided_by: 100 -%}
+    {%- assign bf_cl_pay = item.original_line_price | minus: bf_cl_off -%}
+  {%- endif -%}
+  {%- assign bf_cl_rx = false -%}
+  {%- if item.product.tags contains 'doctor-only' -%}{%- assign bf_cl_rx = true -%}{%- endif -%}
+  {%- assign bf_cl_t = item.product.title | downcase -%}
+  {%- if bf_cl_t contains '(rx)' -%}{%- assign bf_cl_rx = true -%}{%- endif -%}
+  <div class="bf-yp bf-yp--wide cart-drawer__bf-line" data-cart-bf-line data-bf-percent="{{ bf_percent }}" data-bf-match="{{ bf_cl_match | escape }}">
+    <span class="bf-yp__lb"><small>{{ settings.bf_card_label | default: 'Black Friday' }}</small><strong><i class="bf-plus" aria-hidden="true"></i>{{ bf_extra_text }}</strong></span>
+    <b class="bf-yp__pay"><em>{{ settings.bf_card_price_label_wide | default: 'You pay at checkout' }}</em><span data-cart-bf-line-value>{{ bf_cl_pay | money }}</span></b>
+  </div>
+  {%- if bf_cl_rx -%}
+    <div class="cart-drawer__bf-rx">
+      <span class="cart-drawer__bf-lic"><span aria-hidden="true">🔒</span> Medical License Required</span>
+      {%- if settings.bf_cart_rx_note != blank -%}<span class="cart-drawer__bf-ship">{{ settings.bf_cart_rx_note }}</span>{%- endif -%}
+    </div>
+  {%- endif -%}
+{%- endif -%}

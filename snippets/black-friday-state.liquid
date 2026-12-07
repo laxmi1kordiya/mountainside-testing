@@ -1,0 +1,59 @@
+{% comment %}
+  Black Friday sale state. INCLUDE this (not render) so the assigns land in
+  the caller's scope. Driven by Theme settings > Black Friday.
+
+    bf_active      - true while the sale is on: master switch AND inside the
+                     schedule (start/end date+time, US Eastern by default)
+    bf_percent     - extra percent off, integer (10)
+    bf_remain      - 100 - bf_percent (90), for "price | times: bf_remain | divided_by: 100"
+    bf_end_label   - "Fri, Dec 4" from the end date (blank without one)
+    bf_extra_text  - "10% extra"   (bf_card_extra_text with {percent} filled)
+    bf_ends_text   - "Ends Fri, Dec 4" (bf_ends_label with {end_date} filled; blank without an end date)
+
+  Price maths, same as Shopify's per-line rounding: the discount is percent of
+  the price rounded half up, you pay = price minus that.
+    off = price | times: bf_percent | plus: 50 | divided_by: 100
+    pay = price | minus: off
+
+  Dates are compared as unix timestamps. A date that fails to parse yields 0
+  and is ignored, so a typo never switches the sale off (or on) by accident:
+  the master switch always wins.
+{% endcomment %}
+{%- unless bf_state_ready -%}
+  {%- assign bf_state_ready = true -%}
+  {%- assign bf_percent = settings.bf_percent | default: 10 | plus: 0 -%}
+  {%- if bf_percent < 1 -%}{%- assign bf_percent = 10 -%}{%- endif -%}
+  {%- assign bf_remain = 100 | minus: bf_percent -%}
+  {%- assign bf_pct_str = bf_percent | append: '' -%}
+  {%- assign bf_tz = settings.bf_tz_offset | default: '-05:00' | strip -%}
+  {%- if bf_tz == blank -%}{%- assign bf_tz = '-05:00' -%}{%- endif -%}
+
+  {%- assign bf_end_label = '' -%}
+  {%- if settings.bf_end_date != blank -%}
+    {%- assign bf_end_label = settings.bf_end_date | strip | date: '%a, %b %-d' -%}
+  {%- endif -%}
+
+  {%- assign bf_active = false -%}
+  {%- if settings.bf_enabled -%}
+    {%- assign bf_active = true -%}
+    {%- assign bf_now = 'now' | date: '%s' | plus: 0 -%}
+
+    {%- if settings.bf_start_date != blank -%}
+      {%- assign bf_t = settings.bf_start_time | default: '00:00' | strip -%}
+      {%- if bf_t == blank -%}{%- assign bf_t = '00:00' -%}{%- endif -%}
+      {%- assign bf_start_ts = settings.bf_start_date | strip | append: 'T' | append: bf_t | append: ':00' | append: bf_tz | date: '%s' | plus: 0 -%}
+      {%- if bf_start_ts > 0 and bf_now < bf_start_ts -%}{%- assign bf_active = false -%}{%- endif -%}
+    {%- endif -%}
+
+    {%- if settings.bf_end_date != blank -%}
+      {%- assign bf_t = settings.bf_end_time | default: '23:59' | strip -%}
+      {%- if bf_t == blank -%}{%- assign bf_t = '23:59' -%}{%- endif -%}
+      {%- assign bf_end_ts = settings.bf_end_date | strip | append: 'T' | append: bf_t | append: ':59' | append: bf_tz | date: '%s' | plus: 0 -%}
+      {%- if bf_end_ts > 0 and bf_now > bf_end_ts -%}{%- assign bf_active = false -%}{%- endif -%}
+    {%- endif -%}
+  {%- endif -%}
+
+  {%- assign bf_extra_text = settings.bf_card_extra_text | default: '{percent}% extra' | replace: '{percent}', bf_pct_str -%}
+  {%- assign bf_ends_text = settings.bf_ends_label | default: 'Ends {end_date}' | replace: '{end_date}', bf_end_label -%}
+  {%- if bf_end_label == blank -%}{%- assign bf_ends_text = '' -%}{%- endif -%}
+{%- endunless -%}

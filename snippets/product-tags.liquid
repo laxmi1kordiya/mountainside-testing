@@ -1,0 +1,55 @@
+{%- if product != blank -%}
+  {%- assign product_tags = product.metafields.custom.product_tags.value -%}
+
+  {%- if product_tags != blank and product_tags.size > 0 -%}
+    <div class="product-tags" {{ block.shopify_attributes }}>
+      <div class="product-tags__list">
+        {%- for tag in product_tags -%}
+          <span
+            class="product-tag"
+            style="
+              --tag-bg-color: {{ block.settings.background_color }};
+              --tag-text-color: {{ block.settings.text_color }};
+              --tag-border-radius: {{ block.settings.border_radius }}px;
+              --tag-font-size: {{ block.settings.font_size }}px;
+              --tag-font-weight: {{ block.settings.font_weight }};
+              --tag-padding-vertical: {{ block.settings.padding_vertical }}px;
+              --tag-padding-horizontal: {{ block.settings.padding_horizontal }}px;
+              --tag-border-width: {{ block.settings.border_width }}px;
+              --tag-border-style: {{ block.settings.border_style }};
+              --tag-border-color: {{ block.settings.border_color }};
+            "
+          >
+            {{ tag }}
+          </span>
+        {%- endfor -%}
+      </div>
+    </div>
+
+    <style>
+      .product-tags {
+        margin: {{ block.settings.margin_top }}px 0 {{ block.settings.margin_bottom }}px;
+      }
+      .product-tags__list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: {{ block.settings.gap }}px;
+        align-items: center;
+        margin-bottom: 10px;
+      }
+      .product-tag {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background-color: var(--tag-bg-color);
+        color: var(--tag-text-color);
+        border-radius: var(--tag-border-radius);
+        font-size: var(--tag-font-size);
+        font-weight: var(--tag-font-weight);
+        padding: var(--tag-padding-vertical) var(--tag-padding-horizontal);
+        border: var(--tag-border-width) var(--tag-border-style) var(--tag-border-color);
+        line-height: 1.2;
+      }
+    </style>
+  {%- endif -%}
+{%- endif -%}

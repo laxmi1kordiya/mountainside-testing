@@ -1,0 +1,382 @@
+/*
+ * ------------------------------------------------------------
+ * IMPORTANT: The contents of this file are auto-generated.
+ *
+ * This file may be updated by the Shopify admin theme editor
+ * or related systems. Please exercise caution as any changes
+ * made to this file may be overwritten.
+ * ------------------------------------------------------------
+ */
+{
+  "sections": {
+    "hero": {
+      "type": "mck-hero",
+      "blocks": {
+        "tick_2": {
+          "type": "tick",
+          "settings": {
+            "text": "Prices are public, no login or sales call needed"
+          }
+        },
+        "tick_3": {
+          "type": "tick",
+          "settings": {
+            "text": "No minimum order and no contract"
+          }
+        },
+        "tick_1": {
+          "type": "tick",
+          "settings": {
+            "text": "Net 30 terms for qualified practices"
+          }
+        },
+        "forms_inline_mck": {
+          "type": "shopify://apps/forms/blocks/inline/8744a304-fcb1-4347-b211-bb6b4759a76a",
+          "settings": {
+            "form_id": "1271377",
+            "text_color": "#10201a",
+            "button_background_color": "#0f6b4f",
+            "button_label_color": "#ffffff",
+            "links_color": "#0f6b4f",
+            "errors_color": "#e02229",
+            "text_alignment": "left",
+            "form_alignment": "left",
+            "padding_top": 0,
+            "padding_bottom": 8,
+            "padding_right": 2,
+            "padding_left": 2
+          }
+        }
+      },
+      "block_order": [
+        "tick_2",
+        "tick_3",
+        "tick_1",
+        "forms_inline_mck"
+      ],
+      "settings": {
+        "show_breadcrumb": true,
+        "breadcrumb_label": "Switching medical suppliers",
+        "chip": "For independent practices · Updated Nov 2026",
+        "heading_before": "Switching medical suppliers? We make it easy",
+        "heading_highlight": "",
+        "heading_after": "",
+        "lead": "<p>It's easy. Send us the last invoice from your current supplier. We'll match every item and send your prices in 1 business day. Every price is public, and there's no minimum order.</p>",
+        "btn1_label": "",
+        "btn1_link": "",
+        "btn2_label": "",
+        "btn2_link": "",
+        "phone_text": "",
+        "phone": "",
+        "form_mode": "app",
+        "recipient_email": "",
+        "app_show_heading": false,
+        "email_subject": "New order list: McKesson alternative page",
+        "captcha": false,
+        "form_tag": "Free · No obligation",
+        "form_heading": "Get your order list priced in 1 business day",
+        "form_text": "Tell us what you order from McKesson today. We match every item and email your prices.",
+        "upload_label": "Drop your file or tap to upload",
+        "upload_hint": "PDF, CSV, Excel, or photo · up to 10 MB",
+        "paste_label": "Paste your order list",
+        "paste_placeholder": "Item names, McKesson #, quantities…",
+        "rx_label": "We order Rx items. Please set up licence verification too.",
+        "rx_checked": true,
+        "submit_label": "Get my free price list",
+        "fine_print": "Your file is used only to build your quote. We never share it.",
+        "success_heading": "Got it. Your prices are on the way.",
+        "success_text": "Expect an email with every item matched and a ready-to-pay cart by"
+      }
+    },
+    "trust": {
+      "type": "mck-trust",
+      "blocks": {
+        "item_1": {
+          "type": "item",
+          "settings": {
+            "icon": "calendar",
+            "title": "Since 2002",
+            "text": "Family run, Marcy, NY"
+          }
+        },
+        "item_2": {
+          "type": "item",
+          "settings": {
+            "icon": "shield",
+            "title": "Veteran-owned",
+            "text": "Certified SDVOSB small business"
+          }
+        },
+        "item_3": {
+          "type": "item",
+          "settings": {
+            "icon": "bag",
+            "title": "No minimum order",
+            "text": "Order one box or one pallet"
+          }
+        },
+        "item_4": {
+          "type": "item",
+          "settings": {
+            "icon": "truck",
+            "title": "Free shipping",
+            "text": "On orders over $125"
+          }
+        },
+        "item_5": {
+          "type": "item",
+          "settings": {
+            "icon": "phone",
+            "title": "Real people",
+            "text": "1-888-687-4334"
+          }
+        }
+      },
+      "block_order": [
+        "item_1",
+        "item_2",
+        "item_3",
+        "item_4",
+        "item_5"
+      ],
+      "settings": {}
+    },
+    "products": {
+      "type": "mck-products",
+      "blocks": {
+        "col_1": {
+          "type": "top_collection",
+          "settings": {
+            "collection": "wound-care",
+            "label": "Wound care"
+          }
+        },
+        "col_2": {
+          "type": "top_collection",
+          "settings": {
+            "collection": "gloves",
+            "label": "Gloves"
+          }
+        },
+        "col_3": {
+          "type": "top_collection",
+          "settings": {
+            "collection": "phlebotomy-supplies",
+            "label": "Phlebotomy"
+          }
+        },
+        "col_4": {
+          "type": "top_collection",
+          "settings": {
+            "collection": "injection-syringes",
+            "label": "Syringes & needles"
+          }
+        },
+        "col_5": {
+          "type": "top_collection",
+          "settings": {
+            "collection": "rapid-strep-test-kits",
+            "label": "Rapid tests"
+          }
+        },
+        "col_6": {
+          "type": "top_collection",
+          "settings": {
+            "collection": "best-selling",
+            "label": "Best sellers"
+          }
+        }
+      },
+      "block_order": [
+        "col_1",
+        "col_2",
+        "col_3",
+        "col_4",
+        "col_5",
+        "col_6"
+      ],
+      "settings": {
+        "eyebrow": "Same products you use today",
+        "heading": "Find the products you already order",
+        "text": "Type a product name, or the part number from your current invoice.",
+        "show_search": true,
+        "search_placeholder": "Search Products",
+        "brand_filter": "",
+        "chips_label": "Popular:",
+        "no_results": "<p>Not shown here? <a href=\"#mck-quote\">Send us your list</a> and we'll find it.</p>",
+        "collections_label": "Top collections:",
+        "note": "",
+        "source": "collection",
+        "vendor": "McKesson",
+        "sort": "best-selling",
+        "collection": "best-selling",
+        "limit": 12,
+        "grid_heading": "Top products practices reorder",
+        "grid_text": "Real Mountainside prices. Add to cart, no account needed.",
+        "see_all_label": "See all best sellers",
+        "footnote": ""
+      }
+    },
+    "steps": {
+      "type": "mck-steps",
+      "blocks": {
+        "step_1": {
+          "type": "step",
+          "settings": {
+            "title": "Send your list",
+            "text": "<p>Upload the last invoice from your current supplier, an order export, or a photo of your shelf. Or email it to sales@mountainside-medical.com.</p>",
+            "meta": "Takes 2 minutes"
+          }
+        },
+        "step_2": {
+          "type": "step",
+          "settings": {
+            "title": "We match and price it",
+            "text": "<p>Our team finds the same or equal product for every line and sends you a ready-to-pay cart.</p>",
+            "meta": "Within 1 business day"
+          }
+        },
+        "step_3": {
+          "type": "step",
+          "settings": {
+            "title": "Order your way",
+            "text": "<p>Pay by card and ship today, or use net 30 once your practice account is approved.</p>",
+            "meta": "Net 30 approval: 3 to 5 business days"
+          }
+        }
+      },
+      "block_order": [
+        "step_1",
+        "step_2",
+        "step_3"
+      ],
+      "settings": {
+        "eyebrow": "How switching works",
+        "heading": "Switch in 3 simple steps",
+        "text": "No sales meeting. No contract. Your team keeps ordering the same products.",
+        "note": "<p><strong>You don't have to leave your current supplier to try us.</strong> Many practices keep two suppliers. Start with one order and compare.</p>"
+      }
+    },
+    "compare": {
+      "type": "mck-compare",
+      "blocks": {
+        "row_1": {
+          "type": "row",
+          "settings": {
+            "question": "See prices before you sign up",
+            "us": "Yes, every price is public",
+            "them": "Prices shown after login to SupplyManager"
+          }
+        },
+        "row_2": {
+          "type": "row",
+          "settings": {
+            "question": "Minimum order",
+            "us": "None",
+            "them": "Not listed on their website"
+          }
+        },
+        "row_3": {
+          "type": "row",
+          "settings": {
+            "question": "Rx licence verification",
+            "us": "Upload once, usually checked within the hour (Mon to Fri)",
+            "them": "Process not listed on their website"
+          }
+        }
+      },
+      "block_order": [
+        "row_1",
+        "row_2",
+        "row_3"
+      ],
+      "disabled": true,
+      "settings": {
+        "eyebrow": "Side by side",
+        "heading": "Mountainside vs McKesson Medical-Surgical",
+        "text": "What a small practice actually feels day to day.",
+        "col_q": "What matters to your practice",
+        "col_us": "Mountainside Medical",
+        "col_them": "McKesson Medical-Surgical",
+        "disclaimer": "Based on public information on mckesson.com and mms.mckesson.com, checked November 20, 2026. McKesson, SupplyManager and Wellverse are trademarks of their owners. Mountainside Medical Equipment is not affiliated with McKesson Corporation or Wellverse."
+      }
+    },
+    "faq": {
+      "type": "mck-faq",
+      "blocks": {
+        "qa_1": {
+          "type": "qa",
+          "settings": {
+            "question": "Is McKesson Medical-Surgical closing?",
+            "answer": "<p>No. It is becoming a separate company called Wellverse, and its legal name is planned to change on February 1, 2027. McKesson says products, pricing and agreements are not changing. If you are reviewing your suppliers during this change, we're happy to send you a free quote to compare.</p>"
+          }
+        },
+        "qa_2": {
+          "type": "qa",
+          "settings": {
+            "question": "Are these real McKesson products?",
+            "answer": "<p>Yes. We sell genuine McKesson-brand products, the same items you see on your McKesson invoice. Mountainside Medical is an independent supplier and is not part of McKesson.</p>"
+          }
+        },
+        "qa_3": {
+          "type": "qa",
+          "settings": {
+            "question": "Do I have to stop ordering from McKesson to use you?",
+            "answer": "<p>No. Many practices keep two suppliers. Send us one order list, compare the prices, and decide.</p>"
+          }
+        },
+        "qa_4": {
+          "type": "qa",
+          "settings": {
+            "question": "How fast do you verify my medical licence?",
+            "answer": "<p>Usually within the hour, Monday to Friday, 8am to 4:30pm ET. You get an email as soon as Rx items are unlocked.</p>"
+          }
+        },
+        "qa_5": {
+          "type": "qa",
+          "settings": {
+            "question": "Is there a minimum order?",
+            "answer": "<p>No. Order a single box or a full pallet. Shipping is free on orders over $125.</p>"
+          }
+        }
+      },
+      "block_order": [
+        "qa_1",
+        "qa_2",
+        "qa_3",
+        "qa_4",
+        "qa_5"
+      ],
+      "disabled": true,
+      "settings": {
+        "eyebrow": "Questions",
+        "heading": "Before you switch",
+        "open_first": true,
+        "schema": true
+      }
+    },
+    "cta": {
+      "type": "mck-cta",
+      "disabled": true,
+      "settings": {
+        "heading": "Send your list today. Get your prices in 1 business day.",
+        "text": "Or call 1-888-687-4334 and talk to a real person.",
+        "btn_label": "Send my order list",
+        "btn_link": "",
+        "sticky": true,
+        "phone": "1-888-687-4334",
+        "sticky_call": "Call us",
+        "sticky_label": "Send my list"
+      }
+    }
+  },
+  "order": [
+    "hero",
+    "trust",
+    "products",
+    "steps",
+    "compare",
+    "faq",
+    "cta"
+  ]
+}

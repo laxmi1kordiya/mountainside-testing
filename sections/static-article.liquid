@@ -66,9 +66,22 @@
           {% endif %}
 
           {% if section.settings.show_author %}
-            <span class="article--meta-item">
-              {{ article.author }}
-            </span>
+            <div class="article--author-container">
+              {% if article.metafields.custom.author_data.value %}
+                <a href="{{ article.metafields.custom.author_data.value.author_page_url }}" class="article--author-link">
+                  {% if article.metafields.custom.author_data.value.author_image %}
+                    <img
+                      src="{{ article.metafields.custom.author_data.value.author_image | image_url: width: 48 }}"
+                      alt="{{ article.author }}"
+                      class="article--author-image"
+                    >
+                  {% endif %}
+                </a>
+                <span class="article--meta-item">
+                  {{ article.author }}
+                </span>
+              {% endif %}
+            </div>
           {% endif %}
         </div>
       {% endif %}
@@ -153,6 +166,44 @@
     </div>
   </div>
 </section>
+
+<style>
+  .article--meta{
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .article--author-container {
+    display: flex;
+    align-items: center;
+  }
+
+  .article--author-link {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-decoration: none;
+    color: inherit;
+    transition: opacity 0.3s;
+  }
+
+  .article--author-link:hover {
+    opacity: 0.7;
+  }
+
+  .article--author-image {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    object-fit: cover;
+    background: #e5e5e5;
+  }
+
+  .article--author-name {
+    font-weight: 500;
+    color: #1a1a1a;
+  }
+</style>
 
 {% schema %}
 {

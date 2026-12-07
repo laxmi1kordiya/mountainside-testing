@@ -1,0 +1,39 @@
+{%- comment -%}
+  Lazy product cards — NOT a page section. It is fetched with the Section
+  Rendering API by the home-page carousels (category-carousel, doctor-preference)
+  for every tab except the one shown first:
+
+    GET /collections/<handle>?section_id=lazy-product-cards
+
+  It renders up to 12 cards for that collection using the shared
+  product-grid-item snippet, wrapped exactly like the carousels' own markup
+  (.ccc__card > .ccc__card-list > li). assets/lazy-product-cards.js injects
+  the result and trims it to the carousel's own products-per-tab limit.
+
+  Before this, the home page rendered every tab server-side: ~690 product
+  cards and 2.2 MB of HTML that nobody saw until they clicked a tab.
+{%- endcomment -%}
+{%- comment -%}
+  Sold-out products are skipped, matching the first tab in category-carousel.liquid.
+  Loops the collection's first page so it still fills to 12 in-stock cards.
+{%- endcomment -%}
+{%- if collection != blank -%}
+  {%- assign shown_count = 0 -%}
+  {%- for product in collection.products -%}
+    {%- if product.available == false -%}{%- continue -%}{%- endif -%}
+    {%- if shown_count >= 12 -%}{%- break -%}{%- endif -%}
+    {%- assign shown_count = shown_count | plus: 1 -%}
+    <div class="ccc__card" data-ccc-card><ul class="ccc__card-list">{%- include 'product-grid-item', product: product -%}</ul></div>
+  {%- endfor -%}
+{%- endif -%}
+{% schema %}
+{
+  "name": "Lazy product cards",
+  "settings": [
+    {
+      "type": "paragraph",
+      "content": "Internal: fetched by the home-page carousels to load hidden tabs on demand. Do not add to a page."
+    }
+  ]
+}
+{% endschema %}

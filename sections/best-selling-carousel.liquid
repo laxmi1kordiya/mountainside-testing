@@ -113,7 +113,7 @@
                 <div class="best-selling-carousel__info">
                   {%- comment -%} Reviews - Using Judge.me preview badge {%- endcomment -%}
                   <div class="best-selling-carousel__reviews">
-                    <div class="jdgm-widget jdgm-preview-badge" data-id="{{ product.id }}">
+                    <div class="jdgm-widget jdgm-preview-badge{% if product.metafields.judgeme.badge != blank %} jdgm--done-setup{% endif %}" data-id="{{ product.id }}">
                       {{ product.metafields.judgeme.badge }}
                     </div>
                   </div>
@@ -138,7 +138,7 @@
                     {% assign is_rx_product = true %}
                   {% endif %}
                   {%- comment -%} Check if logged-in customer has medical license {%- endcomment -%}
-                  {% if customer and customer.tags contains 'medical-license' or customer and customer.tags contains 'licensed' or customer and customer.tags contains 'verified-professional' %}
+                  {% if customer and customer.tags contains 'doctor-only' or customer and customer.tags contains 'rx-review-approved-auto' %}
                     {% assign customer_has_license = true %}
                   {% endif %}
 
@@ -209,9 +209,28 @@
                         <span>Sold Out</span>
                       </button>
                     {% elsif is_rx_product and customer_has_license == false %}
-                      <a href="{{ product.url }}" class="btn btn--rx-required">
-                        <span>Medical License Required</span>
-                      </a>
+                      {% assign ccc_rx_state = 'verify' %}
+                      {% if customer == nil %}
+                        {% assign ccc_rx_state = 'guest' %}
+                      {% elsif customer.tags contains 'rx-review-pending' %}
+                        {% assign ccc_rx_state = 'review' %}
+                      {% endif %}
+                      <span class="ccc__license-badge"><span aria-hidden="true">🔒</span> Medical License Required</span>
+                      <button
+                        type="button"
+                        class="btn btn--add-to-cart"
+                        data-bsc-atc
+                        data-product-id="{{ product.id }}"
+                        data-variant-id="{{ product.selected_or_first_available_variant.id }}"
+                        data-grid-variants-enabled="false"
+                        {% if has_inventory_tracking %}data-inventory-quantity="{{ variant_inventory }}"{% endif %}
+                        data-rx-required="true"
+                        data-rx-state="{{ ccc_rx_state }}"
+                        data-rx-verify-url="/pages/rx-apply?return_url={{ product.url | url_encode }}"
+                        data-rx-login-url="/customer_authentication/login?return_to={{ product.url | url_encode }}"
+                      >
+                        <span>Add to Cart</span>
+                      </button>
                     {% else %}
                       <div class="bsc-qty-selector" data-bsc-qty-selector>
                         <button type="button" class="bsc-qty-btn" data-bsc-qty-decrease>-</button>
@@ -426,10 +445,10 @@
     border-radius: 3px;
   }
 
-  .badge--sale {
+  {% comment %} .badge--sale {
     background: var(--bsc-primary-color);
     color: white;
-  }
+  } {% endcomment %}
 
   .badge--bestseller {
     background: #f39c12;

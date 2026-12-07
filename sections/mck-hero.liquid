@@ -1,0 +1,245 @@
+{% comment %}
+  McKesson alternative page: hero + "send your order list" form.
+
+  Form delivery (section setting "Send form submissions"):
+    shopify  Shopify contact form. Goes to the store contact email
+             (Settings > Store details). Shopify can't attach files, so the
+             upload box is swapped for a "paste your list" box.
+    email    Any email address you type in "Send to email". Posts through
+             formsubmit.co (free, no app), which DOES email the uploaded file.
+             The first submission sends an activation email to that address:
+             click it once, then every later submission arrives.
+    app      Hide the built-in form and show a form app block instead
+             (add it from "Add block > Apps" in the theme editor).
+{% endcomment %}
+
+{{ 'mck-alt.css' | asset_url | stylesheet_tag }}
+
+{%- liquid
+  assign s = section.settings
+  assign mode = s.form_mode
+  assign recipient = s.recipient_email | strip
+  if mode == 'email' and recipient == blank
+    assign mode = 'shopify'
+    assign missing_recipient = true
+  endif
+  assign phone_digits = s.phone | remove: '-' | remove: ' ' | remove: '(' | remove: ')' | remove: '.'
+  assign form_id = 'mck-quote-' | append: section.id
+  if mode == 'email'
+    assign n_name = 'Name'
+    assign n_practice = 'Practice'
+    assign n_email = 'email'
+    assign n_phone = 'Phone'
+    assign n_rx = 'Rx licence verification'
+  else
+    assign n_name = 'contact[name]'
+    assign n_practice = 'contact[practice]'
+    assign n_email = 'contact[email]'
+    assign n_phone = 'contact[phone]'
+    assign n_rx = 'contact[rx_verification]'
+  endif
+-%}
+
+<section class="mck mck-hero" id="mck-hero-{{ section.id }}">
+  <div class="mck-wrap">
+    {%- if s.show_breadcrumb -%}
+      <nav class="mck-crumbs" aria-label="Breadcrumb"><a href="{{ routes.root_url }}">Home</a> / {{ page.title | default: s.breadcrumb_label }}</nav>
+    {%- endif -%}
+
+    <div class="mck-hero__g">
+      <div>
+        {%- if s.chip != blank -%}<span class="mck-chip"><i></i>{{ s.chip }}</span>{%- endif -%}
+        <h1 class="mck-h1">{{ s.heading_before }} {% if s.heading_highlight != blank %}<em>{{ s.heading_highlight }}</em>{% endif %} {{ s.heading_after }}</h1>
+        {%- if s.lead != blank -%}<div class="mck-lead">{{ s.lead }}</div>{%- endif -%}
+
+        {%- assign ticks = section.blocks | where: 'type', 'tick' -%}
+        {%- if ticks.size > 0 -%}
+          <ul class="mck-ticks">
+            {%- for block in ticks -%}
+              <li {{ block.shopify_attributes }}>{% render 'mck-icon', name: 'check' %}{{ block.settings.text }}</li>
+            {%- endfor -%}
+          </ul>
+        {%- endif -%}
+
+        <div class="mck-btns">
+          {%- if s.btn1_label != blank -%}
+            <a class="mck-btn mck-btn--p" href="{{ s.btn1_link | default: '#mck-quote' }}" {% if s.btn1_link == blank %}data-mck-scroll{% endif %}>{% render 'mck-icon', name: 'upload' %}{{ s.btn1_label }}</a>
+          {%- endif -%}
+          {%- if s.btn2_label != blank -%}
+            <a class="mck-btn mck-btn--s" href="{{ s.btn2_link | default: routes.account_register_url }}">{{ s.btn2_label }}</a>
+          {%- endif -%}
+        </div>
+        {%- if s.phone != blank -%}
+          <p class="mck-call">{{ s.phone_text }} <a href="tel:{{ phone_digits }}">{{ s.phone }}</a></p>
+        {%- endif -%}
+      </div>
+
+      <div id="mck-quote">
+        {%- if mode == 'app' -%}
+          {%- assign app_blocks = section.blocks | where: 'type', '@app' -%}
+          {%- if app_blocks.size > 0 -%}
+            <div class="mck-card mck-fcard mck-fcard--app">
+              {%- if s.form_tag != blank -%}<div class="mck-tag">{{ s.form_tag }}</div>{%- endif -%}
+              {%- if s.app_show_heading -%}
+                <h2>{{ s.form_heading }}</h2>
+                {%- if s.form_text != blank -%}<p class="mck-s">{{ s.form_text }}</p>{%- endif -%}
+              {%- endif -%}
+              <div class="mck-appform">
+                {%- for block in app_blocks -%}{% render block %}{%- endfor -%}
+              </div>
+            </div>
+          {%- endif -%}
+          {%- if request.design_mode -%}
+            {%- assign app_blocks = section.blocks | where: 'type', '@app' -%}
+            {%- if app_blocks.size == 0 -%}
+              <div class="mck-card mck-fcard"><p class="mck-s">Form mode is "Form app". Add your form app from <b>Add block &gt; Apps</b> in this section.</p></div>
+            {%- endif -%}
+          {%- endif -%}
+        {%- else -%}
+          <div class="mck-card mck-fcard" data-mck-form-wrap data-mode="{{ mode }}">
+
+            {%- capture form_head -%}
+              {%- if s.form_tag != blank -%}<div class="mck-tag">{{ s.form_tag }}</div>{%- endif -%}
+              <h2>{{ s.form_heading }}</h2>
+              {%- if s.form_text != blank -%}<p class="mck-s">{{ s.form_text }}</p>{%- endif -%}
+              {%- if missing_recipient and request.design_mode -%}
+                <div class="mck-err">Theme editor only: "Send to email" is empty, so this form uses the Shopify contact form for now.</div>
+              {%- endif -%}
+            {%- endcapture -%}
+
+            {%- capture fields -%}
+              <div class="mck-fg">
+                <div class="mck-fld"><label for="{{ form_id }}-n">Your name</label><input id="{{ form_id }}-n" name="{{ n_name }}" placeholder="Dr. Jane Smith" autocomplete="name" required></div>
+                <div class="mck-fld"><label for="{{ form_id }}-pr">Practice name</label><input id="{{ form_id }}-pr" name="{{ n_practice }}" placeholder="Smith Family Practice" autocomplete="organization" required></div>
+                <div class="mck-fld"><label for="{{ form_id }}-e">Work email</label><input id="{{ form_id }}-e" type="email" name="{{ n_email }}" placeholder="jane@smithfp.com" autocomplete="email" required></div>
+                <div class="mck-fld"><label for="{{ form_id }}-p">Phone</label><input id="{{ form_id }}-p" type="tel" name="{{ n_phone }}" placeholder="(555) 555-0123" autocomplete="tel"></div>
+              </div>
+              {%- if s.rx_label != blank -%}
+                <label class="mck-chk"><input type="checkbox" name="{{ n_rx }}" value="Yes" {% if s.rx_checked %}checked{% endif %}> {{ s.rx_label }}</label>
+              {%- endif -%}
+              <button class="mck-btn mck-btn--p" type="submit">{{ s.submit_label }}</button>
+              {%- if s.fine_print != blank -%}<p class="mck-fine">{{ s.fine_print }}</p>{%- endif -%}
+            {%- endcapture -%}
+
+            {%- capture ok_panel -%}
+              <div class="mck-ok">
+                <div class="ic">{% render 'mck-icon', name: 'check' %}</div>
+                <h3>{{ s.success_heading }}</h3>
+                <p>{{ s.success_text }} <b data-mck-due>tomorrow</b>.{% if s.phone != blank %} Questions? Call {{ s.phone }}.{% endif %}</p>
+              </div>
+            {%- endcapture -%}
+
+            {%- if mode == 'email' -%}
+              {%- liquid
+                assign next_url = request.origin | append: request.path | append: '?mck_sent=1#mck-quote'
+                assign subject = s.email_subject | default: 'New order list from the McKesson alternative page'
+              -%}
+              <form class="mck-form" id="{{ form_id }}" action="https://formsubmit.co/{{ recipient | escape }}" method="POST" enctype="multipart/form-data" data-mck-form>
+                {{ form_head }}
+                <input type="hidden" name="_subject" value="{{ subject | escape }}">
+                <input type="hidden" name="_next" value="{{ next_url }}">
+                <input type="hidden" name="_template" value="table">
+                <input type="hidden" name="_captcha" value="{% if s.captcha %}true{% else %}false{% endif %}">
+                <input type="hidden" name="Page" value="{{ request.origin }}{{ request.path }}">
+                <input type="text" name="_honey" class="mck-hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+                <label class="mck-drop" data-mck-drop>
+                  {% render 'mck-icon', name: 'cloud' %}
+                  <b>{{ s.upload_label }}</b>
+                  <span>{{ s.upload_hint }}</span>
+                  <input type="file" name="attachment" accept=".pdf,.csv,.xls,.xlsx,.doc,.docx,.txt,image/*" data-mck-file>
+                  <div class="mck-fn" data-mck-fn></div>
+                </label>
+                {{ fields }}
+              </form>
+              <div data-mck-ok hidden>{{ ok_panel }}</div>
+
+            {%- else -%}
+              {%- form 'contact', id: form_id, class: 'mck-form', data-mck-form: '' -%}
+                {%- if form.posted_successfully? -%}
+                  {%- assign show_ok = true -%}
+                {%- else -%}
+                  {{ form_head }}
+                  {%- if form.errors -%}<div class="mck-err">{{ form.errors | default_errors }}</div>{%- endif -%}
+                  <input type="hidden" name="contact[source]" value="{{ s.email_subject | default: 'McKesson alternative page' | escape }}">
+                  <div class="mck-fld">
+                    <label for="{{ form_id }}-list">{{ s.paste_label }}</label>
+                    <textarea id="{{ form_id }}-list" name="contact[body]" placeholder="{{ s.paste_placeholder | escape }}"></textarea>
+                  </div>
+                  {{ fields }}
+                {%- endif -%}
+              {%- endform -%}
+              {%- if show_ok -%}{{ ok_panel }}{%- endif -%}
+            {%- endif -%}
+          </div>
+        {%- endif -%}
+      </div>
+    </div>
+  </div>
+</section>
+
+<script src="{{ 'mck-alt.js' | asset_url }}" defer></script>
+
+{% schema %}
+{
+  "name": "McKesson alt: Hero + form",
+  "tag": "div",
+  "class": "mck-section",
+  "settings": [
+    { "type": "header", "content": "Hero" },
+    { "type": "checkbox", "id": "show_breadcrumb", "label": "Show breadcrumb", "default": true },
+    { "type": "text", "id": "breadcrumb_label", "label": "Breadcrumb label (fallback)", "default": "Switching from McKesson" },
+    { "type": "text", "id": "chip", "label": "Small label above heading", "default": "For independent practices · Updated Nov 2026" },
+    { "type": "text", "id": "heading_before", "label": "Heading (before highlight)", "default": "The simpler" },
+    { "type": "text", "id": "heading_highlight", "label": "Heading (green highlight)", "default": "McKesson alternative" },
+    { "type": "text", "id": "heading_after", "label": "Heading (after highlight)", "default": "for independent practices" },
+    { "type": "richtext", "id": "lead", "label": "Intro text", "default": "<p>Buy the same McKesson-brand supplies you use today. See every price without logging in. No minimum order. Start ordering today.</p>" },
+    { "type": "text", "id": "btn1_label", "label": "Button 1 label", "default": "Send my order list" },
+    { "type": "url", "id": "btn1_link", "label": "Button 1 link", "info": "Leave empty to scroll to the form." },
+    { "type": "text", "id": "btn2_label", "label": "Button 2 label", "default": "Open a practice account" },
+    { "type": "url", "id": "btn2_link", "label": "Button 2 link", "info": "Defaults to the account sign-up page." },
+    { "type": "text", "id": "phone_text", "label": "Phone line text", "default": "Prefer to talk? Call" },
+    { "type": "text", "id": "phone", "label": "Phone number", "default": "1-888-687-4334" },
+
+    { "type": "header", "content": "Form delivery" },
+    {
+      "type": "select", "id": "form_mode", "label": "Send form submissions", "default": "email",
+      "options": [
+        { "value": "email", "label": "To an email address I choose (with file upload)" },
+        { "value": "shopify", "label": "Shopify contact form (store email, no file upload)" },
+        { "value": "app", "label": "Use a form app block instead" }
+      ]
+    },
+    { "type": "text", "id": "recipient_email", "label": "Send to email", "info": "Used by the first option. The first submission sends a one-time activation email to this address from FormSubmit: click it, then all submissions arrive. After activating, you can paste the random ID FormSubmit gives you here instead of the email to hide it from the page source." },
+    { "type": "checkbox", "id": "app_show_heading", "label": "Form app: show heading + text above the app form", "default": false, "info": "Leave off when the form app shows its own title and description." },
+    { "type": "text", "id": "email_subject", "label": "Email subject", "default": "New order list: McKesson alternative page" },
+    { "type": "checkbox", "id": "captcha", "label": "Show FormSubmit captcha step", "default": false, "info": "A hidden spam trap is always on. Turn this on if you get spam." },
+
+    { "type": "header", "content": "Form text" },
+    { "type": "text", "id": "form_tag", "label": "Small label", "default": "Free · No obligation" },
+    { "type": "text", "id": "form_heading", "label": "Heading", "default": "Get your order list priced in 1 business day" },
+    { "type": "textarea", "id": "form_text", "label": "Text", "default": "Upload a McKesson invoice, a SupplyManager export, or even a phone photo of your supply shelf. We match every item and email your prices." },
+    { "type": "text", "id": "upload_label", "label": "Upload box title", "default": "Drop your file or tap to upload" },
+    { "type": "text", "id": "upload_hint", "label": "Upload box hint", "default": "PDF, CSV, Excel, or photo · up to 10 MB" },
+    { "type": "text", "id": "paste_label", "label": "List box label (Shopify form only)", "default": "Paste your order list" },
+    { "type": "text", "id": "paste_placeholder", "label": "List box placeholder (Shopify form only)", "default": "Item names, McKesson #, quantities…" },
+    { "type": "text", "id": "rx_label", "label": "Rx checkbox label", "default": "We order Rx items. Please set up licence verification too.", "info": "Leave empty to hide the checkbox." },
+    { "type": "checkbox", "id": "rx_checked", "label": "Rx checkbox ticked by default", "default": true },
+    { "type": "text", "id": "submit_label", "label": "Submit button", "default": "Get my free price list" },
+    { "type": "text", "id": "fine_print", "label": "Fine print", "default": "Your file is used only to build your quote. We never share it." },
+    { "type": "text", "id": "success_heading", "label": "Success heading", "default": "Got it. Your prices are on the way." },
+    { "type": "text", "id": "success_text", "label": "Success text (next business day is added after it)", "default": "Expect an email with every item matched and a ready-to-pay cart by" }
+  ],
+  "blocks": [
+    { "type": "tick", "name": "Check list item", "settings": [ { "type": "text", "id": "text", "label": "Text", "default": "350+ McKesson-brand products in stock" } ] },
+    { "type": "@app" }
+  ],
+  "presets": [{
+    "name": "McKesson alt: Hero + form",
+    "blocks": [
+      { "type": "tick", "settings": { "text": "350+ McKesson-brand products in stock" } },
+      { "type": "tick", "settings": { "text": "Prices are public, no login or sales call needed" } },
+      { "type": "tick", "settings": { "text": "No minimum order and no contract" } }
+    ]
+  }]
+}
+{% endschema %}

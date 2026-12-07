@@ -1,6 +1,6 @@
 {% render 'ws-critical-css' %}
 
-<style>
+{% comment %} <style>
   body > * {
     visibility: hidden;
   }
@@ -11,7 +11,12 @@
   .site-mobile-nav,
   .announcement-bar,
   .hero-slider,
-  [data-hero-slider] {
+  [data-hero-slider],
+  /* Product page LCP: reveal the main product area immediately so the gallery
+     image isn't held hidden until DOMContentLoaded (was delaying LCP). */
+  .product--container,
+  [data-product-gallery],
+  .product-gallery--image-lcp {
     visibility: visible;
   }
 </style>
@@ -22,5 +27,5 @@
 </script>
 <noscript>
   <style>body > *{visibility:visible;}</style>
-</noscript>
+</noscript> {% endcomment %}
 

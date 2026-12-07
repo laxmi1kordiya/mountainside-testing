@@ -1,1 +1,256 @@
-{"sections":{"c1fb6b77-1766-47b1-8818-2a522eb96a7e":{"type":"dynamic-search","settings":{"title":"What can we help you find? Enter Any Medical Product in the Search Bar","text":"Search for Medical Supplies, Medical Equipment and Name Brand or Generic","placeholder":"What are you looking for?      Start typing here","enable_live_search":true,"enable_live_search_images":true,"enable_live_search_articles_pages":false,"position":"center-center","show-overlay":false,"color":"#ffffff","background":"#000000","opacity":50}},"dynamic_rich_text_Lmjwpn":{"type":"dynamic-rich-text","blocks":{"text_dBzXgR":{"type":"text","settings":{"title":"","text":"","heading_size":"medium","text_alignment":"left"}}},"block_order":["text_dBzXgR"],"settings":{"width":"regular"}},"d4046b39-4832-4666-be48-9d5b9f019274":{"type":"dynamic-featured-collection","settings":{"title":"","collection":"injection-syringes","banner_color":"#ffffff"}},"a5788dc0-d8ff-4bc5-9058-f06569723f84":{"type":"dynamic-featured-collection","settings":{"title":"","collection":"gauze-tapes-bandages","banner_color":"#ffffff"}},"b81a0dca-f6b8-4cb8-b4e6-8b2bd7312fe3":{"type":"dynamic-featured-collection","settings":{"title":"","collection":"mi-paste","banner_color":"#ffffff"}},"main":{"type":"main-404","settings":{}},"static_product_recommendations_iqw6Wj":{"type":"static-product-recommendations","name":"Static Product Recommendations","settings":{"show_product_recommendations":true,"product_recommendations_heading":"You may also like"}}},"order":["c1fb6b77-1766-47b1-8818-2a522eb96a7e","dynamic_rich_text_Lmjwpn","static_product_recommendations_iqw6Wj","d4046b39-4832-4666-be48-9d5b9f019274","a5788dc0-d8ff-4bc5-9058-f06569723f84","b81a0dca-f6b8-4cb8-b4e6-8b2bd7312fe3","main"]}
+/*
+ * ------------------------------------------------------------
+ * IMPORTANT: The contents of this file are auto-generated.
+ *
+ * This file may be updated by the Shopify admin theme editor
+ * or related systems. Please exercise caution as any changes
+ * made to this file may be overwritten.
+ * ------------------------------------------------------------
+ */
+{
+  "sections": {
+    "main": {
+      "type": "main-404",
+      "blocks": {
+        "chip_syringes": {
+          "type": "chip",
+          "settings": {
+            "label": "Syringes & Needles",
+            "link": "/collections/injection-syringes"
+          }
+        },
+        "chip_wound": {
+          "type": "chip",
+          "settings": {
+            "label": "Wound Care",
+            "link": "/collections/gauze-tapes-bandages"
+          }
+        },
+        "chip_iv": {
+          "type": "chip",
+          "settings": {
+            "label": "IV Solutions",
+            "link": "/collections/iv-solutions"
+          }
+        },
+        "chip_injectables": {
+          "type": "chip",
+          "settings": {
+            "label": "Injectables",
+            "link": "/collections/injectable-medications"
+          }
+        },
+        "chip_bulk": {
+          "type": "chip",
+          "settings": {
+            "label": "Bulk / B2B",
+            "link": "/collections/bulk-medical-supplies"
+          }
+        },
+        "chip_all": {
+          "type": "chip",
+          "settings": {
+            "label": "Shop All",
+            "link": "/collections/medical-supplies"
+          }
+        },
+        "shortcut_track": {
+          "type": "shortcut",
+          "settings": {
+            "icon": "box",
+            "title": "Track my order",
+            "subtitle": "Check status & shipping",
+            "link": "/account"
+          }
+        },
+        "shortcut_bulk": {
+          "type": "shortcut",
+          "settings": {
+            "icon": "building",
+            "title": "Bulk / facility orders",
+            "subtitle": "B2B pricing & volume discounts",
+            "link": "/collections/bulk-medical-supplies"
+          }
+        },
+        "shortcut_help": {
+          "type": "shortcut",
+          "settings": {
+            "icon": "chat",
+            "title": "Talk to us",
+            "subtitle": "Live help, Mon-Fri",
+            "link": "/pages/contact-us"
+          }
+        },
+        "shortcut_home": {
+          "type": "shortcut",
+          "settings": {
+            "icon": "home",
+            "title": "Back to homepage",
+            "subtitle": "Start fresh",
+            "link": "/"
+          }
+        },
+        "cat_syringes": {
+          "type": "category",
+          "settings": {
+            "collection": "injection-syringes",
+            "title": "Syringes & Needles",
+            "icon": "syringe"
+          }
+        },
+        "cat_wound": {
+          "type": "category",
+          "settings": {
+            "collection": "gauze-tapes-bandages",
+            "title": "Wound Care",
+            "icon": "bandage"
+          }
+        },
+        "cat_iv": {
+          "type": "category",
+          "settings": {
+            "collection": "iv-solutions",
+            "title": "IV Solutions",
+            "icon": "drop"
+          }
+        },
+        "cat_meds": {
+          "type": "category",
+          "settings": {
+            "collection": "prescription-drugs-medications",
+            "title": "Medications",
+            "icon": "pill"
+          }
+        },
+        "cat_injectables": {
+          "type": "category",
+          "settings": {
+            "collection": "injectable-medications",
+            "title": "Injectables",
+            "icon": "vial"
+          }
+        },
+        "cat_phlebotomy": {
+          "type": "category",
+          "settings": {
+            "collection": "phlebotomy-supplies",
+            "title": "Phlebotomy & Diagnostics",
+            "icon": "stethoscope"
+          }
+        },
+        "trust_shipping": {
+          "type": "trust",
+          "settings": {
+            "text": "Free Shipping on Orders Over $125",
+            "icon": "truck"
+          }
+        },
+        "trust_reviews": {
+          "type": "trust",
+          "settings": {
+            "text": "16,000+ Official Reviews",
+            "icon": "star"
+          }
+        },
+        "trust_fda": {
+          "type": "trust",
+          "settings": {
+            "text": "FDA Approved",
+            "icon": "shield"
+          }
+        },
+        "trust_returns": {
+          "type": "trust",
+          "settings": {
+            "text": "30 Days Return",
+            "icon": "return"
+          }
+        },
+        "trust_customers": {
+          "type": "trust",
+          "settings": {
+            "text": "Over 500,000 customers served",
+            "icon": "users"
+          }
+        }
+      },
+      "block_order": [
+        "chip_syringes",
+        "chip_wound",
+        "chip_iv",
+        "chip_injectables",
+        "chip_bulk",
+        "chip_all",
+        "shortcut_track",
+        "shortcut_bulk",
+        "shortcut_help",
+        "shortcut_home",
+        "trust_shipping",
+        "trust_reviews",
+        "trust_fda",
+        "trust_returns",
+        "trust_customers",
+        "cat_syringes",
+        "cat_wound",
+        "cat_iv",
+        "cat_meds",
+        "cat_injectables",
+        "cat_phlebotomy"
+      ],
+      "settings": {
+        "eyebrow": "Error 404",
+        "heading": "We couldn't find that page",
+        "subtext": "The link may be broken or the product moved. No worries — search below or jump straight to what you need.",
+        "search_placeholder": "Try \"insulin syringes\", \"gauze\", \"BD needles\"…",
+        "enable_live_search": true,
+        "enable_live_search_images": true,
+        "categories_heading": "Popular categories",
+        "categories_link_label": "Browse all",
+        "categories_link": "/collections/medical-supplies",
+        "best_sellers_heading": "Best sellers",
+        "best_sellers_collection": "best-selling",
+        "best_sellers_link_label": "See all best sellers",
+        "brand_color": "#227622",
+        "accent_color": "#f8971c",
+        "surface_color": "#f4f7f2",
+        "trust_label": "Why shop with us",
+        "trust_background": "#367b36",
+        "trust_text_color": "#ffffff",
+        "trust_separator": "✦",
+        "trust_height": 40,
+        "trust_speed": 20,
+        "trust_pause_on_hover": true
+      }
+    },
+    "d4046b39-4832-4666-be48-9d5b9f019274": {
+      "type": "dynamic-featured-collection",
+      "settings": {
+        "title": "",
+        "collection": "injection-syringes",
+        "banner_color": "#ffffff"
+      }
+    },
+    "a5788dc0-d8ff-4bc5-9058-f06569723f84": {
+      "type": "dynamic-featured-collection",
+      "settings": {
+        "title": "",
+        "collection": "gauze-tapes-bandages",
+        "banner_color": "#ffffff"
+      }
+    },
+    "b81a0dca-f6b8-4cb8-b4e6-8b2bd7312fe3": {
+      "type": "dynamic-featured-collection",
+      "settings": {
+        "title": "",
+        "collection": "mi-paste",
+        "banner_color": "#ffffff"
+      }
+    }
+  },
+  "order": [
+    "main",
+    "d4046b39-4832-4666-be48-9d5b9f019274",
+    "a5788dc0-d8ff-4bc5-9058-f06569723f84",
+    "b81a0dca-f6b8-4cb8-b4e6-8b2bd7312fe3"
+  ]
+}

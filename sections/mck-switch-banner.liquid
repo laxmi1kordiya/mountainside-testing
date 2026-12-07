@@ -1,0 +1,97 @@
+{% comment %}
+  "Switching from McKesson?" strip. Used on the home page; links to the
+  McKesson vendor list and the list form on /pages/switching-from-mckesson.
+  Self-contained CSS so the home page does not load mck-alt.css.
+{% endcomment %}
+
+{%- liquid
+  assign s = section.settings
+  assign sid = section.id
+-%}
+
+<style>
+  #msb-{{ sid }}{padding:{{ s.pad_top }}px 0 {{ s.pad_bottom }}px;background:{{ s.bg }}}
+  #msb-{{ sid }} .msb{max-width:1400px;margin:0 auto;padding:0 20px;box-sizing:border-box}
+  #msb-{{ sid }} .msb-in{display:flex;align-items:center;gap:20px}
+  #msb-{{ sid }} .msb-ic{flex:0 0 auto;width:44px;height:44px;border-radius:50%;background:{{ s.accent }};color:#fff;display:flex;align-items:center;justify-content:center}
+  #msb-{{ sid }} .msb-ic svg{width:20px;height:20px;display:block}
+  #msb-{{ sid }} .msb-tx{flex:1;min-width:0;margin:0;font-size:16px;line-height:1.4;color:#2b2f2c}
+  #msb-{{ sid }} .msb-tx strong{color:{{ s.heading_color }};font-weight:700}
+  #msb-{{ sid }} .msb-bt{display:flex;gap:12px;flex:0 0 auto}
+  #msb-{{ sid }} .msb-b{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:0 22px;border-radius:999px;font-weight:700;font-size:15px;line-height:1.2;text-decoration:none;border:1.5px solid {{ s.accent }};white-space:nowrap;transition:background .15s,color .15s}
+  #msb-{{ sid }} .msb-sm{display:none}
+  #msb-{{ sid }} .msb-b--o{background:#fff;color:{{ s.accent }}}
+  #msb-{{ sid }} .msb-b--o:hover{filter:brightness(.97)}
+  #msb-{{ sid }} .msb-b--p{background:{{ s.accent }};color:#fff}
+  #msb-{{ sid }} .msb-b--p:hover{filter:brightness(.92)}
+  @media (max-width:989px){
+    #msb-{{ sid }} .msb-in{flex-wrap:wrap}
+    #msb-{{ sid }} .msb-tx{flex:1 1 calc(100% - 64px)}
+    #msb-{{ sid }} .msb-bt{flex:1 1 100%}
+    #msb-{{ sid }} .msb-b{flex:1}
+  }
+  @media (max-width:560px){
+    #msb-{{ sid }} .msb{padding:0 12px}
+    #msb-{{ sid }} .msb-in{gap:12px}
+    #msb-{{ sid }} .msb-ic{display:none}
+    #msb-{{ sid }} .msb-tx{font-size:15px;line-height:1.45;flex-basis:100%}
+    #msb-{{ sid }} .msb-bt{gap:10px}
+    #msb-{{ sid }} .msb-b{min-height:46px;padding:0 12px;font-size:15px}
+    #msb-{{ sid }} .msb-lg{display:none}
+    #msb-{{ sid }} .msb-sm{display:inline}
+  }
+</style>
+
+<div id="msb-{{ sid }}">
+  <div class="msb">
+    <div class="msb-in">
+      <span class="msb-ic" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9h13l-3.5-3.5"/><path d="M19 15H6l3.5 3.5"/></svg>
+      </span>
+      <p class="msb-tx">
+        {%- if s.heading != blank -%}<strong>{{ s.heading }}</strong> {% endif -%}
+        {{ s.text }}
+      </p>
+      {%- if s.btn1_label != blank or s.btn2_label != blank -%}
+        <div class="msb-bt">
+          {%- if s.btn1_label != blank -%}
+            <a class="msb-b msb-b--o" href="{{ s.btn1_url | default: '/collections/vendors?q=McKesson' }}">
+              {%- if s.btn1_label_mobile != blank -%}
+                <span class="msb-lg">{{ s.btn1_label }}</span><span class="msb-sm">{{ s.btn1_label_mobile }}</span>
+              {%- else -%}
+                {{ s.btn1_label }}
+              {%- endif -%}
+            </a>
+          {%- endif -%}
+          {%- if s.btn2_label != blank -%}
+            <a class="msb-b msb-b--p" href="{{ s.btn2_url | default: '/pages/switching-from-mckesson#mck-quote' }}">{{ s.btn2_label }} <span aria-hidden="true">&rarr;</span></a>
+          {%- endif -%}
+        </div>
+      {%- endif -%}
+    </div>
+  </div>
+</div>
+
+{% schema %}
+{
+  "name": "McKesson switch banner",
+  "settings": [
+    { "type": "text", "id": "heading", "label": "Bold text", "default": "Switching from McKesson?" },
+    { "type": "text", "id": "text", "label": "Text", "default": "Same McKesson-brand products, public prices, no minimum order." },
+    { "type": "header", "content": "Buttons" },
+    { "type": "text", "id": "btn1_label", "label": "Button 1 label", "default": "Shop McKesson products" },
+    { "type": "text", "id": "btn1_label_mobile", "label": "Button 1 label on phones", "default": "Shop McKesson", "info": "Shorter label so both buttons fit side by side. Empty = same as above." },
+    { "type": "url", "id": "btn1_url", "label": "Button 1 link", "info": "Empty = /collections/vendors?q=McKesson" },
+    { "type": "text", "id": "btn2_label", "label": "Button 2 label", "default": "Send my list" },
+    { "type": "url", "id": "btn2_url", "label": "Button 2 link", "info": "Empty = the list form on the Switching from McKesson page" },
+    { "type": "header", "content": "Colors" },
+    { "type": "color", "id": "accent", "label": "Accent (icon, buttons)", "default": "#3c7d3e" },
+    { "type": "color", "id": "heading_color", "label": "Bold text", "default": "#1f4d22" },
+    { "type": "color", "id": "bg", "label": "Background", "default": "#f1f7f1" },
+    { "type": "header", "content": "Spacing" },
+    { "type": "range", "id": "pad_top", "label": "Top", "min": 0, "max": 60, "step": 4, "unit": "px", "default": 16 },
+    { "type": "range", "id": "pad_bottom", "label": "Bottom", "min": 0, "max": 60, "step": 4, "unit": "px", "default": 16 }
+  ],
+  "presets": [{ "name": "McKesson switch banner" }]
+}
+{% endschema %}

@@ -1,0 +1,15 @@
+{% comment %}
+  One recommendation card for the empty cart drawer scroll grid.
+  Markup mirrors the JS-rendered .cd-rv-card so server + client cards look identical.
+  @param product {ProductDrop}
+{% endcomment %}
+{%- assign v = product.selected_or_first_available_variant -%}
+<a class="cd-rv-card" href="{{ product.url }}">
+  <span class="cd-rv-card__img">
+    {%- if product.featured_image -%}
+      <img src="{{ product.featured_image | img_url: '200x200', crop: 'center' }}" alt="{{ product.title | escape }}" loading="lazy" width="120" height="120">
+    {%- endif -%}
+  </span>
+  <span class="cd-rv-card__title">{{ product.title }}</span>
+  <span class="cd-rv-card__price">{{ v.price | money }}</span>
+</a>

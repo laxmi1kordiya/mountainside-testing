@@ -24,6 +24,7 @@
     <a
       class="article--excerpt-image"
       href="{{ article.url }}"
+      aria-label="{{ article.title | escape }}"
       tabindex="-1"
       {%
         include 'rimg',

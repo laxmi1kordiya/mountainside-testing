@@ -1,4 +1,4 @@
-{% assign shipping_text = block.settings.text | default: 'Free Shipping on orders $100' %}
+{% assign shipping_text = block.settings.text | default: 'Free Shipping on orders $125' %}
 <div class="product-shipping-info" {{ block.shopify_attributes }}>
   {% if block.settings.show_icon %}
     <div class="product-shipping-info__icon">
@@ -41,7 +41,7 @@
     display: flex;
     flex-direction: column;
     gap: 2px;
-    font-size: 14px;
+    font-size: 12.7px;
     line-height: 1.4;
     color: #2d5a3d;
   }

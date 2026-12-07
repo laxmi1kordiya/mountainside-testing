@@ -1,0 +1,22 @@
+{% comment %}
+  Records the collections the shopper opens into localStorage
+  ("msm-recent-collections"), so the "Added to cart" page can show an
+  "Inspired by your browsing history" row. Include on collection pages.
+{% endcomment %}
+
+{%- if collection != blank and collection.handle != blank -%}
+  <script>
+    (function () {
+      var KEY = 'msm-recent-collections';
+      var MAX = 10;
+      var handle = {{ collection.handle | json }};
+      try {
+        var list = JSON.parse(localStorage.getItem(KEY) || '[]');
+        list = list.filter(function (h) { return h && h !== handle; });
+        list.unshift(handle);
+        if (list.length > MAX) list = list.slice(0, MAX);
+        localStorage.setItem(KEY, JSON.stringify(list));
+      } catch (e) {}
+    })();
+  </script>
+{%- endif -%}

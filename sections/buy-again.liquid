@@ -1,0 +1,262 @@
+{% comment %}
+  Amazon-style "Buy Again" first section.
+
+  Lists products the logged-in customer has previously ordered
+  (customer.orders -> line_items), deduplicated and newest-first, rendered with
+  the theme's standard product card so quantity + Add to cart work inline.
+
+  States:
+    - Not logged in : sign-in prompt.
+    - Logged in, no reorderable products : friendly empty message.
+{% endcomment %}
+
+{%- assign ba_limit = section.settings.product_limit | default: 24 -%}
+{%- assign ba_heading = section.settings.heading | default: 'Buy Again' -%}
+
+<div class="ba">
+  <div class="ba__head">
+    <h1 class="ba__title">{{ ba_heading }}</h1>
+    {%- if section.settings.subheading != blank -%}
+      <p class="ba__sub">{{ section.settings.subheading }}</p>
+    {%- endif -%}
+  </div>
+
+
+    {%- comment -%}
+      Walk every past order (newest first) and render each unique, still-existing
+      product once. `seen` is a delimited handle list used for de-duplication
+      (Liquid has no set type); `shown` caps the total. We use line.product
+      directly rather than all_products[handle], which is limited to 20 lookups
+      per page. The cards are captured so we can fall back to the empty state
+      when none of the ordered products still exist.
+    {%- endcomment -%}
+    {%- assign seen = '' -%}
+    {%- assign shown = 0 -%}
+    {%- assign seed_handle = '' -%}
+    {%- assign seed_id = '' -%}
+    {%- capture ba_cards -%}
+      {%- for order in customer.orders -%}
+        {%- if shown >= ba_limit -%}{%- break -%}{%- endif -%}
+        {%- for line in order.line_items -%}
+          {%- if shown >= ba_limit -%}{%- break -%}{%- endif -%}
+          {%- assign p = line.product -%}
+          {%- if p == blank -%}{%- continue -%}{%- endif -%}
+          {%- assign key = '|' | append: p.handle | append: '|' -%}
+          {%- unless seen contains key -%}
+            {%- assign seen = seen | append: key -%}
+            {%- comment -%} Seed the recommendation rows from the most recent ordered product. {%- endcomment -%}
+            {%- if seed_handle == '' -%}{%- assign seed_handle = p.handle -%}{%- assign seed_id = p.id -%}{%- assign seed_product = p -%}{%- endif -%}
+            {% include 'product-grid-item', product: p, eager_images: true %}
+            {%- assign shown = shown | plus: 1 -%}
+          {%- endunless -%}
+        {%- endfor -%}
+      {%- endfor -%}
+    {%- endcapture -%}
+
+    {%- if ba_cards contains 'productgrid--item' -%}
+      <div class="ba__track" data-ba-track>
+        <ul class="productgrid--items ba__items">{{ ba_cards }}</ul>
+      </div>
+    {%- else -%}
+      <div class="ba__empty">
+        <p>You don’t have any items to buy again yet.</p>
+        <a class="ba__btn ba__btn--primary" href="{{ routes.all_products_collection_url }}">Start shopping</a>
+      </div>
+    {%- endif -%}
+
+  {%- comment -%}
+    Recommendation rows (same engine as the Added to cart page). Each row is a
+    theme-editor block populated client-side by assets/added-to-cart.js by mode.
+    Seeded from the customer's most recent ordered product so collection / brand
+    based rows stay relevant; browsing_collections / recently_viewed read the
+    shopper's localStorage and work for guests too.
+  {%- endcomment -%}
+  {%- comment -%}
+    Resolve the seed product's most specific collection (fewest products,
+    skipping catch-alls) so More items / Best sellers stay relevant. Passing
+    collection / vendor / type as data attributes lets the JS skip the extra
+    atc-seed fetch entirely.
+  {%- endcomment -%}
+  {%- assign seed_collection = '' -%}
+  {%- if seed_product != blank -%}
+    {%- assign best_col = blank -%}
+    {%- for c in seed_product.collections -%}
+      {%- if c.handle == 'all' or c.handle == 'frontpage' -%}{%- continue -%}{%- endif -%}
+      {%- if c.products_count == 0 -%}{%- continue -%}{%- endif -%}
+      {%- if best_col == blank or c.products_count < best_col.products_count -%}
+        {%- assign best_col = c -%}
+      {%- endif -%}
+    {%- endfor -%}
+    {%- if best_col == blank -%}{%- assign best_col = seed_product.collections.first -%}{%- endif -%}
+    {%- if best_col != blank -%}{%- assign seed_collection = best_col.handle -%}{%- endif -%}
+  {%- endif -%}
+  {%- if section.blocks.size > 0 -%}
+    <div class="atcp ba__recs" data-atcp
+      data-atcp-seed-handle="{{ seed_handle }}"
+      data-atcp-seed-id="{{ seed_id }}"
+      data-atcp-seed-collection="{{ seed_collection }}"
+      data-atcp-seed-vendor="{{ seed_product.vendor | escape }}"
+      data-atcp-seed-type="{{ seed_product.type | escape }}">
+      {%- for block in section.blocks -%}
+        <section class="atcp__row" data-atcp-block data-atcp-mode="{{ block.type }}" hidden {{ block.shopify_attributes }}>
+          <h2 class="atcp__row-title">{{ block.settings.title }}</h2>
+          <div class="atcp__track atcp__track--cards" data-atcp-track></div>
+        </section>
+      {%- endfor -%}
+    </div>
+  {%- endif -%}
+</div>
+
+{%- style -%}
+  .ba { max-width: 1350px; margin: 0 auto; padding: 16px 20px; }
+  .ba__head { margin-bottom: 16px; }
+  .ba__title { margin: 0; font-size: 28px; font-weight: 700; color: #0f1111; }
+  .ba__sub { margin: 4px 0 0; font-size: 14px; color: #565959; }
+
+  .ba__signin, .ba__empty {
+    background: #fff; border: 1px solid #e7e7e7; border-radius: 8px;
+    padding: 32px 24px; text-align: center; max-width: 480px;
+  }
+  .ba__signin p, .ba__empty p { margin: 0 0 16px; color: #565959; font-size: 15px; }
+  .ba__btn {
+    display: inline-block; padding: 9px 22px; border-radius: 999px; font-size: 14px;
+    font-weight: 600; text-decoration: none; border: 1px solid transparent;
+  }
+  .ba__btn--primary { background: #f7ca00; color: #0f1111; border-color: #e0b400; }
+  .ba__btn--primary:hover { background: #f0c000; }
+
+  /* Horizontal carousel of standard theme product cards */
+  .ba__track {
+    overflow-x: auto; overflow-y: hidden; padding-bottom: 10px;
+    -webkit-overflow-scrolling: touch; scroll-snap-type: x mandatory; overscroll-behavior-x: contain;
+    scrollbar-width: thin; scrollbar-color: #c9c9c9 transparent;
+  }
+  .ba__track::-webkit-scrollbar { height: 6px; }
+  .ba__track::-webkit-scrollbar-thumb { background: #c9c9c9; border-radius: 999px; }
+  /* nowrap: the theme's .productgrid--items sets flex-wrap: wrap, which stacks the cards */
+  .ba__items.productgrid--items {
+    display: flex; flex-wrap: nowrap; gap: 16px; margin: 0; padding: 0; list-style: none;
+  }
+  .ba .ba__items .productgrid--item {
+    flex: 0 0 230px; width: 230px; max-width: 230px; min-width: 0; margin: 0;
+    list-style: none; box-sizing: border-box; scroll-snap-align: start;
+  }
+  .ba__items .productitem { display: flex; flex-direction: column; height: 100%; }
+  .ba__items .productitem--buttons { margin-top: auto; display: flex; align-items: stretch; gap: 8px; }
+  .ba__items .productitem--atc-wrapper { flex: 0 0 auto; margin: 0; }
+  .ba__items .productitem--atc-btn { flex: 1 1 auto; min-width: 0; }
+
+  /* Recommendation rows (shared look with the Added to cart page) */
+  .ba__recs { margin-top: 24px; }
+  .ba__recs .atcp__row { background: #fff; border: 1px solid #e7e7e7; border-radius: 8px; padding: 16px 20px; margin-bottom: 20px; }
+  .ba__recs .atcp__row-title { margin: 0 0 14px; font-size: 21px; font-weight: 700; color: #0f1111; }
+  .ba__recs .atcp__track { gap: 16px; overflow-x: auto; padding-bottom: 8px; }
+
+  .ba__recs .atcp__track--cards { display: flex; }
+  .ba__recs .atcp__track--cards .productgrid--item {
+    flex: 0 0 210px; width: 210px; max-width: 210px; min-width: 0; margin: 0;
+    list-style: none; box-sizing: border-box;
+  }
+  .ba__recs .atcp__track--cards .productitem { display: flex; flex-direction: column; height: 100%; }
+  .ba__recs .atcp__track--cards .productitem--image { aspect-ratio: 1 / 1; overflow: hidden; }
+  .ba__recs .atcp__track--cards .productitem--image img,
+  .ba__recs .atcp__track--cards .productitem--image .rimg-canvas { width: 100%; height: 100%; object-fit: contain; }
+  .ba__recs .atcp__track--cards .productitem--description { display: none; }
+  .ba__recs .atcp__track--cards .productitem--buttons { margin-top: auto; display: flex; align-items: stretch; gap: 8px; }
+  .ba__recs .atcp__track--cards .productitem--atc-wrapper { flex: 0 0 auto; margin: 0; }
+  .ba__recs .atcp__track--cards .productitem--atc-btn { flex: 1 1 auto; min-width: 0; }
+
+
+  @media (max-width: 749px) {
+    .ba { padding: 14px 12px; }
+    .ba__title { font-size: 22px; }
+    .ba__items { gap: 10px; }
+    .ba .ba__items .productgrid--item { flex: 0 0 180px; width: 180px; max-width: 180px; }
+    .ba__items .productitem--buttons { gap: 6px; }
+    .ba__items .productitem--qty-btn { padding: 0 6px; }
+    .ba__items .productitem--qty-input { width: 26px; }
+
+    .ba__recs .atcp__row { padding: 14px 12px; }
+    .ba__recs .atcp__row-title { font-size: 17px; margin-bottom: 10px; }
+    .ba__recs .atcp__track { gap: 10px; }
+    .ba__recs .atcp__track--cards .productgrid--item { flex: 0 0 180px; width: 180px; max-width: 180px; }
+    .ba__recs .atcp__track--cards .productitem--buttons { gap: 6px; }
+    .ba__recs .atcp__track--cards .productitem--qty-btn { padding: 0 6px; }
+    .ba__recs .atcp__track--cards .productitem--qty-input { width: 26px; }
+    .productitem {padding: 10px;}
+    .ba__recs .atcp__track--cards .productitem--image { aspect-ratio: 2 / 1; overflow: hidden; }
+  }
+{%- endstyle -%}
+
+<script src="{{ 'added-to-cart.js' | asset_url }}" defer></script>
+
+{% schema %}
+{
+  "name": "Buy Again",
+  "max_blocks": 8,
+  "settings": [
+    { "type": "text", "id": "heading", "label": "Heading", "default": "Buy Again" },
+    { "type": "text", "id": "subheading", "label": "Subheading", "default": "Items you've ordered before" },
+    { "type": "range", "id": "product_limit", "label": "Max products", "min": 4, "max": 48, "step": 2, "default": 24 }
+  ],
+  "blocks": [
+    {
+      "type": "more_items",
+      "name": "More items to consider",
+      "limit": 1,
+      "settings": [
+        { "type": "paragraph", "content": "Other products in your most recent order's collection." },
+        { "type": "text", "id": "title", "label": "Heading", "default": "More items to consider" }
+      ]
+    },
+    {
+      "type": "related",
+      "name": "Products related",
+      "limit": 1,
+      "settings": [
+        { "type": "paragraph", "content": "Same brand (vendor) and product type as your most recent order." },
+        { "type": "text", "id": "title", "label": "Heading", "default": "Related to items you ordered" }
+      ]
+    },
+    {
+      "type": "browsing_collections",
+      "name": "Browsing history",
+      "limit": 1,
+      "settings": [
+        { "type": "paragraph", "content": "Products from collections the shopper recently opened." },
+        { "type": "text", "id": "title", "label": "Heading", "default": "Inspired by your browsing history" }
+      ]
+    },
+    {
+      "type": "best_sellers",
+      "name": "Best sellers",
+      "limit": 1,
+      "settings": [
+        { "type": "paragraph", "content": "Best-selling products, from your order's collection first." },
+        { "type": "text", "id": "title", "label": "Heading", "default": "Best sellers" }
+      ]
+    },
+    {
+      "type": "recently_viewed",
+      "name": "Recently viewed",
+      "limit": 1,
+      "settings": [
+        { "type": "paragraph", "content": "Exact products the shopper viewed." },
+        { "type": "text", "id": "title", "label": "Heading", "default": "Recently viewed" }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Buy Again",
+      "blocks": [
+        { "type": "more_items" },
+        { "type": "related" },
+        { "type": "browsing_collections" },
+        { "type": "best_sellers" },
+        { "type": "recently_viewed" }
+      ]
+    }
+  ]
+}
+{% endschema %}

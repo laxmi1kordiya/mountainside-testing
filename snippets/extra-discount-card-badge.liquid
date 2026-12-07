@@ -1,0 +1,30 @@
+{% comment %}
+  Product-card row for the collection extra-discount badge: "EXTRA 5%" chip,
+  the price after the extra percent, and a short note. Sits between the price
+  row and the buttons in product-grid-item.liquid. Renders nothing unless
+  extra-discount-eligibility says the product qualifies today.
+
+  @param product {Object}
+  @param price   {Number} - the card's displayed price, in cents
+{% endcomment %}
+
+{%- include 'extra-discount-eligibility', xd_product: product, xd_price: price -%}
+{%- if xd_active -%}
+  {%- comment -%}
+    The wrapper is a container-query context (assets/custom.css): the note and
+    the long chip are dropped as the card gets narrower, so the row is always
+    one line whatever the grid's column count.
+  {%- endcomment -%}
+  <div class="productitem--xd-wrap">
+  <div class="productitem--xd" data-xd-card>
+    <span class="productitem--xd-chip">
+      <span class="productitem--xd-chip-long">Extra {{ xd_percent }}%</span>
+      <span class="productitem--xd-chip-short">&minus;{{ xd_percent }}%</span>
+    </span>
+    <span class="productitem--xd-price">{{ xd_final | money }}</span>
+    {%- if settings.xd_card_note != blank -%}
+      <span class="productitem--xd-note">{{ settings.xd_card_note }}</span>
+    {%- endif -%}
+  </div>
+  </div>
+{%- endif -%}

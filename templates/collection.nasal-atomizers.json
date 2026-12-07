@@ -9,6 +9,140 @@
  */
 {
   "sections": {
+    "brand_category_gQUfw8": {
+      "type": "brand-category",
+      "blocks": {
+        "brand_Qz8xiL": {
+          "type": "brand",
+          "settings": {
+            "vendor_name": "",
+            "bw_image": "shopify://shop_images/10.png",
+            "link": "https://www.mountainside-medical.com/collections/vendors?q=Mountain%20Ice",
+            "open_new_tab": false
+          }
+        },
+        "brand_aQ8iEw": {
+          "type": "brand",
+          "settings": {
+            "vendor_name": "",
+            "bw_image": "shopify://shop_images/6_c9b7921b-e784-4053-9158-e87fe9542907.png",
+            "link": "https://www.mountainside-medical.com/collections/vendors?q=Hospira",
+            "open_new_tab": false
+          }
+        },
+        "brand_iVLndc": {
+          "type": "brand",
+          "settings": {
+            "vendor_name": "",
+            "bw_image": "shopify://shop_images/12.png",
+            "link": "https://www.mountainside-medical.com/collections/vendors?q=GC%20America",
+            "open_new_tab": false
+          }
+        },
+        "brand_CUPVxW": {
+          "type": "brand",
+          "settings": {
+            "vendor_name": "",
+            "bw_image": "shopify://shop_images/1_8f52a7a1-8291-475f-907a-c334bb426f45.png",
+            "link": "https://www.mountainside-medical.com/collections/vendors?q=B%20Braun",
+            "open_new_tab": false
+          }
+        },
+        "brand_3QX67r": {
+          "type": "brand",
+          "settings": {
+            "vendor_name": "",
+            "bw_image": "shopify://shop_images/3_23064f66-5f74-4048-af77-5adce46a1a9b.png",
+            "link": "https://www.mountainside-medical.com/collections/vendors?q=Dynarex",
+            "open_new_tab": false
+          }
+        },
+        "brand_RnkQmp": {
+          "type": "brand",
+          "settings": {
+            "vendor_name": "",
+            "bw_image": "shopify://shop_images/8.png",
+            "link": "https://www.mountainside-medical.com/collections/vendors?q=Pfizer%20Injectables",
+            "open_new_tab": false
+          }
+        },
+        "brand_a3bAHL": {
+          "type": "brand",
+          "settings": {
+            "vendor_name": "",
+            "bw_image": "shopify://shop_images/13.png",
+            "link": "https://www.mountainside-medical.com/collections/vendors?q=BD",
+            "open_new_tab": false
+          }
+        },
+        "brand_hQaNYT": {
+          "type": "brand",
+          "settings": {
+            "vendor_name": "",
+            "bw_image": "shopify://shop_images/15.png",
+            "link": "https://www.mountainside-medical.com/collections/vendors?q=perrigo",
+            "open_new_tab": false
+          }
+        },
+        "brand_krfmPq": {
+          "type": "brand",
+          "settings": {
+            "vendor_name": "",
+            "bw_image": "shopify://shop_images/Untitled_design_40.png",
+            "link": "https://www.mountainside-medical.com/collections/vendors?q=McKesson",
+            "open_new_tab": false
+          }
+        }
+      },
+      "block_order": [
+        "brand_Qz8xiL",
+        "brand_aQ8iEw",
+        "brand_iVLndc",
+        "brand_CUPVxW",
+        "brand_3QX67r",
+        "brand_RnkQmp",
+        "brand_a3bAHL",
+        "brand_hQaNYT",
+        "brand_krfmPq"
+      ],
+      "name": "Shop by Brand",
+      "settings": {
+        "eyebrow": "",
+        "title": "",
+        "subtitle": "",
+        "title_size": 26,
+        "view_all_label": "View all brands",
+        "view_all_link": "",
+        "source": "blocks",
+        "show_other_vendors": true,
+        "max_brands": 24,
+        "min_brands": 2,
+        "style": "plain",
+        "layout": "marquee",
+        "grid_scrollable": true,
+        "grid_rows": "2",
+        "marquee_speed": 35,
+        "marquee_direction": "left",
+        "marquee_rows": "1",
+        "marquee_pause": true,
+        "marquee_card_width": 120,
+        "columns_desktop": 6,
+        "columns_mobile": "2",
+        "logo_height": 32,
+        "card_radius": 10,
+        "grayscale": false,
+        "card_cta": "Shop now",
+        "accent_color": "#388138",
+        "background_color": "#ffffff",
+        "panel_bg": "#f6f7f9",
+        "card_bg": "#ffffff",
+        "card_border": "#e6eae6",
+        "title_color": "#1a1a1a",
+        "text_color": "#6b6b6b",
+        "padding_top": 12,
+        "padding_bottom": 12
+      }
+    },
     "6c2c9dd5-7199-44e9-b0ad-24b88ca4c3c3": {
       "type": "static-collection",
       "blocks": {
@@ -128,6 +262,7 @@
     }
   },
   "order": [
+    "brand_category_gQUfw8",
     "6c2c9dd5-7199-44e9-b0ad-24b88ca4c3c3",
     "aa79e2d4-e525-4b20-acb0-9c478cf6f7f5",
     "collection_description_yhFUIg",

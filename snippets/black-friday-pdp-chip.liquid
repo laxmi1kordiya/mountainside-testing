@@ -1,0 +1,19 @@
+{% comment %}
+  Black Friday "+10% extra" chip in the product-page price row, right after the
+  "29% OFF" chip (snippets/product.liquid, main pricing block and the sidebar copy).
+  Same gates as black-friday-pdp. Include black-friday-state first.
+
+  @param price {Number} selected variant price in cents
+{% endcomment %}
+{%- if bf_active and settings.bf_pdp_enabled and price > 0 -%}
+  {%- assign bf_rx = false -%}
+  {%- if product.tags contains 'doctor-only' -%}{%- assign bf_rx = true -%}{%- endif -%}
+  {%- assign bf_title_dc = product.title | downcase -%}
+  {%- if bf_title_dc contains '(rx)' -%}{%- assign bf_rx = true -%}{%- endif -%}
+  {%- assign bf_chip_blocked = false -%}
+  {%- if bf_rx and settings.bf_pdp_show_rx == false -%}{%- assign bf_chip_blocked = true -%}{%- endif -%}
+  {%- unless bf_chip_blocked -%}
+    {%- assign bf_chip_text = settings.bf_pdp_chip_text | default: '+{percent}% extra' | replace: '{percent}', bf_pct_str -%}
+    <span class="bf-xchip" data-bf-xchip><i class="bf-xchip__i" aria-hidden="true"><i class="bf-plus"></i></i><span class="bf-xchip__t">{{ bf_chip_text }}</span></span>
+  {%- endunless -%}
+{%- endif -%}

@@ -1,0 +1,48 @@
+{%- assign heading = section.settings.heading | default: 'My Wishlist' -%}
+{%- assign subtitle = section.settings.subtitle -%}
+{%- assign empty_title = section.settings.empty_title | default: 'Your wishlist is empty' -%}
+{%- assign empty_text = section.settings.empty_text | default: 'Save your favorite products by tapping the heart icon. They will appear here so you can come back to them later.' -%}
+{%- assign empty_cta_text = section.settings.empty_cta_text | default: 'Continue shopping' -%}
+{%- assign empty_cta_url = section.settings.empty_cta_url | default: '/collections/all' -%}
+
+<section class="wishlist-page" data-wishlist-page>
+  <div class="wishlist-page__header">
+    <div>
+      <h1 class="wishlist-page__title">{{ heading }}</h1>
+      {% if subtitle != blank %}
+        <p class="wishlist-page__subtitle">{{ subtitle }}</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <ul class="productgrid productgrid--rows wishlist-page__grid" data-wishlist-page-grid></ul>
+
+  <div class="wishlist-page__empty" data-wishlist-page-empty style="display:none;">
+    <div class="wishlist-page__empty-icon">
+      <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+      </svg>
+    </div>
+    <h2 class="wishlist-page__empty-title">{{ empty_title }}</h2>
+    <p class="wishlist-page__empty-text">{{ empty_text }}</p>
+    <a href="{{ empty_cta_url }}" class="wishlist-page__empty-cta">{{ empty_cta_text }}</a>
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Wishlist page",
+  "settings": [
+    { "type": "text",     "id": "heading",       "label": "Heading", "default": "My Wishlist" },
+    { "type": "text",     "id": "subtitle",      "label": "Subtitle" },
+    { "type": "header",   "content": "Empty state" },
+    { "type": "text",     "id": "empty_title",   "label": "Empty title",  "default": "Your wishlist is empty" },
+    { "type": "textarea", "id": "empty_text",    "label": "Empty message","default": "Save your favorite products by tapping the heart icon. They will appear here so you can come back to them later." },
+    { "type": "text",     "id": "empty_cta_text","label": "Empty CTA text","default": "Continue shopping" },
+    { "type": "url",      "id": "empty_cta_url", "label": "Empty CTA link" }
+  ],
+  "presets": [
+    { "name": "Wishlist page" }
+  ]
+}
+{% endschema %}

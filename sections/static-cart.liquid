@@ -78,7 +78,7 @@
               <span id='revy-cart-subtotal-label'><span id='revy-cart-subtotal-label'>{{ 'cart.general.subtotal' | t }}</span></span>
 
               <span class="money" data-cart-total>
-                <span id='revy-cart-subtotal-price'><span id='revy-cart-subtotal-price'><span class="bcpo-cart-original-total">{{ cart.total_price | money }}</span></span></span>
+                <span id='revy-cart-subtotal-price'><span id='revy-cart-subtotal-price'>{{ cart.total_price | money }}</span></span>
               </span>
             </div>
           </div>
@@ -147,7 +147,7 @@
             {%- comment -%}Display final total{%- endcomment -%}
             <div class="cart-total-final">
               <span>{{ 'cart.general.total' | t }}</span>
-              <span class="money" data-cart-total><span id='revy-cart-total-price'><span class="bcpo-cart-original-total">{{ cart.total_price | money }}</span></span></span>
+              <span class="money" data-cart-total><span id='revy-cart-total-price'>{{ cart.total_price | money }}</span></span>
             </div>
           </div>
 
@@ -383,6 +383,9 @@
 
 <div class="cart-page-wrapper">
 
+  {% comment %} Rx compliance backstop — disables checkout if cart holds a gated item and customer isn't allowed. {% endcomment %}
+  {% render 'rx-cart-guard' %}
+
   <form
     action="/cart"
     method="post"
@@ -412,7 +415,7 @@
           <div class="cart-summary-row">
             <span class="cart-summary-label">{{ 'cart.general.subtotal' | t }}</span>
             <span class="money cart-summary-value" data-cart-total>
-              <span class="bcpo-cart-original-total">{{ cart.total_price | money }}</span>
+              {{ cart.total_price | money }}
             </span>
           </div>
 
@@ -444,7 +447,7 @@
         </div>
 
         <!-- Free Shipping Progress Bar (Mobile - After Cart Summary Card) -->
-        {% assign free_shipping_threshold = 10000 %}
+        {% assign free_shipping_threshold = 12500 %}
         {% assign cart_total_cents = cart.total_price %}
         {% assign remaining_cents = free_shipping_threshold | minus: cart_total_cents %}
         {% if cart_total_cents > 0 %}
@@ -500,7 +503,7 @@
                     {% if product.tags contains 'doctor-only' or product.tags contains 'rx' or product.tags contains 'prescription' or product.tags contains 'rx-only' or product.tags contains 'medical-license' or product.type == 'Prescription' %}
                       {% assign hiddenProduct = true %}
                     {% endif %}
-                    {% if customer and customer.tags contains 'doctor-only' or customer and customer.tags contains 'medical-license' or customer and customer.tags contains 'licensed' or customer and customer.tags contains 'verified-professional' %}
+                    {% if customer and customer.tags contains 'doctor-only' or customer and customer.tags contains 'rx-review-approved-auto' %}
                       {% assign hiddenProduct = false %}
                     {% endif %}
 
@@ -540,7 +543,7 @@
                                 {% if product.compare_at_price > product.price %}
                                   <span class="cart-recommendation-compare-price">{{ product.compare_at_price | money }}</span>
                                 {% endif %}
-                                <span class="cart-recommendation-price"><span class="bcpo-cart-item-price" data-key="{{product.key}}">{{ product.price | money }}</span></span>
+                                <span class="cart-recommendation-price">{{ product.price | money }}</span>
                               </div>
                             </div>
                             <button
@@ -638,7 +641,7 @@
                           {% if product.tags contains 'doctor-only' or product.tags contains 'rx' or product.tags contains 'prescription' or product.tags contains 'rx-only' or product.tags contains 'medical-license' or product.type == 'Prescription' %}
                             {% assign hiddenProduct = true %}
                           {% endif %}
-                          {% if customer and customer.tags contains 'doctor-only' or customer and customer.tags contains 'medical-license' or customer and customer.tags contains 'licensed' or customer and customer.tags contains 'verified-professional' %}
+                          {% if customer and customer.tags contains 'doctor-only' or customer and customer.tags contains 'rx-review-approved-auto' %}
                             {% assign hiddenProduct = false %}
                           {% endif %}
 
@@ -823,7 +826,7 @@
             <div class="cart-summary-row">
               <span class="cart-summary-label">{{ 'cart.general.subtotal' | t }}</span>
               <span class="money cart-summary-value" data-cart-total>
-                <span class="bcpo-cart-original-total">{{ cart.total_price | money }}</span>
+                {{ cart.total_price | money }}
               </span>
             </div>
 
@@ -865,7 +868,7 @@
           </div>
 
           <!-- Free Shipping Progress Bar (After Cart Summary Card) -->
-          {% assign free_shipping_threshold = 10000 %}
+          {% assign free_shipping_threshold = 12500 %}
           {% assign cart_total_cents = cart.total_price %}
           {% assign remaining_cents = free_shipping_threshold | minus: cart_total_cents %}
           {% if cart_total_cents > 0 %}
@@ -920,7 +923,7 @@
                       {% if product.tags contains 'doctor-only' or product.tags contains 'rx' or product.tags contains 'prescription' or product.tags contains 'rx-only' or product.tags contains 'medical-license' or product.type == 'Prescription' %}
                         {% assign hiddenProduct = true %}
                       {% endif %}
-                      {% if customer and customer.tags contains 'doctor-only' or customer and customer.tags contains 'medical-license' or customer and customer.tags contains 'licensed' or customer and customer.tags contains 'verified-professional' %}
+                      {% if customer and customer.tags contains 'doctor-only' or customer and customer.tags contains 'rx-review-approved-auto' %}
                         {% assign hiddenProduct = false %}
                       {% endif %}
 
@@ -960,7 +963,7 @@
                                   {% if product.compare_at_price > product.price %}
                                     <span class="cart-recommendation-compare-price">{{ product.compare_at_price | money }}</span>
                                   {% endif %}
-                                  <span class="cart-recommendation-price"><span class="bcpo-cart-item-price" data-key="{{product.key}}">{{ product.price | money }}</span></span>
+                                  <span class="cart-recommendation-price">{{ product.price | money }}</span>
                                 </div>
                               </div>
                               <button
@@ -1017,7 +1020,7 @@
           <div class="cart-bottom-summary-row">
             <span class="cart-bottom-summary-label">{{ 'cart.general.subtotal' | t }}</span>
             <span class="money cart-bottom-summary-value" data-cart-total>
-              <span class="bcpo-cart-original-total">{{ cart.total_price | money }}</span>
+              {{ cart.total_price | money }}
             </span>
           </div>
         </div>
@@ -4110,7 +4113,7 @@
 (function() {
   'use strict';
 
-  const FREE_SHIPPING_THRESHOLD = 10000; // $100.00 in cents
+  const FREE_SHIPPING_THRESHOLD = 12500; // $125.00 in cents
 
   function formatMoney(cents) {
     const value = (cents / 100).toFixed(2);
@@ -5389,4 +5392,3 @@ END OF COMMENTED OUT CODE */
   }
 })();
 </script>
-<!-- bcpo done -->

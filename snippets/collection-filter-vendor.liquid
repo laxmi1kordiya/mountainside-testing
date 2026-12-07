@@ -37,7 +37,28 @@
     </div>
   </div>
 {% elsif vendors_array.size > 0 %}
-  {% comment %} Fallback: Tag-based URL vendor filter {% endcomment %}
+  {% comment %}
+    Fallback: tag-based URL filter. By default we only show vendors whose
+    handle also exists as a product tag (so clicking produces a valid filter
+    URL). But if the collection has NO vendors with matching tags at all
+    (e.g. Latex Gloves), skipping them would leave the filter empty — in
+    that case we show every vendor and let the JS fallback in custom.js
+    handle the no-tag URLs.
+  {% endcomment %}
+
+  {% comment %} Pre-check: does any vendor in this collection have a matching tag? {% endcomment %}
+  {% assign any_vendor_has_tag = false %}
+  {% for vendor in vendors_array %}
+    {% assign v_handle = vendor | handleize %}
+    {% for th in tag_handles_set %}
+      {% if th == v_handle %}
+        {% assign any_vendor_has_tag = true %}
+        {% break %}
+      {% endif %}
+    {% endfor %}
+    {% if any_vendor_has_tag %}{% break %}{% endif %}
+  {% endfor %}
+
   <div class="collection-filters__group" data-filter-group="vendor">
     <div class="collection-filters__header">
       <span class="collection-filters__title">Vendor</span>
@@ -49,15 +70,21 @@
             {% assign vendor_count = counts_array[forloop.index0] | default: 0 %}
             {% assign vendor_handle = vendor | handleize %}
 
-            {% comment %} Skip vendors whose handle doesn't exist as a tag (would lead to empty filter page) {% endcomment %}
-            {% assign vendor_has_tag = false %}
-            {% for th in tag_handles_set %}
-              {% if th == vendor_handle %}
-                {% assign vendor_has_tag = true %}
-                {% break %}
-              {% endif %}
-            {% endfor %}
-            {% unless vendor_has_tag %}{% continue %}{% endunless %}
+            {% comment %}
+              Skip vendors whose handle doesn't exist as a tag — but only
+              when at least one OTHER vendor in this collection does have a
+              matching tag. Otherwise we'd render an empty vendor filter.
+            {% endcomment %}
+            {% if any_vendor_has_tag %}
+              {% assign vendor_has_tag = false %}
+              {% for th in tag_handles_set %}
+                {% if th == vendor_handle %}
+                  {% assign vendor_has_tag = true %}
+                  {% break %}
+                {% endif %}
+              {% endfor %}
+              {% unless vendor_has_tag %}{% continue %}{% endunless %}
+            {% endif %}
 
             {% assign is_active = false %}
             {% for ath in url_active_handles %}
@@ -84,15 +111,14 @@
                 {% assign filter_url = collection.url | append: '/' | append: remove_path | append: preserved_query_string %}
               {% endif %}
             {% else %}
-              {% comment %} Add vendor: insert before tag part {% endcomment %}
-              {% if url_tag_segment_clean == '' %}
-                {% assign filter_url = collection.url | append: '/' | append: vendor_handle | append: preserved_query_string %}
+              {% comment %}
+                Vendor is single-select (a product has only one vendor) — replace
+                any currently-active vendor with this one, but preserve tags.
+              {% endcomment %}
+              {% if ordered_tag_part != '' %}
+                {% assign filter_url = collection.url | append: '/' | append: vendor_handle | append: '+' | append: ordered_tag_part | append: preserved_query_string %}
               {% else %}
-                {% assign vp = ordered_vendor_part %}
-                {% if vp == '' %}{% assign vp = vendor_handle %}
-                {% else %}{% assign vp = vp | append: '+' | append: vendor_handle %}{% endif %}
-                {% if ordered_tag_part != '' %}{% assign vp = vp | append: '+' | append: ordered_tag_part %}{% endif %}
-                {% assign filter_url = collection.url | append: '/' | append: vp | append: preserved_query_string %}
+                {% assign filter_url = collection.url | append: '/' | append: vendor_handle | append: preserved_query_string %}
               {% endif %}
             {% endif %}
 

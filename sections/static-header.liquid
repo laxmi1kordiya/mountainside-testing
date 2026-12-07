@@ -174,6 +174,19 @@
     {% endif %}
   </div>
 
+  {% if section.settings.show_wishlist_icon %}
+    {% assign wishlist_url = section.settings.wishlist_page_url | default: '/pages/wishlist' %}
+    <div class="site-header-wishlist">
+      <a class="site-header-wishlist--button" href="{{ wishlist_url }}" aria-label="View wishlist">
+        <svg class="site-header-wishlist--icon" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" fill="none">
+          <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+        </svg>
+        <span class="site-header-wishlist--count" data-wishlist-count aria-hidden="true">0</span>
+        <span class="visually-hidden">Wishlist</span>
+      </a>
+    </div>
+  {% endif %}
+
   <div class="site-header-cart">
     <a class="site-header-cart--button" href="/cart">
       <span
@@ -265,6 +278,22 @@
       "unit": "px",
       "default": 200,
       "info": "When adjusting the max-width, your logo image may disappear momentarily while a new logo image is generated"
+    },
+    {
+      "type": "header",
+      "content": "Wishlist"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_wishlist_icon",
+      "label": "Show wishlist icon in header",
+      "default": true
+    },
+    {
+      "type": "url",
+      "id": "wishlist_page_url",
+      "label": "Wishlist page",
+      "info": "Link to the page using the 'page.wishlist' template (default: /pages/wishlist)."
     },
     {
       "type": "header",

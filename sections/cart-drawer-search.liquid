@@ -1,0 +1,87 @@
+{%- comment -%}
+  Inline results for the cart drawer's top search card. Not placed in any
+  template; assets/cart-drawer.js fetches it through the Section Rendering API:
+    /search/suggest?q=<term>&resources[type]=product&resources[limit]=3&section_id=cart-drawer-search
+  Rendered here rather than built from /search/suggest.json because the JSON
+  returns an empty variants array, so there is no variant id to quick-add.
+
+  + Add only for a product with a single available variant that this customer may
+  buy. Rx-gated products (same rule as isRestrictedProduct in cart-drawer.js) for
+  an unlicensed customer get View plus an "Rx · licence needed" badge;
+  multi-variant products get Choose. Both link to the product page.
+{%- endcomment -%}
+{%- liquid
+  assign licensed = false
+  if customer.tags contains 'doctor-only' or customer.tags contains 'rx-review-approved-auto'
+    assign licensed = true
+  endif
+  assign products = predictive_search.resources.products
+  assign terms = predictive_search.terms | default: ''
+-%}
+<div class="cd-ts" data-cd-ts-payload>
+  {%- if products.size > 0 -%}
+    <ul class="cd-ts__list" role="list">
+      {%- for p in products -%}
+        {%- liquid
+          assign tags_down = p.tags | join: '|' | downcase | split: '|'
+          assign restricted = false
+          assign ptype = p.type | downcase
+          if ptype == 'prescription'
+            assign restricted = true
+          endif
+          for t in tags_down
+            if t == 'doctor-only' or t == 'rx' or t == 'prescription' or t == 'rx-only' or t == 'medical-license'
+              assign restricted = true
+            endif
+          endfor
+          assign v = p.first_available_variant
+          assign quick = false
+          if p.variants.size == 1 and v and v.available
+            assign quick = true
+          endif
+          assign rx_locked = false
+          if restricted and licensed == false
+            assign quick = false
+            assign rx_locked = true
+          endif
+        -%}
+        <li class="cd-ts__item">
+          <a class="cd-ts__thumb" href="{{ p.url }}" tabindex="-1" aria-hidden="true">
+            {%- if p.featured_image -%}
+              {{ p.featured_image | image_url: width: 120 | image_tag: width: 56, height: 56, widths: '56, 112', sizes: '56px', loading: 'lazy', alt: '' }}
+            {%- else -%}
+              <svg class="cd-ts__thumb-ph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6"></path><path d="M10 3v15a2 2 0 0 0 4 0V3"></path><path d="M10 12h4"></path></svg>
+            {%- endif -%}
+          </a>
+          <div class="cd-ts__info">
+            <a class="cd-ts__title" href="{{ p.url }}">{{ p.title | escape }}</a>
+            <span class="cd-ts__price">
+              {%- if p.price_varies -%}From {{ p.price_min | money }}{%- else -%}{{ p.price | money }}{%- endif -%}
+            </span>
+            {%- if rx_locked -%}
+              <span class="cd-ts__rx">Rx &middot; licence needed</span>
+            {%- endif -%}
+          </div>
+          {%- if quick -%}
+            <button type="button" class="cd-ts__btn cd-ts__btn--add" data-cd-ts-add data-variant-id="{{ v.id }}" aria-label="Add {{ p.title | escape }} to cart">+ Add</button>
+          {%- elsif rx_locked or p.available == false -%}
+            <a class="cd-ts__btn cd-ts__btn--choose" href="{{ p.url }}">View</a>
+          {%- else -%}
+            <a class="cd-ts__btn cd-ts__btn--choose" href="{{ p.url }}">Choose</a>
+          {%- endif -%}
+        </li>
+      {%- endfor -%}
+    </ul>
+    <a class="cd-ts__all" href="{{ routes.search_url }}?q={{ terms | url_encode }}&amp;type=product">See all results for &ldquo;{{ terms | escape }}&rdquo; &rarr;</a>
+  {%- else -%}
+    <p class="cd-ts__empty">No products found for &ldquo;{{ terms | escape }}&rdquo;.</p>
+    <a class="cd-ts__all" href="{{ routes.search_url }}?q={{ terms | url_encode }}&amp;type=product">Search the full store &rarr;</a>
+  {%- endif -%}
+</div>
+
+{% schema %}
+{
+  "name": "Cart search results",
+  "settings": []
+}
+{% endschema %}

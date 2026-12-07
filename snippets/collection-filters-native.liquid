@@ -28,6 +28,28 @@
 {% comment %} Preserve query params (price, availability, sort) but remove old filter params and page {% endcomment %}
 {% assign preserved_query = '' %}
 {% assign qs = request.query_string | default: '' %}
+
+{% comment %}
+  On legacy vendor/type listing pages (/collections/vendors?q=Vendor) Shopify does
+  NOT expose the ?q= selector in request.query_string, yet it's what scopes the page
+  to that vendor/type. Re-inject it so query-param filters (availability, sort) keep
+  the vendor/type instead of falling back to all products.
+{% endcomment %}
+{% if collection.current_vendor != blank %}
+  {% assign context_q = collection.current_vendor | url_encode | prepend: 'q=' %}
+{% elsif collection.current_type != blank %}
+  {% assign context_q = collection.current_type | url_encode | prepend: 'q=' %}
+{% else %}
+  {% assign context_q = '' %}
+{% endif %}
+{% if context_q != '' %}
+  {% if qs == blank %}
+    {% assign qs = context_q %}
+  {% else %}
+    {% assign qs = context_q | append: '&' | append: qs %}
+  {% endif %}
+{% endif %}
+
 {% if qs != blank %}
   {% assign qs_parts = qs | split: '&' %}
   {% for part in qs_parts %}
@@ -46,11 +68,27 @@
   {% assign preserved_query_string = '' %}
 {% endif %}
 
-{% comment %} Base URL with current tags (used for availability/price links) {% endcomment %}
-{% if current_tag_path != '' %}
-  {% assign tag_base_url = collection.url | append: '/' | append: current_tag_path %}
-{% else %}
-  {% assign tag_base_url = collection.url %}
+{% comment %}
+  Base URL with current tags (used for availability filter links).
+  Use request.path — the current path WITHOUT the query string. On a normal
+  collection this is /collections/handle[/tag]; on a legacy vendor/type listing
+  it is /collections/vendors (clean). collection.url on a vendor listing returns
+  the whole URL *including* ?q=Vendor, which would corrupt appended query params
+  (double "?"), so request.path is the safe base in every case.
+{% endcomment %}
+{% assign tag_base_url = request.path %}
+
+{% comment %}
+  Detect legacy vendor/type listing pages (e.g. /collections/vendors?q=B+Braun).
+  These are not real collections, so the theme's path-based tag/vendor filters
+  ("collection.url + /tag") can't build a valid URL — they produce malformed links
+  like "/collections/vendors?q=B+Braun/622275" that Shopify redirects to the home
+  page. Skip the path-based groups on these pages. Availability & price still work
+  because they use query-param URLs (?q= is preserved).
+{% endcomment %}
+{% assign path_filters_supported = true %}
+{% if collection.current_vendor != blank or collection.current_type != blank or collection.url == blank %}
+  {% assign path_filters_supported = false %}
 {% endif %}
 
 {% comment %} Calculate active filters count {% endcomment %}
@@ -196,10 +234,12 @@
   {% endif %}
 
   {% comment %} ===================== UNDERSCORE TAG GROUP FILTERS ===================== {% endcomment %}
+  {% if path_filters_supported %}
   {% render 'collection-filter-underscore-tags', url_active_handles: url_active_handles, url_tag_segment_clean: url_tag_segment_clean, ordered_tag_part: ordered_tag_part, ordered_vendor_part: ordered_vendor_part, preserved_query_string: preserved_query_string %}
+  {% endif %}
 
   {% comment %} ===================== VENDOR FILTER ===================== {% endcomment %}
-  {% if show_filter_vendor %}
+  {% if show_filter_vendor and path_filters_supported %}
   {% render 'collection-filter-vendor', vendors_array: vendors_array, counts_array: counts_array, tag_handles_set: tag_handles_set, url_active_handles: url_active_handles, url_tag_segment_clean: url_tag_segment_clean, ordered_vendor_part: ordered_vendor_part, ordered_tag_part: ordered_tag_part, preserved_query_string: preserved_query_string %}
   {% endif %}
 
@@ -209,7 +249,7 @@
   {% endif %}
 
   {% comment %} ===================== TAGS FILTER (Tag-based URL) ===================== {% endcomment %}
-  {% if show_filter_tags %}
+  {% if show_filter_tags and path_filters_supported %}
   {% render 'collection-filter-tags', vendors_array: vendors_array, types_array_for_exclusion: types_array_for_exclusion, url_active_handles: url_active_handles, url_tag_segment_clean: url_tag_segment_clean, ordered_tag_part: ordered_tag_part, ordered_vendor_part: ordered_vendor_part, preserved_query_string: preserved_query_string %}
   {% endif %}
 

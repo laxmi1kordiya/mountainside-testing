@@ -1,0 +1,36 @@
+{% comment %}
+  Black Friday on product cards (snippets/product-grid-item.liquid):
+    (default)   - price box that replaces the card price row: Retail (struck
+                  compare-at) / Sale N% off / + Black Friday extra N% / big price
+    wide: true  - featured product banner: the bigger two-row "You pay" box
+  Include black-friday-state first; renders nothing unless bf_active.
+  assets/product-card-buttons.js updates both amounts on variant change and
+  keeps the badge on one line per row (fitBfPills).
+
+  @param price {Number} current price in cents
+  @param compare_at_price {Number} compare-at in cents (Retail row only when above price)
+  @param wide  {Bool}   featured banner box
+{% endcomment %}
+{%- if bf_active and settings.bf_card_enabled and price > 0 -%}
+  {%- assign bf_yp_off = price | times: bf_percent | plus: 50 | divided_by: 100 -%}
+  {%- assign bf_yp_pay = price | minus: bf_yp_off -%}
+  {%- if wide -%}
+    {%- assign bf_yp_label = settings.bf_card_price_label_wide | default: 'You pay at checkout' -%}
+    <div class="bf-yp bf-yp--wide" data-bf-card-price data-bf-percent="{{ bf_percent }}">
+      <span class="bf-yp__lb"><small>{{ settings.bf_card_label | default: 'Black Friday' }}</small><strong><i class="bf-plus" aria-hidden="true"></i>{{ bf_extra_text }}</strong></span>
+      <b class="bf-yp__pay"><em>{{ bf_yp_label }}</em><span data-bf-card-price-value>{{ bf_yp_pay | money }}</span></b>
+    </div>
+  {%- else -%}
+    {%- assign bf_cb_cmp = compare_at_price | default: 0 -%}
+    {%- assign bf_cb_pct = 0 -%}
+    {%- if bf_cb_cmp > price -%}
+      {%- assign bf_cb_pct = bf_cb_cmp | minus: price | times: 100.0 | divided_by: bf_cb_cmp | round -%}
+    {%- endif -%}
+    <span class="bf-cb" data-bf-card-price data-bf-percent="{{ bf_percent }}">
+      <span class="bf-cb__r" data-bf-card-retail{% if bf_cb_pct == 0 %} hidden{% endif %}><span>Retail</span><s data-bf-card-retail-value>{{ bf_cb_cmp | money }}</s></span>
+      <span class="bf-cb__s"><span><span data-bf-card-sale-label>{% if bf_cb_pct > 0 %}Sale{% else %}Price{% endif %}</span> <b data-bf-card-sale-pct>{% if bf_cb_pct > 0 %}{{ bf_cb_pct }}% off{% endif %}</b></span><b data-bf-card-sale-value>{{ price | money }}</b></span>
+      <span class="bf-cb__x"><i class="bf-plus" aria-hidden="true"></i>{{ settings.bf_card_label | default: 'Black Friday' }} extra {{ bf_percent }}%</span>
+      <strong class="bf-cb__p" data-bf-card-price-value>{{ bf_yp_pay | money }}</strong>
+    </span>
+  {%- endif -%}
+{%- endif -%}

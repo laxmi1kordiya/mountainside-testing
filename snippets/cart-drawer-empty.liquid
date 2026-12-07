@@ -1,0 +1,155 @@
+{% comment %}
+  Cart drawer EMPTY state.
+  Rendered in two places in sections/cart-drawer.liquid (live + JS re-render template),
+  so it is kept here to stay identical. Pass the section in: {% render 'cart-drawer-empty', section: section %}
+  Order: 1) search  2) continue shopping  3) recently viewed (JS)  4) collections  5) free-ship + call bar
+{% endcomment %}
+<div class="cart-drawer__empty" data-cart-drawer-empty>
+  {%- comment -%}
+    Search — native product-scoped GET form to /search, identical to the header search.
+    Native submit needs no JS, so it works even if cart-drawer.js is cached/not updated.
+    data-cd-search marks it so the Rx submit-gate can explicitly ignore it.
+  {%- endcomment -%}
+  {%- comment -%} Heading + subtext now live in the drawer header (see .cart-drawer__title-empty). {%- endcomment -%}
+
+  {%- comment -%} 1. Search {%- endcomment -%}
+  <form class="cd-empty__search" action="{{ routes.search_url }}" method="get" role="search" data-cd-search>
+    <input type="hidden" name="type" value="product">
+    <button type="submit" class="cd-empty__search-icon" aria-label="Search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path>
+      </svg>
+    </button>
+    <input type="search"
+           class="cd-empty__search-input"
+           name="q"
+           value=""
+           placeholder="{{ section.settings.empty_search_placeholder | default: 'Search 30,000+ medical supplies' }}"
+           aria-label="Search products"
+           autocomplete="off"
+           enterkeyhint="search">
+  </form>
+
+  {%- comment -%}
+    2. Recommendations block. Priority:
+       a) Recently viewed  (JS, from localStorage — replaces the server fallback below)
+       b) Previous order products  (server, logged-in customers with orders)
+       c) Bestseller collection products  (server fallback)
+  {%- endcomment -%}
+  {%- liquid
+    assign rv_title = section.settings.empty_recent_title | default: 'Recently viewed'
+    assign fb_source = ''
+    assign fb_title = ''
+
+    # b) Previous order products — count available products across recent orders
+    assign order_count = 0
+    if customer and customer.orders.size > 0
+      assign seen_ids = ','
+      for order in customer.orders limit: 5
+        for line in order.line_items
+          assign p = line.product
+          if p == blank or p.available == false
+            continue
+          endif
+          assign idk = ',' | append: p.id | append: ','
+          unless seen_ids contains idk
+            assign seen_ids = seen_ids | append: p.id | append: ','
+            assign order_count = order_count | plus: 1
+          endunless
+        endfor
+      endfor
+    endif
+
+    # c) Bestseller collection (server fallback). Use the configured collection if
+    #    set; otherwise try common bestseller handles and finally 'all', so a fresh
+    #    logged-out visitor with no history always sees products.
+    assign bs = section.settings.empty_bestseller_collection
+    if bs == blank
+      assign bs_candidates = 'best-sellers,best-selling,best-selling-products,frontpage,all' | split: ','
+      for bs_h in bs_candidates
+        assign bs_try = collections[bs_h]
+        if bs_try != blank and bs_try.products.size > 0
+          assign bs = bs_try
+          break
+        endif
+      endfor
+    endif
+    assign bs_count = 0
+    if bs != blank
+      assign bs_count = bs.products.size
+    endif
+
+    if order_count > 0
+      assign fb_source = 'orders'
+      assign fb_title = section.settings.empty_orders_title | default: 'Buy it again'
+    elsif bs_count > 0
+      assign fb_source = 'bestsellers'
+      assign fb_title = section.settings.empty_bestseller_title | default: bs.title
+    endif
+  -%}
+
+  <div class="cd-empty__block" data-cd-recently{% if fb_source == blank %} hidden{% endif %}>
+    <h3 class="cd-empty__heading" data-cd-heading data-recent-label="{{ rv_title | escape }}">{{ fb_title | default: rv_title }}</h3>
+    <div class="cd-empty__scroll" data-cd-recently-track>
+      {%- if fb_source == 'orders' -%}
+        {%- assign shown = ',' -%}
+        {%- for order in customer.orders limit: 5 -%}
+          {%- for line in order.line_items -%}
+            {%- assign p = line.product -%}
+            {%- if p == blank or p.available == false -%}{%- continue -%}{%- endif -%}
+            {%- assign idk = ',' | append: p.id | append: ',' -%}
+            {%- if shown contains idk -%}{%- continue -%}{%- endif -%}
+            {%- assign shown = shown | append: p.id | append: ',' -%}
+            {%- assign scount = shown | split: ',' | size -%}
+            {%- if scount > 11 -%}{%- break -%}{%- endif -%}
+            {% render 'cart-drawer-rv-card', product: p %}
+          {%- endfor -%}
+        {%- endfor -%}
+      {%- elsif fb_source == 'bestsellers' -%}
+        {%- for p in bs.products limit: 10 -%}
+          {% render 'cart-drawer-rv-card', product: p %}
+        {%- endfor -%}
+      {%- endif -%}
+    </div>
+  </div>
+
+  {%- comment -%} 3. Continue shopping (after Recently viewed) {%- endcomment -%}
+  <a class="cd-empty__continue" href="{{ settings.continue_shopping_url | default: '/collections/all' }}">{{ 'cart.general.continue_shopping' | t }}</a>
+
+  {%- comment -%} 4. Collections {%- endcomment -%}
+  {%- if section.blocks.size > 0 -%}
+    <div class="cd-empty__block">
+      <h3 class="cd-empty__heading">{{ section.settings.empty_heading | default: 'Top Collections' }}</h3>
+      <div class="cd-empty__collections">
+        {%- for block in section.blocks -%}
+          {%- if block.type == 'collection_link' and block.settings.collection != blank -%}
+            <a href="{{ block.settings.collection.url }}" class="cd-empty__collection" {{ block.shopify_attributes }}>
+              <span>{{ block.settings.label | default: block.settings.collection.title }}</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+            </a>
+          {%- endif -%}
+        {%- endfor -%}
+      </div>
+    </div>
+  {%- endif -%}
+
+  {%- comment -%} 5. Trust / info strip {%- endcomment -%}
+  <div class="cd-empty__bar">
+    <span class="cd-empty__bar-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5z"></path><path d="M3 8v8l9 5 9-5V8"></path><path d="M12 13v8"></path><path d="M7.5 5.5l9 5"></path></svg>
+      {{ section.settings.empty_ship_text | default: 'Free ship $125+' }}
+    </span>
+    <span class="cd-empty__bar-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><path d="M9 12l2 2 4-4"></path></svg>
+      Secure checkout
+    </span>
+    <span class="cd-empty__bar-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path><path d="M3 3v5h5"></path></svg>
+      Easy returns
+    </span>
+    <span class="cd-empty__bar-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13v-1a8 8 0 0 1 16 0v1"></path><path d="M4 14a2 2 0 0 1 2-2h1v5H6a2 2 0 0 1-2-2z"></path><path d="M20 14a2 2 0 0 0-2-2h-1v5h1a2 2 0 0 0 2-2z"></path><path d="M20 17v1a3 3 0 0 1-3 3h-3"></path></svg>
+      24/7 support
+    </span>
+  </div>
+</div>

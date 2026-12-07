@@ -9,6 +9,140 @@
  */
 {
   "sections": {
+    "brand_category_gQUfw8": {
+      "type": "brand-category",
+      "blocks": {
+        "brand_Qz8xiL": {
+          "type": "brand",
+          "settings": {
+            "vendor_name": "",
+            "bw_image": "shopify://shop_images/10.png",
+            "link": "https://www.mountainside-medical.com/collections/vendors?q=Mountain%20Ice",
+            "open_new_tab": false
+          }
+        },
+        "brand_aQ8iEw": {
+          "type": "brand",
+          "settings": {
+            "vendor_name": "",
+            "bw_image": "shopify://shop_images/6_c9b7921b-e784-4053-9158-e87fe9542907.png",
+            "link": "https://www.mountainside-medical.com/collections/vendors?q=Hospira",
+            "open_new_tab": false
+          }
+        },
+        "brand_iVLndc": {
+          "type": "brand",
+          "settings": {
+            "vendor_name": "",
+            "bw_image": "shopify://shop_images/12.png",
+            "link": "https://www.mountainside-medical.com/collections/vendors?q=GC%20America",
+            "open_new_tab": false
+          }
+        },
+        "brand_CUPVxW": {
+          "type": "brand",
+          "settings": {
+            "vendor_name": "",
+            "bw_image": "shopify://shop_images/1_8f52a7a1-8291-475f-907a-c334bb426f45.png",
+            "link": "https://www.mountainside-medical.com/collections/vendors?q=B%20Braun",
+            "open_new_tab": false
+          }
+        },
+        "brand_3QX67r": {
+          "type": "brand",
+          "settings": {
+            "vendor_name": "",
+            "bw_image": "shopify://shop_images/3_23064f66-5f74-4048-af77-5adce46a1a9b.png",
+            "link": "https://www.mountainside-medical.com/collections/vendors?q=Dynarex",
+            "open_new_tab": false
+          }
+        },
+        "brand_RnkQmp": {
+          "type": "brand",
+          "settings": {
+            "vendor_name": "",
+            "bw_image": "shopify://shop_images/8.png",
+            "link": "https://www.mountainside-medical.com/collections/vendors?q=Pfizer%20Injectables",
+            "open_new_tab": false
+          }
+        },
+        "brand_a3bAHL": {
+          "type": "brand",
+          "settings": {
+            "vendor_name": "",
+            "bw_image": "shopify://shop_images/13.png",
+            "link": "https://www.mountainside-medical.com/collections/vendors?q=BD",
+            "open_new_tab": false
+          }
+        },
+        "brand_hQaNYT": {
+          "type": "brand",
+          "settings": {
+            "vendor_name": "",
+            "bw_image": "shopify://shop_images/15.png",
+            "link": "https://www.mountainside-medical.com/collections/vendors?q=perrigo",
+            "open_new_tab": false
+          }
+        },
+        "brand_krfmPq": {
+          "type": "brand",
+          "settings": {
+            "vendor_name": "",
+            "bw_image": "shopify://shop_images/Untitled_design_40.png",
+            "link": "https://www.mountainside-medical.com/collections/vendors?q=McKesson",
+            "open_new_tab": false
+          }
+        }
+      },
+      "block_order": [
+        "brand_Qz8xiL",
+        "brand_aQ8iEw",
+        "brand_iVLndc",
+        "brand_CUPVxW",
+        "brand_3QX67r",
+        "brand_RnkQmp",
+        "brand_a3bAHL",
+        "brand_hQaNYT",
+        "brand_krfmPq"
+      ],
+      "name": "Shop by Brand",
+      "settings": {
+        "eyebrow": "",
+        "title": "",
+        "subtitle": "",
+        "title_size": 26,
+        "view_all_label": "View all brands",
+        "view_all_link": "",
+        "source": "blocks",
+        "show_other_vendors": true,
+        "max_brands": 24,
+        "min_brands": 2,
+        "style": "plain",
+        "layout": "marquee",
+        "grid_scrollable": true,
+        "grid_rows": "2",
+        "marquee_speed": 35,
+        "marquee_direction": "left",
+        "marquee_rows": "1",
+        "marquee_pause": true,
+        "marquee_card_width": 120,
+        "columns_desktop": 6,
+        "columns_mobile": "2",
+        "logo_height": 32,
+        "card_radius": 10,
+        "grayscale": false,
+        "card_cta": "Shop now",
+        "accent_color": "#388138",
+        "background_color": "#ffffff",
+        "panel_bg": "#f6f7f9",
+        "card_bg": "#ffffff",
+        "card_border": "#e6eae6",
+        "title_color": "#1a1a1a",
+        "text_color": "#6b6b6b",
+        "padding_top": 12,
+        "padding_bottom": 12
+      }
+    },
     "6c2c9dd5-7199-44e9-b0ad-24b88ca4c3c3": {
       "type": "static-collection",
       "blocks": {
@@ -38,36 +172,47 @@
       ],
       "settings": {
         "show_collection_image": false,
+        "b2b_banner_desktop_link": "",
+        "b2b_banner_mobile_link": "",
         "products_per_page_range": 48,
         "sort_by": true,
         "show_by": true,
         "grid_list": true,
         "show_sidebar": true,
         "filter_style": "tags",
+        "enable_menu_accordion": true,
+        "show_related_searches": true,
+        "related_searches_title": "People Also Searched For",
+        "related_searches_max": 10,
+        "related_searches_bg": "#ffffff",
+        "related_searches_title_color": "#1a1a1a",
+        "related_searches_pill_bg": "#e8f5e9",
+        "related_searches_pill_text": "#388138",
+        "related_searches_pill_hover_bg": "#e8f5e9",
+        "related_searches_pill_hover_text": "#388138",
+        "show_active_filters_bar": false,
+        "show_filter_availability": true,
+        "show_filter_price": true,
+        "show_filter_vendor": true,
+        "show_filter_collection": true,
+        "show_filter_tags": true,
         "filter_limit": "5",
         "filter_position": "above_menus",
         "menu_depth_range": 3
       }
     },
-    "dynamic_rich_text_7DcUX6": {
-      "type": "dynamic-rich-text",
-      "blocks": {
-        "text_7LppYU": {
-          "type": "text",
-          "settings": {
-            "title": "Mi Paste – Ultimate Tooth Remineralization & Enamel Protection Toothpaste",
-            "text": "<h4>MI Paste by GC America: Professional Enamel Repair & Oral Health Enhancement</h4><p>Are you searching for the <em>best dental product</em> to strengthen enamel, protect against tooth sensitivity, and restore white spots? <strong>MI Paste by GC America</strong> is the <em>top dentist-recommended solution</em> that uses cutting-edge bioactive technology to <strong>remineralize enamel</strong> and <strong>combat tooth decay</strong> while offering protection for sensitive teeth.</p><p><strong>Mi Paste</strong> is the <em>#1 dentist-recommended</em> professional dental care product designed to <strong>remineralize teeth</strong>, protect delicate <strong>tooth enamel</strong>, soothe <strong>sensitive teeth</strong>, and <strong>prevent cavities</strong>. Infused with <strong>Recaldent™ (CPP-ACP)</strong>, a revolutionary milk-derived protein, Mi Paste helps <strong>reverse early signs of tooth decay</strong>, <strong>whiten teeth naturally</strong>, and protect against <strong>acid erosion</strong> caused by everyday foods and drinks.<br/><br/><strong>Top Benefits:</strong></p><ul><li><strong>Remineralizes tooth enamel:</strong> Replace lost minerals, repair white spot lesions, and make teeth stronger.</li><li><strong>Reduces tooth sensitivity:</strong> Soothe and protect nerve endings, offering fast and lasting relief.</li><li><strong>Protects against cavities & dental caries:</strong> Form a protective shield to prevent decay and erosion.</li><li><strong>Safe for orthodontic care:</strong> Ideal for use with <strong>braces</strong>, <strong>aligners</strong>, and after dental treatments like <strong>whitening</strong> or <strong>deep cleaning</strong>.</li><li><strong>Balances oral pH levels:</strong> Helps fight <strong>acidic plaque</strong>, supporting <strong>gum health</strong> and preventing <strong>gingivitis</strong>.</li><li><strong>Natural, fluoride-free & safe for kids:</strong> Gentle enough for daily family use.</li><li><strong>Boosts teeth whitening results:</strong> Use after whitening to reduce sensitivity and protect enamel.</li></ul><p>⭐⭐⭐⭐⭐ <em>Thousands of customers trust MI Paste to protect their smile!</em></p>",
-            "heading_size": "medium",
-            "text_alignment": "left"
-          }
-        }
-      },
-      "block_order": [
-        "text_7LppYU"
-      ],
-      "name": "Rich text",
+    "aa79e2d4-e525-4b20-acb0-9c478cf6f7f5": {
+      "type": "static-recently-viewed",
       "settings": {
-        "width": "regular"
+        "enable_recently_viewed_products": true
+      }
+    },
+    "collection_description_9Wc85V": {
+      "type": "collection-description",
+      "settings": {
+        "max_width": 1200,
+        "padding_top": 20,
+        "padding_bottom": 20
       }
     },
     "175940134684c42e5f": {
@@ -105,27 +250,13 @@
         "webrex_seo_schema_faq_section_Mwh64g"
       ],
       "settings": {}
-    },
-    "aa79e2d4-e525-4b20-acb0-9c478cf6f7f5": {
-      "type": "static-recently-viewed",
-      "settings": {
-        "enable_recently_viewed_products": true
-      }
-    },
-    "collection_description_9Wc85V": {
-      "type": "collection-description",
-      "settings": {
-        "max_width": 1200,
-        "padding_top": 20,
-        "padding_bottom": 20
-      }
     }
   },
   "order": [
+    "brand_category_gQUfw8",
     "6c2c9dd5-7199-44e9-b0ad-24b88ca4c3c3",
     "aa79e2d4-e525-4b20-acb0-9c478cf6f7f5",
     "collection_description_9Wc85V",
-    "175940134684c42e5f",
-    "dynamic_rich_text_7DcUX6"
+    "175940134684c42e5f"
   ]
 }

@@ -28,6 +28,7 @@
   }
 
   .hero-slider__slide {
+    position: relative;
     width: 100%;
     backface-visibility: hidden;
     -webkit-backface-visibility: hidden;
@@ -187,6 +188,142 @@
   }
 
   /* ============================================
+     Countdown Timer
+     ============================================ */
+  .hero-slider__countdown {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 15px 0;
+  }
+
+  /* Align the timer with the slide's content alignment */
+  .hero-slider__content--top-center .hero-slider__countdown,
+  .hero-slider__content--center-center .hero-slider__countdown,
+  .hero-slider__content--bottom-center .hero-slider__countdown {
+    justify-content: center;
+  }
+  .hero-slider__content--top-right .hero-slider__countdown,
+  .hero-slider__content--center-right .hero-slider__countdown,
+  .hero-slider__content--bottom-right .hero-slider__countdown {
+    justify-content: flex-end;
+  }
+
+  /* Floating countdown: positioned independently over the slide */
+  .hero-slider__countdown--floating {
+    position: absolute;
+    z-index: 3;
+    margin: 0;
+    pointer-events: auto;
+    max-width: calc(100% - (var(--cd-offset, 30px) * 2));
+  }
+
+  .hero-slider__countdown--top-left {
+    top: var(--cd-offset, 30px);
+    left: var(--cd-offset, 30px);
+  }
+  .hero-slider__countdown--top-center {
+    top: var(--cd-offset, 30px);
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  .hero-slider__countdown--top-right {
+    top: var(--cd-offset, 30px);
+    right: var(--cd-offset, 30px);
+  }
+  .hero-slider__countdown--center-left {
+    top: 50%;
+    left: var(--cd-offset, 30px);
+    transform: translateY(-50%);
+  }
+  .hero-slider__countdown--center-center {
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+  }
+  .hero-slider__countdown--center-right {
+    top: 50%;
+    right: var(--cd-offset, 30px);
+    transform: translateY(-50%);
+  }
+  .hero-slider__countdown--bottom-left {
+    bottom: var(--cd-offset, 30px);
+    left: var(--cd-offset, 30px);
+  }
+  .hero-slider__countdown--bottom-center {
+    bottom: var(--cd-offset, 30px);
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  .hero-slider__countdown--bottom-right {
+    bottom: var(--cd-offset, 30px);
+    right: var(--cd-offset, 30px);
+  }
+
+  /* Custom: top/right/bottom/left come from the inline style; no preset edge clamp */
+  .hero-slider__countdown--custom {
+    max-width: 100%;
+  }
+
+  /* Per-breakpoint visibility for the inline/floating copies */
+  @media (min-width: 769px) {
+    .hero-slider__countdown--hide-desktop { display: none !important; }
+  }
+  @media (max-width: 768px) {
+    .hero-slider__countdown--hide-mobile { display: none !important; }
+  }
+
+  /* Each unit is a self-contained "flip card": number on top, label inside */
+  .hero-slider__countdown-unit {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.18em;
+    width: calc(var(--cd-num-size, 32px) * 2.3);
+    height: calc(var(--cd-num-size, 32px) * 2.3);
+    padding: 0.2em 0.3em;
+    background: var(--cd-num-bg, #f4c430);
+    border-radius: var(--cd-box-radius, 12px);
+    box-sizing: border-box;
+  }
+
+  .hero-slider__countdown-num {
+    display: block;
+    font-size: var(--cd-num-size, 32px);
+    font-weight: 800;
+    line-height: 1;
+    color: var(--cd-num-color, #111111);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .hero-slider__countdown-label {
+    font-size: calc(var(--cd-num-size, 32px) * 0.26);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    white-space: nowrap;
+    color: var(--cd-label-color, #111111);
+  }
+
+  /* Colon between cards */
+  .hero-slider__countdown-sep {
+    font-size: calc(var(--cd-num-size, 32px) * 0.7);
+    font-weight: 800;
+    line-height: 1;
+    color: var(--cd-num-bg, #f4c430);
+    align-self: center;
+    /* nudge up so it visually centers on the number row, not the label */
+    margin-bottom: calc(var(--cd-num-size, 32px) * 0.28);
+  }
+
+  .hero-slider__countdown-expired {
+    font-size: var(--cd-num-size, 32px);
+    font-weight: 700;
+    color: var(--cd-num-color, #111111);
+  }
+
+  /* ============================================
      Navigation Arrows - Professional Style
      ============================================ */
   .hero-slider__arrow {
@@ -297,7 +434,7 @@
   /* ============================================
      Per-Slide Dynamic Styles
      ============================================ */
-  {% for block in blocks %}
+  {% for block in blocks %}{% if block.type == 'black_friday' %}{% continue %}{% endif %}
     {%- assign title_min_desktop = block.settings.title_font_size_mobile -%}
     {%- assign title_max_desktop = block.settings.title_font_size -%}
 
@@ -409,6 +546,42 @@
       word-wrap: break-word;
     }
 
+    /* Countdown size on mobile is driven by its own "Number size (mobile)" setting */
+    .hero-slider__countdown {
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    .hero-slider__countdown-unit {
+      width: calc(var(--cd-num-size-m, 20px) * 2.3);
+      height: calc(var(--cd-num-size-m, 20px) * 2.3);
+      padding: 0.2em 0.2em;
+    }
+    .hero-slider__countdown-num {
+      font-size: var(--cd-num-size-m, 20px);
+    }
+    .hero-slider__countdown-label {
+      font-size: calc(var(--cd-num-size-m, 20px) * 0.26);
+      letter-spacing: 1px;
+    }
+    .hero-slider__countdown-sep {
+      font-size: calc(var(--cd-num-size-m, 20px) * 0.7);
+      margin-bottom: calc(var(--cd-num-size-m, 20px) * 0.28);
+    }
+    .hero-slider__countdown-expired {
+      font-size: var(--cd-num-size-m, 20px);
+    }
+
+    /* Mobile floating positions (override desktop preset/custom offsets on small screens) */
+    .hero-slider__countdown--m-top-left { top: var(--cd-offset, 30px) !important; right: auto !important; bottom: auto !important; left: var(--cd-offset, 30px) !important; transform: none !important; }
+    .hero-slider__countdown--m-top-center { top: var(--cd-offset, 30px) !important; right: auto !important; bottom: auto !important; left: 50% !important; transform: translateX(-50%) !important; }
+    .hero-slider__countdown--m-top-right { top: var(--cd-offset, 30px) !important; right: var(--cd-offset, 30px) !important; bottom: auto !important; left: auto !important; transform: none !important; }
+    .hero-slider__countdown--m-center-left { top: 50% !important; right: auto !important; bottom: auto !important; left: var(--cd-offset, 30px) !important; transform: translateY(-50%) !important; }
+    .hero-slider__countdown--m-center-center { top: 50% !important; right: auto !important; bottom: auto !important; left: 50% !important; transform: translate(-50%, -50%) !important; }
+    .hero-slider__countdown--m-center-right { top: 50% !important; right: var(--cd-offset, 30px) !important; bottom: auto !important; left: auto !important; transform: translateY(-50%) !important; }
+    .hero-slider__countdown--m-bottom-left { top: auto !important; right: auto !important; bottom: var(--cd-offset, 30px) !important; left: var(--cd-offset, 30px) !important; transform: none !important; }
+    .hero-slider__countdown--m-bottom-center { top: auto !important; right: auto !important; bottom: var(--cd-offset, 30px) !important; left: 50% !important; transform: translateX(-50%) !important; }
+    .hero-slider__countdown--m-bottom-right { top: auto !important; right: var(--cd-offset, 30px) !important; bottom: var(--cd-offset, 30px) !important; left: auto !important; transform: none !important; }
+
     .hero-slider__arrow {
       width: 30px;
       height: 30px;
@@ -437,7 +610,7 @@
       height: 8px;
     }
 
-    {% for block in blocks %}
+    {% for block in blocks %}{% if block.type == 'black_friday' %}{% continue %}{% endif %}
       {%- assign title_min_mobile = block.settings.title_font_size_mobile | times: 0.6 | round -%}
       {%- assign title_max_mobile = block.settings.title_font_size_mobile -%}
 
@@ -499,7 +672,7 @@
       height: 6px;
     }
 
-    {% for block in blocks %}
+    {% for block in blocks %}{% if block.type == 'black_friday' %}{% continue %}{% endif %}
       {%- assign title_min_xs = block.settings.title_font_size_mobile | times: 0.5 | round -%}
       {%- assign title_max_xs = block.settings.title_font_size_mobile | times: 0.8 | round -%}
 

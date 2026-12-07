@@ -1,5 +1,8 @@
-{% comment %} Native Collection Filters CSS and JS {% endcomment %}
-{% render 'ws-defer-css', filename: 'collection-filters.css', pages: 'collection', minify: false, local: true %}
+{% comment %} Native Collection Filters CSS and JS - DEFERRED for better LCP {% endcomment %}
+{% comment %} {% render 'ws-defer-css', filename: 'collection-filters.css', pages: 'collection', minify: false, local: true %} {% endcomment %}
+<link href="{{ 'collection-filters.css' | asset_url }}" rel="stylesheet" type="text/css" media="all" defer />
+{%- comment -%} Track opened collections for the "Added to cart" browsing-history block. {%- endcomment -%}
+{% render 'recently-collections-record' %}
 
 <script
   type="application/json"
@@ -18,6 +21,227 @@
 
 {% comment %} <script src="{{ 'collection-filters.js' | asset_url }}" defer></script> {% endcomment %}
 <script src="{{ 'custom.js' | asset_url }}" defer></script>
+
+{%- comment -%}
+  Collapsible filter accordions. Groups are collapsed by default (CSS); clicking
+  a header toggles its content. State is keyed by data-filter-group and re-applied
+  after custom.js replaces the sidebar innerHTML on filter apply, so an open group
+  stays open across re-renders. Event delegation covers both the desktop sidebar
+  and the mobile drawer.
+{%- endcomment -%}
+<script>
+(function () {
+  if (window.__wsFilterAccordion) return;
+  window.__wsFilterAccordion = true;
+
+  var OPEN = Object.create(null);
+
+  function gkey(g) {
+    return g.getAttribute('data-filter-group') || '';
+  }
+  function sync(g) {
+    var h = g.querySelector('.collection-filters__header');
+    if (h) h.setAttribute('aria-expanded', g.classList.contains('is-open') ? 'true' : 'false');
+  }
+
+  document.addEventListener('click', function (e) {
+    var header = e.target.closest && e.target.closest('.collection-filters__header');
+    if (!header) return;
+    var g = header.closest('.collection-filters__group');
+    if (!g) return;
+    OPEN[gkey(g)] = g.classList.toggle('is-open');
+    sync(g);
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    var header = e.target.closest && e.target.closest('.collection-filters__header');
+    if (!header) return;
+    e.preventDefault();
+    header.click();
+  });
+
+  var seeded = false;
+  function apply(root) {
+    (root || document).querySelectorAll('.collection-filters__group').forEach(function (g) {
+      var h = g.querySelector('.collection-filters__header');
+      if (h && !h.hasAttribute('role')) {
+        h.setAttribute('role', 'button');
+        h.setAttribute('tabindex', '0');
+      }
+      // Default the price group open so its range slider measures correctly
+      // (a slider in a display:none group can't compute its width). Seeded
+      // once; after that the user's own collapse/expand choice is respected.
+      if (!seeded && g.querySelector('[data-price-filter]')) OPEN[gkey(g)] = true;
+      // Auto-open any group that has an active/selected option so the current
+      // selection is visible (e.g. a chosen vendor, tag, or availability).
+      if (g.querySelector('.filter-list__label--active, input:checked, [data-filter-active="true"]')) {
+        OPEN[gkey(g)] = true;
+      }
+      if (OPEN[gkey(g)]) g.classList.add('is-open');
+      sync(g);
+    });
+    seeded = true;
+  }
+
+  function init() {
+    document.querySelectorAll('[data-collection-filters]').forEach(function (c) {
+      if (c.__wsObs) return;
+      c.__wsObs = true;
+      new MutationObserver(function () { apply(c); }).observe(c, { childList: true });
+    });
+    apply(document);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+</script>
+
+{%- comment -%}
+  Filter lists: on desktop, show the first N options with a "Show more / Show less"
+  toggle instead of a scroll box (mobile keeps the scroll). Selected options always
+  stay visible. Expanded state is keyed by data-filter-group so it survives the
+  sidebar re-render after a filter is applied.
+{%- endcomment -%}
+<script>
+(function () {
+  if (window.__wsFilterShowMore) return;
+  window.__wsFilterShowMore = true;
+
+  var LIMIT = {{ section.settings.filter_show_more_limit | default: 6 }};
+  var EXPANDED = Object.create(null);
+
+  function groupKey(box) {
+    var g = box.closest('.collection-filters__group');
+    return g ? g.getAttribute('data-filter-group') || '' : '';
+  }
+
+  function setup(root) {
+    root.querySelectorAll('.filter-list-scroll').forEach(function (box) {
+      if (box.__wsMore) return;
+      box.__wsMore = true;
+      var list = box.querySelector('ul');
+      if (!list) return;
+      var items = Array.prototype.filter.call(list.children, function (li) { return li.tagName === 'LI'; });
+
+      if (items.length <= LIMIT) {
+        box.classList.add('filter-list-scroll--static');
+        return;
+      }
+
+      box.classList.add('filter-list-scroll--more');
+      items.forEach(function (li, i) {
+        if (i >= LIMIT && !li.querySelector('.filter-list__label--active, input:checked')) {
+          li.classList.add('filter-list__item--extra');
+        }
+      });
+
+      var key = groupKey(box);
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'filter-list__toggle-more';
+
+      function render(open) {
+        box.classList.toggle('is-expanded', open);
+        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        btn.innerHTML = '<span aria-hidden="true">' + (open ? '&minus;' : '+') + '</span> ' + (open ? 'Show less' : 'Show more');
+      }
+
+      btn.addEventListener('click', function () {
+        EXPANDED[key] = !box.classList.contains('is-expanded');
+        render(EXPANDED[key]);
+      });
+
+      render(!!EXPANDED[key]);
+      box.insertAdjacentElement('afterend', btn);
+    });
+  }
+
+  function init() {
+    document.querySelectorAll('[data-collection-filters]').forEach(function (c) {
+      if (c.__wsMoreObs) return;
+      c.__wsMoreObs = true;
+      new MutationObserver(function () { setup(c); }).observe(c, { childList: true, subtree: true });
+    });
+    setup(document);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+</script>
+
+{%- style -%}
+  /* Product count cell in the sort / show / view-as utility bar */
+  .productgrid--utils .utils-count {
+    display: table-cell;
+    width: 16%;
+    padding: 4px 14px;
+    vertical-align: middle;
+    white-space: nowrap;
+    font-size: 14px;
+    line-height: 1.4;
+    color: #565959;
+    text-align: left;
+  }
+  .productgrid--utils .utils-count strong {
+    font-weight: 700;
+    color: #0f1111;
+  }
+  /* Keep "Sort by" and its dropdown on one line now that the bar has one more cell */
+  .productgrid--utils .utils-sortby-desktop {
+    white-space: nowrap;
+  }
+  .productgrid--utils .utils-sortby-desktop .utils-sortby {
+    width: auto;
+  }
+  /* Mobile / tablet: count sits in the sticky bottom bar between Sort by and
+     the view toggle, number stacked over the label so it fits a 375px screen */
+  @media screen and (max-width: 991px) {
+    nav.productgrid--utils .utils-count {
+      display: block;
+      flex: 1 1 auto;
+      width: auto;
+      min-width: 0;
+      padding: 0 4px;
+      font-size: 12px;
+      line-height: 1.2;
+      white-space: normal;
+      text-align: center;
+    }
+    nav.productgrid--utils .utils-count strong {
+      display: block;
+      font-size: 14px;
+    }
+  }
+  /* Desktop: Sort by, then the product count right after it, then Show / View as
+     pushed to the right. Flex instead of the theme's table layout, whose cells
+     stretched and left wide gaps between these controls. */
+  @media screen and (min-width: 992px) {
+    nav.productgrid--utils {
+      display: flex;
+      align-items: center;
+    }
+    nav.productgrid--utils .utils-sortby-desktop .utils-sortby {
+      display: flex;
+      align-items: center;
+      margin: 0;
+      padding: 8px 4px 8px 16px;
+    }
+    nav.productgrid--utils .utils-sortby-desktop .utils-sortby-select {
+      margin-left: 6px;
+    }
+    nav.productgrid--utils .utils-count {
+      display: block;
+      width: auto;
+      padding: 4px 12px;
+    }
+    nav.productgrid--utils .utils-view {
+      margin: 0 0 0 auto;
+    }
+  }
+{%- endstyle -%}
 
 {% assign show_sidebar = false %}
 {% assign show_filters = true %}
@@ -81,23 +305,52 @@
       {% include 'breadcrumbs' %}
 
       {% comment %} Active Filters Display - Below Breadcrumbs {% endcomment %}
-      {% if section.settings.show_active_filters_bar %}
+      {% comment %} {% if section.settings.show_active_filters_bar %}
         {% render 'collection-active-filters-bar' %}
-      {% endif %}
+      {% endif %} {% endcomment %}
+
+      {% comment %} Mobile Filter Sidebar (slides in from right on mobile/tablet) {% endcomment %}
+      <div class="mobile-filter-sidebar" data-mobile-filter-sidebar>
+        <div class="mobile-filter-sidebar__header">
+          <h3 class="mobile-filter-sidebar__title">Filters</h3>
+          <button type="button" class="mobile-filter-sidebar__close" data-mobile-filter-close aria-label="Close filters">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+              <path d="M1 1L13 13M13 1L1 13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </div>
+        <div class="mobile-filter-sidebar__content">
+          {% render 'collection-filters-native',
+            show_filter_availability: section.settings.show_filter_availability,
+            show_filter_price: section.settings.show_filter_price,
+            show_filter_vendor: section.settings.show_filter_vendor,
+            show_filter_collection: section.settings.show_filter_collection,
+            show_filter_tags: section.settings.show_filter_tags
+          %}
+        </div>
+      </div>
+      <div class="mobile-filter-overlay" data-mobile-filter-overlay></div>
 
       {% comment %} Collection Banner - After Breadcrumbs (uses global theme settings) {% endcomment %}
       {% if settings.collection_banner_enabled and settings.collection_banner_image != blank %}
         <div class="collection-banner">
           <a href="{{ settings.collection_banner_link | default: '#' }}" class="collection-banner__link">
             <picture class="collection-banner__picture">
+              {%- comment -%} Mobile: Optimized for fast LCP (600px instead of 1400px) {%- endcomment -%}
               {% if settings.collection_banner_image_mobile != blank %}
-                <source media="(max-width: 767px)" srcset="{{ settings.collection_banner_image_mobile | img_url: '800x' }}">
+                <source media="(max-width: 767px)"
+                        srcset="{{ settings.collection_banner_image_mobile | img_url: '600x' }} 1x, {{ settings.collection_banner_image_mobile | img_url: '1200x' }} 2x">
               {% endif %}
+              {%- comment -%} Desktop: Reduced to 1000px for LCP improvement {%- endcomment -%}
               <img
-                src="{{ settings.collection_banner_image | img_url: '1400x' }}"
+                src="{{ settings.collection_banner_image | img_url: '1000x' }}"
+                srcset="{{ settings.collection_banner_image | img_url: '1000x' }} 1x, {{ settings.collection_banner_image | img_url: '2000x' }} 2x"
                 alt="{{ settings.collection_banner_image.alt | default: collection.title | escape }}"
                 class="collection-banner__image"
                 loading="eager"
+                decoding="sync"
+                width="1000"
+                height="500"
               >
             </picture>
             <div class="collection-banner__content collection-banner__content--{{ settings.collection_banner_position }}">
@@ -263,7 +516,7 @@
 
                 {% comment %} Build title: Title to {Tag} by {Vendor} {% endcomment %}
                 {{ collection.title }}
-                {% if active_tag_name != '' %}{% if active_tag_is_underscore %} {{ active_tag_name }}{% else %} to {{ active_tag_name }}{% endif %}{% endif %}
+                {% if active_tag_name != '' %}{% if active_tag_is_underscore %} {{ active_tag_name }}{% else %} for {{ active_tag_name }}{% endif %}{% endif %}
                 {% comment %}{% if active_type_name != '' %} {{ active_type_name }}{% endif %}{% endcomment %}
                 {% if active_vendor_name != '' %} by {{ active_vendor_name }}{% endif %}
               {% else %}
@@ -284,23 +537,44 @@
                 {% endif %}
               {% endif %}
             </h1>
-
-            {% if collection.description != blank %}
-              <div class="collection--description rte">
-                
-
-                {% if collection.handle == 'nurses-fashion-products' %}
-  {{ collection.description
-     | replace: '<h1></h1>', ''
-     | replace: '<h1> </h1>', ''
-  }}
-{% else %}
-  {{ collection.description }}
-{% endif %}
-              </div>
-            {% endif %}
+            {% comment %} {% render 'collection-independence-banner' %} {% endcomment %}
+            {%- comment -%} Black Friday strip under the title (Theme settings > Black Friday > Collection page). {%- endcomment -%}
+            {% include 'black-friday-collection' %}
           </div>
         </div>
+
+        {%- comment -%}
+          Rx ship-to-business bar. Shows on collections listed in the section
+          setting (default: prescription-drugs-medications) and on any collection
+          where at least half the products on this page are Rx (doctor-only), so
+          the Rx sub-collections pick it up without listing each one.
+        {%- endcomment -%}
+        {%- if section.settings.show_rx_ship_bar -%}
+          {%- liquid
+            assign rx_coll = false
+            assign rx_coll_handles = section.settings.rx_collection_handles | default: 'prescription-drugs-medications' | downcase | split: ','
+            for h in rx_coll_handles
+              assign h_clean = h | strip
+              if h_clean == collection.handle
+                assign rx_coll = true
+              endif
+            endfor
+            unless rx_coll
+              assign rx_page_count = collection.products.size
+              assign rx_hit = 0
+              for p in collection.products
+                if p.tags contains 'doctor-only'
+                  assign rx_hit = rx_hit | plus: 1
+                endif
+              endfor
+              assign rx_hit2 = rx_hit | times: 2
+              if rx_page_count > 0 and rx_hit2 >= rx_page_count
+                assign rx_coll = true
+              endif
+            endunless
+          -%}
+          {%- if rx_coll -%}{% include 'rx-ship-notice', style: 'bar' %}{%- endif -%}
+        {%- endif -%}
 
         {% comment %} B2B Collection Banner - After Title {% endcomment %}
         {% if collection.handle == 'bulk-medical-supplies' %}
@@ -320,6 +594,8 @@
                     alt="{{ section.settings.b2b_banner_desktop_image.alt | default: collection.title }}"
                     class="b2b-collection-banner__image"
                     loading="lazy"
+                    width="1600"
+                    height="400"
                   >
                 {% if section.settings.b2b_banner_desktop_link != blank %}
                   </a>
@@ -342,6 +618,8 @@
                     alt="{{ section.settings.b2b_banner_mobile_image.alt | default: collection.title }}"
                     class="b2b-collection-banner__image"
                     loading="lazy"
+                    width="800"
+                    height="300"
                   >
                 {% if section.settings.b2b_banner_mobile_link != blank %}
                   </a>
@@ -359,7 +637,7 @@
         {% endif %}
       </div>
 
-      {% if show_filter_trigger or section.settings.show_by or section.settings.grid_list %}
+      {% if show_filter_trigger or section.settings.sort_by or section.settings.show_by or section.settings.grid_list or section.settings.show_product_count %}
         {% capture utility_class %}
           productgrid--utils
 
@@ -367,7 +645,7 @@
             productgrid--utils--visible-mobile
           {% endif %}
 
-          {% unless section.settings.show_by or section.settings.grid_list %}
+          {% unless section.settings.sort_by or section.settings.show_by or section.settings.grid_list or section.settings.show_product_count %}
             productgrid--utils--hidden-desktop
           {% endunless %}
         {% endcapture %}
@@ -375,6 +653,19 @@
           class="{{ utility_class | strip_newlines }}"
           aria-label="{{ 'general.accessibility.nav_collection_utilities' | t }}"
         >
+          {% comment %} Mobile Filter Trigger - only visible on mobile/tablet {% endcomment %}
+          <button type="button" class="mobile-filter-trigger" data-mobile-filter-trigger aria-label="Open filters">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <line x1="3" y1="6" x2="21" y2="6"></line>
+              <line x1="3" y1="12" x2="21" y2="12"></line>
+              <line x1="3" y1="18" x2="21" y2="18"></line>
+              <circle cx="8" cy="6" r="2" fill="currentColor"></circle>
+              <circle cx="16" cy="12" r="2" fill="currentColor"></circle>
+              <circle cx="10" cy="18" r="2" fill="currentColor"></circle>
+            </svg>
+            <span>Filters</span>
+          </button>
+
           {% if show_filter_trigger %}
             {%- assign filter_count = 0 -%}
             {%- if current_tags.size > 0 -%}
@@ -396,6 +687,43 @@
               </button>
             </div>
           {% endif %}
+
+
+          {% comment %} Sort By - Modal on mobile, Select on desktop {% endcomment %}
+          {%- if section.settings.sort_by -%}
+            {%- comment %} Desktop version (select) {%- endcomment %}
+            <div class="utils-sortby-desktop">
+              {%-
+                include 'product-grid-sortby',
+                type: 'select'
+              -%}
+            </div>
+
+            {%- comment %} Mobile version (modal button) {%- endcomment %}
+            <div class="utils-sortby-mobile">
+              {%-
+                include 'product-grid-sortby',
+                type: 'modal'
+              -%}
+            </div>
+          {%- endif -%}
+
+          {%- comment -%}
+            Product count. paginate.items is the number of products matching the
+            current filters; collection.all_products_count is the collection total,
+            so both are shown while a filter is applied.
+          {%- endcomment -%}
+          {%- if section.settings.show_product_count -%}
+            {%- assign shown_count = paginate.items | default: collection.products_count -%}
+            {%- assign total_count = collection.all_products_count | default: shown_count -%}
+            <div class="utils-count">
+              <span class="utils-count-text">
+                <strong>{{ shown_count }}</strong>
+                {%- if shown_count == 1 %} product{% else %} products{% endif -%}
+                {%- if total_count > shown_count %} of {{ total_count }}{%- endif -%}
+              </span>
+            </div>
+          {%- endif -%}
 
           {%- if section.settings.show_by or section.settings.grid_list -%}
             <div
@@ -526,13 +854,24 @@
                STANDARD PRODUCT LOOP (No custom filters)
                ===================================================== {% endcomment %}
             {% assign displayed_product_ids = "" %}
+            {%- comment -%}
+              Eager-load the first 4 (above-the-fold) product images so the LCP
+              image is discoverable immediately instead of JS-lazy-loaded. The
+              counter spans both sub-loops below (manually-tagged first, then the
+              rest), matching the custom-filter loop's is_lcp behaviour.
+            {%- endcomment -%}
+            {% assign lcp_count = 0 %}
 
             {% for product in collection.products %}
               {% if product.tags contains 'manually' %}
+                {% assign is_lcp = false %}
+                {% if lcp_count < 4 %}{% assign is_lcp = true %}{% endif %}
                 {%
                   include 'product-grid-item',
-                  product: product
+                  product: product,
+                  is_lcp: is_lcp
                 %}
+                {% assign lcp_count = lcp_count | plus: 1 %}
                 {% assign displayed_product_ids = displayed_product_ids | append: product.id | append: ',' %}
               {% endif %}
             {% endfor %}
@@ -540,10 +879,14 @@
             {% for product in collection.products %}
               {% assign product_id_string = product.id | append: ',' %}
               {% unless displayed_product_ids contains product_id_string %}
+                {% assign is_lcp = false %}
+                {% if lcp_count < 4 %}{% assign is_lcp = true %}{% endif %}
                 {%
                   include 'product-grid-item',
-                  product: product
+                  product: product,
+                  is_lcp: is_lcp
                 %}
+                {% assign lcp_count = lcp_count | plus: 1 %}
               {% endunless %}
             {% endfor %}
           {% endif %}
@@ -649,6 +992,24 @@
     },
     {
       "type": "header",
+      "content": "Rx ship-to-business bar"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_rx_ship_bar",
+      "label": "Show bar on Rx collections",
+      "default": true,
+      "info": "Also shows automatically when at least half the products on the page are Rx (doctor-only)."
+    },
+    {
+      "type": "text",
+      "id": "rx_collection_handles",
+      "label": "Always show on these collection handles",
+      "default": "prescription-drugs-medications",
+      "info": "Comma-separated."
+    },
+    {
+      "type": "header",
       "content": "B2B Collection Banner (bulk-medical-supplies only)"
     },
     {
@@ -692,6 +1053,12 @@
       "type": "checkbox",
       "id": "sort_by",
       "label": "Show \"Sort by\" Dropdown",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_product_count",
+      "label": "Show product count in the toolbar",
       "default": true
     },
     {
@@ -878,6 +1245,15 @@
         }
       ],
       "default": "999"
+    },
+    {
+      "type": "range",
+      "id": "filter_show_more_limit",
+      "label": "Filter options shown before \"Show more\" (desktop)",
+      "min": 4,
+      "max": 20,
+      "step": 1,
+      "default": 6
     },
     {
       "type": "select",

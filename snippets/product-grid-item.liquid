@@ -3,6 +3,7 @@
     Required to show product information
 {% endcomment %}
 
+{%- include 'black-friday-state' -%}
 {% assign product_grid_show_second_image = settings.product_grid_show_second_image %}
 {% assign emphasize_price = settings.product_grid_emphasize_price %}
 {% assign enable_quick_shop = settings.product_grid_quick_shop %}
@@ -46,6 +47,52 @@
   {% assign product_link = '#' %}
 {% endif %}
 
+{% comment %}
+  Cards for products we cannot sell through the site swap Notify Me for the
+  Request to Buy enquiry form, and drop the sold-out badge with it: these are
+  not restocking, so "sold out" and "tell me when it is back" both describe
+  something that will not happen.
+
+  Same rule as the product page, read from the one snippet both use. Gated on
+  the product being unavailable first, so the collection lookup inside it only
+  runs for the handful of cards that could qualify.
+{% endcomment %}
+{% assign card_show_rtb = false %}
+{% unless onboarding %}
+  {% if product_available == false %}
+    {% include 'rtb-eligible' %}
+    {% if rtb_product_eligible %}
+      {% assign card_show_rtb = true %}
+    {% endif %}
+  {% endif %}
+{% endunless %}
+
+{% comment %}
+  The badge only needs to lose its sold-out state, not its sale state, so the
+  availability it is told about is overridden rather than the whole badge being
+  suppressed - a discounted product keeps its sale badge.
+{% endcomment %}
+{% assign badge_available = product_available %}
+{% if card_show_rtb %}
+  {% assign badge_available = true %}
+{% endif %}
+
+{% comment %}
+  Rx gating, hoisted above the image because the licence badge now renders
+  inside it. The same two assignments still run beside the Add to Cart button
+  further down, which needs them for its click-intercept attributes - they
+  resolve to the same values either way.
+{% endcomment %}
+{% assign card_requires_license = false %}
+{% assign card_customer_has_license = false %}
+{% if product.tags contains 'doctor-only' %}
+  {% assign card_requires_license = true %}
+{% endif %}
+{% if customer.tags contains 'doctor-only' or customer.tags contains 'rx-review-approved-auto' %}
+  {% assign card_customer_has_license = true %}
+{% endif %}
+
+
 {% assign on_sale = false %}
 {% if compare_at_price > price %}
   {% assign on_sale = true %}
@@ -75,32 +122,45 @@
   imagestyle--{{ settings.product_grid_image_style }}
   {% unless product.featured_image %}imagestyle--no-image{% endunless %}
   {% if on_sale %}productitem--sale{% endif %}
+  {% unless badge_available %}productitem--soldout{% endunless %}
   {% if emphasize_price %}productitem--emphasis{% endif %}
   {% if recently_viewed %}product-recently-viewed-card{% endif %}
 {%- endcapture -%}
 
-{% capture settings_string %}
-  {{ settings.product_social_sharing }}
-  {{ settings.product_show_vendor }}
-  {{ settings.product_ratings_reviews }}
-  {{ settings.product_show_sku }}
-  {{ 'general.general.quantity' | t }}
-  {{ 'products.product.add_to_cart' | t }}
-  {{ 'products.product.sold_out' | t }}
-  {{ 'products.product.view_details' | t }}
-  {{ 'products.product.by_vendor_html' | t }}
-  {{ 'products.product.by_vendor' | t }}
-  {{ 'products.product.sku_html' | t }}
-{% endcapture %}
-
-{% assign settings_sha256 = settings_string | sha256 %}
+{%- comment -%}
+  The quickshop settings hash is identical for every card (it only depends on
+  global theme settings + i18n strings, nothing product-specific). product-grid-item
+  is rendered with {% include %} (shared scope), so compute it once and let the
+  rest of the cards in the grid reuse it instead of re-hashing per card.
+{%- endcomment -%}
+{% unless settings_sha256 %}
+  {% capture settings_string %}
+    {{ settings.product_social_sharing }}
+    {{ settings.product_show_vendor }}
+    {{ settings.product_ratings_reviews }}
+    {{ settings.product_show_sku }}
+    {{ 'general.general.quantity' | t }}
+    {{ 'products.product.add_to_cart' | t }}
+    {{ 'products.product.sold_out' | t }}
+    {{ 'products.product.view_details' | t }}
+    {{ 'products.product.by_vendor_html' | t }}
+    {{ 'products.product.by_vendor' | t }}
+    {{ 'products.product.sku_html' | t }}
+  {% endcapture %}
+  {% assign settings_sha256 = settings_string | sha256 %}
+{% endunless %}
 
 <li
   class="{{ classes | strip_newlines }}"
   data-product-item
   data-product-quickshop-url="{{ product_link }}"
   data-quickshop-settings-sha256="{{ settings_sha256 }}"
-  data-quickshop-product-sha256="{{ product | json | sha256 }}"
+  {%- comment -%}
+    Quickshop cache-bust key. Use product.updated_at (cheap, changes on any
+    product edit) instead of hashing the entire serialized product per card,
+    which was a major collection TTFB cost at ~48 cards/page.
+  {%- endcomment -%}
+  data-quickshop-product-sha256="{{ product.updated_at | sha256 }}"
   data-product-vendor="{{ product.vendor | escape }}"
   data-product-collections="{% for c in product.collections %}{{ c.title | escape }}{% unless forloop.last %}|||{% endunless %}{% endfor %}"
   {% if recently_viewed %}
@@ -109,18 +169,28 @@
 >
   <div class="productitem" data-product-item-content>
     {{ recently_viewed_header }}
+    {% unless hide_wishlist %}
+    {%
+      include 'wishlist-button',
+      product: product,
+      style: 'icon',
+      classes: 'wishlist-btn--card'
+    %}
+    {% endunless %}
     {% comment %} <a class="productitem--image-link" href="{{ product.url | within: collection }}" tabindex="-1"> {% endcomment %}
     <a class="productitem--image-link" href="{{ product.url }}" tabindex="-1">
       <figure class="productitem--image" data-product-item-image>
         {% if product.featured_image %}
-          {% if product_grid_show_second_image and product.images.size > 1 %}
+          {% if product.images.size > 1 %}
             {% if eager_images %}
               <img
                 src="{{ product.images[1] | img_url: '512x' }}"
                 srcset="{{ product.images[1] | img_url: '512x' }} 1x, {{ product.images[1] | img_url: '1024x' }} 2x"
                 alt="{{ product.images[1].alt | escape | default: product.title }}"
-                loading="eager"
+                loading="lazy"
                 decoding="async"
+                width="512"
+                height="512"
                 class="productitem--image-alternate"
               >
             {% else %}
@@ -135,14 +205,23 @@
             {% endif %}
           {% endif %}
           {% if is_lcp %}
-            {%- comment -%} Eager-load above-the-fold product images for LCP {%- endcomment -%}
+            {%- comment -%}
+              Eager-load above-the-fold product images for LCP. Width-descriptor
+              srcset + sizes so a phone downloads a card-sized image (~360–512px)
+              instead of the 1024px 2x file it pulled with density descriptors —
+              this is the collection LCP image, so the smaller download paints it
+              faster. width/height reserve space (no CLS).
+            {%- endcomment -%}
             <img
               src="{{ product.featured_image | img_url: '512x' }}"
-              srcset="{{ product.featured_image | img_url: '512x' }} 1x, {{ product.featured_image | img_url: '1024x' }} 2x"
+              srcset="{{ product.featured_image | img_url: '256x' }} 256w, {{ product.featured_image | img_url: '360x' }} 360w, {{ product.featured_image | img_url: '512x' }} 512w, {{ product.featured_image | img_url: '640x' }} 640w, {{ product.featured_image | img_url: '768x' }} 768w"
+              sizes="(max-width: 749px) 48vw, (max-width: 1023px) 31vw, 23vw"
+              width="512"
+              height="512"
               alt="{{ product.featured_image.alt | escape | default: product.title }}"
               fetchpriority="high"
               loading="eager"
-              decoding="async"
+              decoding="sync"
               class="productitem--image-primary"
             >
           {% elsif eager_images %}
@@ -177,13 +256,23 @@
         {%
           include 'product-badge',
           class_root: 'productitem',
-          product_available: product_available,
+          product_available: badge_available,
           on_sale: on_sale,
           price: price,
           compare_at_price: compare_at_price,
           show_saved: consistent_saved,
           inventory_quantity: total_inventory
         %}
+        {% comment %}
+          Licence badge - same markup as before, moved here from the button
+          column. It used to take a full row of the card body, pushing the buy
+          controls down on gated products only; in the image's top-left corner
+          it costs the card no height, and it is the one corner nothing else
+          claims (the sale badge sits bottom-left, the wishlist top-right).
+        {% endcomment %}
+        {% if card_requires_license and card_customer_has_license == false %}
+          <span class="productitem--license-badge"><span aria-hidden="true">🔒</span> Medical License Required</span>
+        {% endif %}
       </figure>
     </a>
 
@@ -202,113 +291,231 @@
     {%- endcapture  -%}
 
     <div class="productitem--info">
-      {% if emphasize_price %}
-        {{ product_item_price }}
-      {% endif %}
+      {% comment %}
+        Slot order: brand + part number, title, rating + stock, price, variant,
+        action. Each of the first four is given a fixed floor in theme.scss and
+        the action row is already pinned to the bottom of the card, so a product
+        with no reviews leaves a level gap instead of pulling everything below
+        it up out of line with the card beside it.
+      {% endcomment %}
 
+      {%- assign vendor_handle = product.vendor | handleize -%}
+      {%- assign vendor_brand = shop.metaobjects.brand[vendor_handle] -%}
+      {%- assign has_brand_logo = false -%}
+      {%- if vendor_brand != blank and vendor_brand.logo != blank -%}{%- assign has_brand_logo = true -%}{%- endif -%}
+      {%- assign show_vendor_name = false -%}
+      {%- if settings.product_show_vendor and product.vendor != blank -%}{%- assign show_vendor_name = true -%}{%- endif -%}
+      {% include 'product-card-july-badge', price: price %}
+
+      {% comment %}
+        Slot 1 - brand, on its own line. It shared a line with the review
+        stars briefly and that was worse: vendor names here run long
+        ("Mountainside Medical Equipment"), so the brand wrapped to three lines
+        against the stars, and to a different depth on cards with reviews than
+        on cards without.
+
+        Set in the site's own green, the colour already used for links, so the
+        manufacturer reads as the navigable thing it is.
+      {% endcomment %}
+      <div class="productitem--vendor-row">
+        <span class="productitem--vendor-name">
+          {% if has_brand_logo %}
+            {%- assign brand_logo_img = vendor_brand.logo.value -%}
+            {%- assign brand_logo_alt = product.vendor | default: product.title | escape -%}
+            {%- if brand_logo_img.aspect_ratio -%}
+              {%- assign brand_logo_h = 120 | divided_by: brand_logo_img.aspect_ratio | round -%}
+            {%- else -%}
+              {%- assign brand_logo_h = 40 -%}
+            {%- endif -%}
+            {%- capture brand_logo_tag -%}<img src="{{ brand_logo_img | image_url: width: 120 }}" srcset="{{ brand_logo_img | image_url: width: 120 }} 1x, {{ brand_logo_img | image_url: width: 240 }} 2x" alt="{{ brand_logo_alt }}" loading="lazy" width="120" height="{{ brand_logo_h }}">{%- endcapture -%}
+            <span class="productitem--brand-logo">
+              {% if product.vendor != blank %}<a href="{{ product.vendor | url_for_vendor }}">{{ brand_logo_tag }}</a>{% else %}{{ brand_logo_tag }}{% endif %}
+            </span>
+          {% elsif show_vendor_name %}
+            <span class="productitem--vendor">
+              <a href="{{ product.vendor | url_for_vendor }}">{{ product_vendor }}</a>
+            </span>
+          {% endif %}
+        </span>
+      </div>
+
+      {% comment %} Slot 2 - title, clamped to two lines {% endcomment %}
       <h2 class="productitem--title">
         <a href="{{ product_link }}">
           {{ product_title }}
         </a>
       </h2>
 
-      {% if settings.product_show_vendor and product.vendor != blank %}
-        <div class="productitem--vendor-row">
-          <span class="productitem--vendor">
-            <a href="{{ product.vendor | url_for_vendor }}">{{ product_vendor }}</a>
+      {% comment %}
+        Slot 3 - review stars and count on the left, low-stock warning on the
+        right. Its own row below the title; see the note on slot 1 for why it
+        is not folded into the brand line.
+      {% endcomment %}
+      {%- comment -%}
+        Whether the row has anything to show is decided here rather than with
+        CSS :empty, which would never match: the Liquid tags below leave
+        whitespace text nodes inside the div, and :empty counts those as
+        content. A row with nothing in it is not rendered at all.
+      {%- endcomment -%}
+      {% assign jdgm_badge = product.metafields.judgeme.badge %}
+      {% assign jdgm_count = jdgm_badge | split: "data-number-of-reviews='" | last | split: "'" | first | plus: 0 %}
+      {%- comment -%}
+        Judge.me stores the raw average - "4.59" - which reads as noise beside
+        a review count. times: 1.0 casts the attribute from string to float so
+        round can take it to a single decimal.
+      {%- endcomment -%}
+      {% assign jdgm_rating = jdgm_badge | split: "data-average-rating='" | last | split: "'" | first | times: 1.0 | round: 1 %}
+      {% assign card_show_low_stock = false %}
+      {% unless onboarding %}
+        {% if product_available and total_inventory > 0 and total_inventory < 6 %}
+          {% assign card_show_low_stock = true %}
+        {% endif %}
+      {% endunless %}
+
+      {% if jdgm_count > 0 or card_show_low_stock or has_variants %}
+      <div class="productitem--signal-row">
+        {% comment %}
+          Rating rendered from Judge.me's own data attributes rather than from
+          its badge markup: one star, the average, the count in brackets.
+
+          Five drawn stars plus "9 reviews" needed most of the card's width,
+          which is what crowded this row on a two-up phone grid. This says the
+          same thing in about a third of the space - the average is the number
+          a buyer actually compares, and the count is what tells them whether
+          to trust it.
+
+          data-average-rating and data-number-of-reviews are the stable part of
+          the app's output. Its visible text is formatted by an app setting
+          ("(293)") and its class names are theirs to change, so neither is
+          relied on here.
+        {% endcomment %}
+        {% if jdgm_count > 0 %}
+          <span class="productitem--rating">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l3 6.5 7 .9-5 4.8 1.3 7L12 17.8 5.7 21.2 7 14.2 2 9.4l7-.9z"/></svg>
+            <b>{{ jdgm_rating }}</b>
+            <span class="productitem--rating-count">({{ jdgm_count }})</span>
+            <span class="visually-hidden">{{ jdgm_rating }} out of 5 stars, {{ jdgm_count }} review{% unless jdgm_count == 1 %}s{% endunless %}</span>
           </span>
-        </div>
+        {% endif %}
+
+        {% comment %}
+          Stock. total_inventory only counts variants Shopify is tracking, so
+          an untracked product reads 0 while still being buyable - "low"
+          therefore needs a positive count, not merely a small one.
+        {% endcomment %}
+        {% if card_show_low_stock %}
+          <span class="productitem--stock productitem--stock--low">Only {{ total_inventory }} left</span>
+        {% endif %}
+
+        {% comment %}
+          The variant picker shares this line with the rating rather than
+          taking a row of its own - rating left, picker right. It sits above
+          the price for a second reason: everything below the price is anchored
+          to the foot of the card, so a picker down there made cards carrying
+          one start their price a row higher than their neighbours.
+        {% endcomment %}
+        {% if has_variants and product %}
+          <div class="productitem--variants-row" data-product-variants-grid="{{ product.id }}">
+            {% for option in product.options_with_values %}
+              <div class="productitem--option-field">
+                <label class="productitem--option-label" for="grid-option-{{ forloop.index0 }}-{{ product.id }}">
+                  {{ option.name }}
+                </label>
+                <div class="productitem--option-select-wrapper">
+                  <select
+                    id="grid-option-{{ forloop.index0 }}-{{ product.id }}"
+                    class="productitem--option-select"
+                    data-product-option="{{ forloop.index0 }}"
+                    data-product-id="{{ product.id }}"
+                    name="grid-option-{{ option.name | url_encode }}-{{ product.id }}"
+                    data-option-name="{{ option.name }}"
+                    aria-label="{{ option.name | escape }} for {{ product.title | escape }}"
+                  >
+                    {% for value in option.values %}
+                      <option
+                        value="{{ value | escape }}"
+                        {% if option.selected_value == value %}selected="selected"{% endif %}
+                      >
+                        {{ value }}
+                      </option>
+                    {% endfor %}
+                  </select>
+                </div>
+              </div>
+            {% endfor %}
+            {% comment %} Hidden variant data for variant matching {% endcomment %}
+            <script type="application/json" data-product-id="{{ product.id }}" class="productitem--variant-data">
+              {
+                "id": {{ product.id | json }},
+                "options": {{ product.options | json }},
+                "variants": [
+                  {% for variant in product.variants %}
+                    {
+                      "id": {{ variant.id | json }},
+                      "title": {{ variant.title | json }},
+                      "available": {{ variant.available | json }},
+                      "price": {{ variant.price | json }},
+                      "compare_at_price": {{ variant.compare_at_price | json }},
+                      "optionValues": [
+                        {% for i in (1..3) %}
+                          {% assign option_key = 'option' | append: i %}
+                          {% assign option_value = variant[option_key] %}
+                          {{ option_value | json }}
+                          {% unless i == 3 %},{% endunless %}
+                        {% endfor %}
+                      ]
+                    }
+                    {% unless forloop.last %},{% endunless %}
+                  {% endfor %}
+                ]
+              }
+            </script>
+          </div>
+        {% endif %}
+      </div>
       {% endif %}
 
-      <!-- Start of Judge.me code -->
-      <div class="productitem--reviews-row">
-        <div class='jdgm-widget jdgm-preview-badge jdgm--done-setup' data-id='{{ product.id }}'>
-          {{ product.metafields.judgeme.badge }}
-        </div>
-      </div>
-      <!-- End of Judge.me code -->
+      {% comment %}
+        Slot 6 - price, compare-at and discount on one line, directly above
+        the Add to Cart button.
+
+        Being the last row before the button is what levels prices across a
+        row: its distance from the foot of the card is always the price's own
+        height plus the button's, whatever sits above it. Cards with review
+        stars, cards without, and cards carrying a variant picker all land on
+        the same line. The snippet emits
+        compare-at before the current price, which is the wrong reading order
+        here, so the two are swapped with flex order in theme.scss rather than
+        by forking product-price.liquid - it is shared with the product page and
+        the quickshop.
+
+        Percent is rounded the same way product-badge.liquid rounds it (times a
+        float, then round), so the figure beside the price and the figure on the
+        sale badge can never disagree by a point.
+      {% endcomment %}
+      {%- comment -%} Black Friday price box (snippets/black-friday-card.liquid); while it shows, the price row below is hidden (black-friday.css). {%- endcomment -%}
+      {% include 'black-friday-card', price: price, compare_at_price: compare_at_price %}
 
       <div class="productitem--price-row" data-product-price-row="{{ product.id }}">
-        {% unless emphasize_price %}
-          {{ product_item_price }}
-        {% endunless %}
+        {{ product_item_price }}
+
+        {% if on_sale and consistent_saved and compare_at_price > price %}
+          {%- assign card_percent_off = compare_at_price | minus: price | times: 100.0 | divided_by: compare_at_price | round -%}
+          {% if card_percent_off > 0 %}
+            <span class="productitem--discount">{{ card_percent_off }}% OFF</span>
+          {% endif %}
+        {% endif %}
+
       </div>
 
-      {% if product_description %}
-        <div class="productitem--description-row">
-          <div class="productitem--description">
-            <p>{{ product_description | truncate: 150 }}</p>
-
-            {% if product_description_size > 150 and product_link %}
-              <a
-                href="{{ product_link }}"
-                class="productitem--link"
-              >
-                {{ 'product.buttons.view_details' | t }}
-              </a>
-            {% endif %}
-          </div>
-        </div>
-      {% endif %}
-
-      {% comment %} Variant Selector - Separate Row {% endcomment %}
-      {% if has_variants and product %}
-        <div class="productitem--variants-row" data-product-variants-grid="{{ product.id }}">
-          {% for option in product.options_with_values %}
-            <div class="productitem--option-field">
-              <label class="productitem--option-label" for="grid-option-{{ forloop.index0 }}-{{ product.id }}">
-                {{ option.name }}
-              </label>
-              <div class="productitem--option-select-wrapper">
-                <select
-                  id="grid-option-{{ forloop.index0 }}-{{ product.id }}"
-                  class="productitem--option-select"
-                  data-product-option="{{ forloop.index0 }}"
-                  data-product-id="{{ product.id }}"
-                  name="grid-option-{{ option.name | url_encode }}-{{ product.id }}"
-                  data-option-name="{{ option.name }}"
-                >
-                  {% for value in option.values %}
-                    <option
-                      value="{{ value | escape }}"
-                      {% if option.selected_value == value %}selected="selected"{% endif %}
-                    >
-                      {{ value }}
-                    </option>
-                  {% endfor %}
-                </select>
-              </div>
-            </div>
-          {% endfor %}
-          {% comment %} Hidden variant data for variant matching {% endcomment %}
-          <script type="application/json" data-product-id="{{ product.id }}" class="productitem--variant-data">
-            {
-              "id": {{ product.id | json }},
-              "options": {{ product.options | json }},
-              "variants": [
-                {% for variant in product.variants %}
-                  {
-                    "id": {{ variant.id | json }},
-                    "title": {{ variant.title | json }},
-                    "available": {{ variant.available | json }},
-                    "price": {{ variant.price | json }},
-                    "compare_at_price": {{ variant.compare_at_price | json }},
-                    "optionValues": [
-                      {% for i in (1..3) %}
-                        {% assign option_key = 'option' | append: i %}
-                        {% assign option_value = variant[option_key] %}
-                        {{ option_value | json }}
-                        {% unless i == 3 %},{% endunless %}
-                      {% endfor %}
-                    ]
-                  }
-                  {% unless forloop.last %},{% endunless %}
-                {% endfor %}
-              ]
-            }
-          </script>
-        </div>
-      {% endif %}
+      {% comment %}
+        Collection extra-discount badge (Theme settings > "Collection
+        extra-discount badge"): "EXTRA 5%" chip + price after the extra percent.
+        Sits between the price row and the buttons - never on the image, whose
+        corner already holds .productitem--badge. Empty unless the product is in
+        one of the configured collections and today is inside the date window.
+      {% endcomment %}
+      {% include 'extra-discount-card-badge', product: product, price: price %}
 
       {% comment %} Add to Cart & Buy Now Buttons {% endcomment %}
       {% assign card_requires_license = false %}
@@ -316,22 +523,36 @@
       {% if product.tags contains 'doctor-only' %}
         {% assign card_requires_license = true %}
       {% endif %}
-      {% if customer.tags contains 'doctor-only' %}
+      {% comment %} Allowed to buy gated products if tagged 'doctor-only' (applied by the RX Verification V2 flow). {% endcomment %}
+      {% if customer.tags contains 'doctor-only' or customer.tags contains 'rx-review-approved-auto' %}
         {% assign card_customer_has_license = true %}
       {% endif %}
 
+      {% comment %}
+        Slot 6 - action. A single full-width button, or Notify Me / Request to
+        Buy when the product cannot be bought.
+
+        Quantity: a small dropdown next to the button. handleAddToCart (in
+        assets/product-card-buttons.js) reads [data-qty-value] inside
+        .productitem--buttons, so the selected number is what gets added.
+      {% endcomment %}
       <div class="productitem--buttons">
         {% if product_available == false %}
+          {% if card_show_rtb %}
           <button
             type="button"
-            class="productitem--sold-out-btn"
-            disabled
+            class="productitem--notify-me-btn productitem-buttons"
+            data-rtb-open
+            data-product-title="{{ product.title | escape }}"
+            data-product-url="{{ shop.url }}{{ product.url }}"
+            data-product-image="{{ product.featured_media | image_url: width: 160 }}"
           >
-            {{ 'product.buttons.sold_out' | t }}
+            Request to Buy
           </button>
+          {% else %}
           <button
             type="button"
-            class="productitem--notify-me-btn"
+            class="productitem--notify-me-btn productitem-buttons"
             data-notify-me-trigger
             data-product-id="{{ product.id }}"
             data-variant-id="{{ product.selected_or_first_available_variant.id }}"
@@ -342,42 +563,60 @@
           >
             Notify Me
           </button>
-        {% elsif card_requires_license and card_customer_has_license == false %}
-          <div class="productitem--license-msg">
-            <span class="productitem--license-icon">🔒</span>
-            <span class="productitem--license-text">Medical License Required</span>
-          </div>
+          {% endif %}
         {% else %}
           {% assign variant_inventory = product.selected_or_first_available_variant.inventory_quantity %}
           {% assign has_inventory_tracking = false %}
           {% if variant_inventory > 0 %}
             {% assign has_inventory_tracking = true %}
           {% endif %}
-          <div class="productitem--atc-wrapper" data-atc-wrapper>
-            <div class="productitem--qty-selector" data-qty-selector>
-              <button type="button" class="productitem--qty-btn" data-qty-decrease>-</button>
-              <input
-                type="number"
-                class="productitem--qty-input"
+          {%- comment -%} Rx state for the click-intercept popup (mirrors product-form.liquid). {%- endcomment -%}
+          {% assign card_rx_state = 'verify' %}
+          {% if customer == nil %}
+            {% assign card_rx_state = 'guest' %}
+          {% elsif customer.tags contains 'rx-review-pending' %}
+            {% assign card_rx_state = 'review' %}
+          {% endif %}
+
+          <div class="productitem--atc-row">
+            <button
+              type="button"
+              class="productitem--atc-btn productitem-buttons"
+              data-product-card-atc
+              data-product-id="{{ product.id }}"
+              data-variant-id="{{ product.selected_or_first_available_variant.id }}"
+              data-grid-variants-enabled="{% if has_variants %}true{% else %}false{% endif %}"
+              {% if has_inventory_tracking %}data-inventory-quantity="{{ variant_inventory }}"{% endif %}
+              {%- comment -%} Rx click-intercept hooks: present only when gated AND customer not allowed.
+                The rx-verify-modal interceptor opens the login/verify popup instead of adding. {%- endcomment -%}
+              {%- if card_requires_license and card_customer_has_license == false %}
+                data-rx-required="true"
+                data-rx-state="{{ card_rx_state }}"
+                data-rx-verify-url="/pages/rx-apply?return_url={{ product.url | url_encode }}"
+                data-rx-login-url="/customer_authentication/login?return_to={{ product.url | url_encode }}"
+              {% endif -%}
+            >
+              {{ 'product.buttons.add_to_cart' | t }}
+            </button>
+
+            {%- comment -%} Quantity dropdown: 1..5, capped by tracked inventory. {%- endcomment -%}
+            {%- assign card_qty_max = 5 -%}
+            {%- if has_inventory_tracking and variant_inventory < card_qty_max -%}
+              {%- assign card_qty_max = variant_inventory -%}
+            {%- endif -%}
+            {%- assign card_qty_max = card_qty_max | at_least: 1 -%}
+            <div class="productitem--qty-select" data-qty-selector>
+              <select
+                class="productitem--qty-dropdown"
                 data-qty-value
-                value="1"
-                min="1"
-                data-variant-id="{{ product.selected_or_first_available_variant.id }}"
+                aria-label="{{ 'general.general.quantity' | t }}"
               >
-              <button type="button" class="productitem--qty-btn" data-qty-increase>+</button>
+                {%- for i in (1..card_qty_max) -%}
+                  <option value="{{ i }}">{{ i }}</option>
+                {%- endfor -%}
+              </select>
             </div>
           </div>
-          <button
-            type="button"
-            class="productitem--atc-btn"
-            data-product-card-atc
-            data-product-id="{{ product.id }}"
-            data-variant-id="{{ product.selected_or_first_available_variant.id }}"
-            data-grid-variants-enabled="{% if has_variants %}true{% else %}false{% endif %}"
-            {% if has_inventory_tracking %}data-inventory-quantity="{{ variant_inventory }}"{% endif %}
-          >
-            {{ 'product.buttons.add_to_cart' | t }}
-          </button>
         {% endif %}
       </div>
     </div>
@@ -412,7 +651,7 @@
             {%
               include 'product-badge',
               class_root: 'productitem',
-              product_available: product_available,
+              product_available: badge_available,
               on_sale: on_sale,
               price: price,
               compare_at_price: compare_at_price,
@@ -468,5 +707,22 @@
         "money_format": {{ money_format | json }}
       }
     </script>
+  {% endif %}
+
+  {% comment %}
+    One dialog serves every trigger on the page, so the first card that needs it
+    renders it and the rest skip it. Its own script removes any later duplicate,
+    which covers a second copy arriving from another section.
+
+    It goes INSIDE the <li>, never between them. The grid spaces itself with
+    :nth-child(4n+1) and :nth-child(-n+4) on .productgrid--item, so an extra
+    element in .productgrid--items renumbers every card after it - the row that
+    should lose its top margin stops early, and the card that should lose its
+    left margin is the wrong one. The dialog is hidden and its script moves it
+    to <body>, so it costs the card nothing.
+  {% endcomment %}
+  {% if card_show_rtb and rtb_modal_rendered != true %}
+    {% render 'request-to-buy-modal', product: product %}
+    {% assign rtb_modal_rendered = true %}
   {% endif %}
 </li>

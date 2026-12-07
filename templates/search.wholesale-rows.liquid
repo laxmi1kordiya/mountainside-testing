@@ -1,0 +1,17 @@
+{% comment %}
+  Alternate search view (/search?view=wholesale-rows&type=product&q=...) fetched by
+  assets/wholesale-hub.js for the hub search box. Rows only, no layout.
+{% endcomment %}
+{% layout none %}
+{%- paginate search.results by 36 -%}
+<div data-wsh-rows-page
+  data-count="{{ search.results_count }}"
+  data-next="{% if paginate.next %}{{ paginate.next.url }}{% endif %}">
+  {%- for item in search.results -%}
+    {%- if item.object_type == 'product' -%}
+      {%- assign wsh_pos = paginate.current_offset | plus: forloop.index -%}
+      {%- render 'wholesale-hub-row', product: item, position: wsh_pos -%}
+    {%- endif -%}
+  {%- endfor -%}
+</div>
+{%- endpaginate -%}

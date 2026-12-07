@@ -21,13 +21,32 @@
   data-hero-slider
   data-section-id="{{ section.id }}"
 >
+  {%- comment -%}
+    The "Black Friday slide" block (snippets/black-friday-hero-slide.liquid)
+    renders only while Theme settings > Black Friday mode is on; outside the
+    sale it is skipped entirely, so the next slide is first.
+  {%- endcomment -%}
+  {%- include 'black-friday-state' -%}
+  {%- assign hero_first = true -%}
   <div class="hero-slider__slides" data-slides-container>
+    {%- comment -%} Tracks whether the single page H1 has been emitted yet. {%- endcomment -%}
+    {%- assign hero_h1_assigned = false -%}
     {% for block in section.blocks %}
+      {%- if block.type == 'black_friday' -%}
+        {%- if bf_active -%}
+          <div class="hero-slider__slide hero-slider__slide--{{ block.id }} hero-slider__slide--bf{% if hero_first %} is-active{% endif %}" data-slide-index="{{ forloop.index0 }}" {{ block.shopify_attributes }}>
+            {% include 'black-friday-hero-slide', block: block %}
+          </div>
+          {%- assign hero_first = false -%}
+        {%- endif -%}
+        {%- continue -%}
+      {%- endif -%}
       <div
-        class="hero-slider__slide hero-slider__slide--{{ block.id }} {% if forloop.first %}is-active{% endif %}"
+        class="hero-slider__slide hero-slider__slide--{{ block.id }} {% if hero_first %}is-active{% endif %}"
         data-slide-index="{{ forloop.index0 }}"
         {{ block.shopify_attributes }}
       >
+      {%- assign hero_first = false -%}
         {%- comment -%} Desktop Image {%- endcomment -%}
         {%- assign is_first_slide = forloop.first -%}
         {% comment %} <div class="hero-slider__image hero-slider__image--desktop">
@@ -88,7 +107,9 @@
                 {{ block.settings.mobile_image | img_url: '600x' }} 600w,
                 {{ block.settings.mobile_image | img_url: '767x' }} 767w
               "
-              sizes="100vw">
+              sizes="100vw"
+              width="{{ block.settings.mobile_image.width }}"
+              height="{{ block.settings.mobile_image.height }}">
           {% endif %}
         
           {%- comment -%} Desktop Image (default fallback) {%- endcomment -%}
@@ -101,6 +122,8 @@
                 {{ block.settings.desktop_image | img_url: '1500x' }} 1500w
               "
               sizes="100vw"
+              width="{{ block.settings.desktop_image.width }}"
+              height="{{ block.settings.desktop_image.height }}"
               alt="{{ block.settings.desktop_image.alt | escape }}"
               {% if is_first_slide %}
                 loading="eager" fetchpriority="high"
@@ -130,6 +153,80 @@
           "></div>
         {% endif %}
 
+        {%- comment -%} Countdown: independent desktop + mobile positioning {%- endcomment -%}
+        {%- assign cd_enabled = false -%}
+        {%- if block.settings.show_countdown and block.settings.countdown_end != blank -%}
+          {%- assign cd_enabled = true -%}
+        {%- endif -%}
+        {%- assign cd_pos = block.settings.countdown_position | default: 'inline' -%}
+        {%- assign cd_pos_m = block.settings.countdown_position_mobile | default: 'inherit' -%}
+        {%- if cd_pos_m == 'inherit' -%}{%- assign cd_pos_m = cd_pos -%}{%- endif -%}
+        {%- assign cd_float_d = false -%}
+        {%- if cd_pos != 'inline' -%}{%- assign cd_float_d = true -%}{%- endif -%}
+        {%- assign cd_float_m = false -%}
+        {%- if cd_pos_m != 'inline' -%}{%- assign cd_float_m = true -%}{%- endif -%}
+        {%- comment -%} A floating copy is needed if either breakpoint floats; an inline copy if either breakpoint is inline {%- endcomment -%}
+        {%- assign cd_need_float = false -%}
+        {%- if cd_float_d or cd_float_m -%}{%- assign cd_need_float = true -%}{%- endif -%}
+        {%- assign cd_need_inline = false -%}
+        {%- unless cd_float_d and cd_float_m -%}{%- assign cd_need_inline = true -%}{%- endunless -%}
+
+        {%- comment -%} Shared CSS variables for both copies {%- endcomment -%}
+        {%- capture cd_vars -%}
+          --cd-num-size: {{ block.settings.countdown_number_size }}px;
+          --cd-num-size-m: {{ block.settings.countdown_number_size_mobile | default: block.settings.countdown_number_size }}px;
+          --cd-num-color: {{ block.settings.countdown_number_color }};
+          --cd-num-bg: {{ block.settings.countdown_box_color }};
+          --cd-box-radius: {{ block.settings.countdown_box_radius }}px;
+          --cd-label-color: {{ block.settings.countdown_label_color }};
+          --cd-offset: {{ block.settings.countdown_offset | default: 30 }}px;
+        {%- endcapture -%}
+
+        {%- comment -%} Custom (manual) offsets, only used when desktop position is "custom" {%- endcomment -%}
+        {%- capture cd_custom -%}
+          {%- if block.settings.countdown_top != blank %} top: {{ block.settings.countdown_top }};{% endif -%}
+          {%- if block.settings.countdown_right != blank %} right: {{ block.settings.countdown_right }};{% endif -%}
+          {%- if block.settings.countdown_bottom != blank %} bottom: {{ block.settings.countdown_bottom }};{% endif -%}
+          {%- if block.settings.countdown_left != blank %} left: {{ block.settings.countdown_left }};{% endif -%}
+        {%- endcapture -%}
+
+        {%- comment -%} Shared unit cards {%- endcomment -%}
+        {%- capture cd_units -%}
+          <div class="hero-slider__countdown-unit">
+            <span class="hero-slider__countdown-num" data-cd-days>00</span>
+            {% if block.settings.countdown_show_labels %}<span class="hero-slider__countdown-label">Days</span>{% endif %}
+          </div>
+          {% if block.settings.countdown_show_separator %}<span class="hero-slider__countdown-sep" aria-hidden="true">:</span>{% endif %}
+          <div class="hero-slider__countdown-unit">
+            <span class="hero-slider__countdown-num" data-cd-hours>00</span>
+            {% if block.settings.countdown_show_labels %}<span class="hero-slider__countdown-label">Hours</span>{% endif %}
+          </div>
+          {% if block.settings.countdown_show_separator %}<span class="hero-slider__countdown-sep" aria-hidden="true">:</span>{% endif %}
+          <div class="hero-slider__countdown-unit">
+            <span class="hero-slider__countdown-num" data-cd-minutes>00</span>
+            {% if block.settings.countdown_show_labels %}<span class="hero-slider__countdown-label">Minutes</span>{% endif %}
+          </div>
+          {% if block.settings.countdown_show_separator %}<span class="hero-slider__countdown-sep" aria-hidden="true">:</span>{% endif %}
+          <div class="hero-slider__countdown-unit">
+            <span class="hero-slider__countdown-num" data-cd-seconds>00</span>
+            {% if block.settings.countdown_show_labels %}<span class="hero-slider__countdown-label">Seconds</span>{% endif %}
+          </div>
+        {%- endcapture -%}
+
+        {%- comment -%} Floating copy: a direct child of the slide, shown on whichever breakpoint(s) float {%- endcomment -%}
+        {% if cd_enabled and cd_need_float %}
+          <div
+            class="hero-slider__countdown hero-slider__countdown--floating {% if cd_float_d %}hero-slider__countdown--{{ cd_pos }}{% else %}hero-slider__countdown--hide-desktop{% endif %} {% if cd_float_m %}hero-slider__countdown--m-{{ cd_pos_m }}{% else %}hero-slider__countdown--hide-mobile{% endif %}"
+            data-countdown
+            data-countdown-end="{{ block.settings.countdown_end | escape }}"
+            data-countdown-expired="{{ block.settings.countdown_expired_text | escape }}"
+            data-countdown-hide="{{ block.settings.countdown_hide_on_expire }}"
+            style="{{ cd_vars }}{% if cd_pos == 'custom' %}{{ cd_custom }}{% endif %}"
+          >
+            {{ cd_units }}
+          </div>
+        {% endif %}
+
         {%- comment -%} Content Overlay {%- endcomment -%}
         <div class="hero-slider__content hero-slider__content--{{ block.settings.content_position }}">
           <div class="hero-slider__content-inner hero-slider__content-inner--{{ block.id }}">
@@ -140,15 +237,41 @@
             {% endif %}
 
             {% if block.settings.show_title and block.settings.title != blank %}
-              <h1 class="hero-slider__title">
-                {{ block.settings.title | escape }}
-              </h1>
+              {%- comment -%}
+                The first slide that actually has a title becomes the page H1;
+                every title after it is an H2. This keeps exactly one H1 even
+                when the first slide has no title.
+              {%- endcomment -%}
+              {%- if hero_h1_assigned == false -%}
+                <h1 class="hero-slider__title">
+                  {{ block.settings.title | escape }}
+                </h1>
+                {%- assign hero_h1_assigned = true -%}
+              {%- else -%}
+                <h2 class="hero-slider__title">
+                  {{ block.settings.title | escape }}
+                </h2>
+              {%- endif -%}
             {% endif %}
 
             {% if block.settings.show_subtitle and block.settings.subtitle != blank %}
               <p class="hero-slider__subtitle">
                 {{ block.settings.subtitle | escape }}
               </p>
+            {% endif %}
+
+            {%- comment -%} Inline copy: rendered within the content, shown on whichever breakpoint(s) are inline {%- endcomment -%}
+            {% if cd_enabled and cd_need_inline %}
+              <div
+                class="hero-slider__countdown {% if cd_float_d %}hero-slider__countdown--hide-desktop{% endif %} {% if cd_float_m %}hero-slider__countdown--hide-mobile{% endif %}"
+                data-countdown
+                data-countdown-end="{{ block.settings.countdown_end | escape }}"
+                data-countdown-expired="{{ block.settings.countdown_expired_text | escape }}"
+                data-countdown-hide="{{ block.settings.countdown_hide_on_expire }}"
+                style="{{ cd_vars }}"
+              >
+                {{ cd_units }}
+              </div>
             {% endif %}
 
             {% if block.settings.show_button and block.settings.button_text != blank %}
@@ -182,12 +305,15 @@
   {%- comment -%} Dots Navigation {%- endcomment -%}
   {% if section.settings.show_dots and section.blocks.size > 1 %}
     <div class="hero-slider__dots" data-dots>
+      {%- assign hero_dot_first = true -%}
       {% for block in section.blocks %}
+        {%- if block.type == 'black_friday' and bf_active != true -%}{%- continue -%}{%- endif -%}
         <button
-          class="hero-slider__dot {% if forloop.first %}is-active{% endif %}"
+          class="hero-slider__dot {% if hero_dot_first %}is-active{% endif %}"
           aria-label="Go to slide {{ forloop.index }}"
           data-dot-index="{{ forloop.index0 }}"
         ></button>
+        {%- assign hero_dot_first = false -%}
       {% endfor %}
     </div>
   {% endif %}
@@ -202,6 +328,70 @@
 
 {%- comment -%} Include JavaScript {%- endcomment -%}
 <script src="{{ 'hero-slider.js' | asset_url }}" defer></script>
+
+{%- comment -%} Countdown timer (self-contained, idempotent across sections) {%- endcomment -%}
+<script>
+  (function () {
+    function pad(n) { return n < 10 ? '0' + n : '' + n; }
+
+    function initCountdown(el) {
+      if (el.dataset.cdInit) return;
+      el.dataset.cdInit = '1';
+
+      // Accept "YYYY-MM-DD HH:MM" (treated as local time) or any Date-parsable string.
+      var endStr = el.getAttribute('data-countdown-end') || '';
+      var endTime = new Date(endStr.replace(' ', 'T')).getTime();
+      if (isNaN(endTime)) endTime = new Date(endStr).getTime();
+      if (isNaN(endTime)) return; // bad date — leave the static 00s in place
+
+      var dEl = el.querySelector('[data-cd-days]');
+      var hEl = el.querySelector('[data-cd-hours]');
+      var mEl = el.querySelector('[data-cd-minutes]');
+      var sEl = el.querySelector('[data-cd-seconds]');
+      var timer;
+
+      function tick() {
+        var diff = endTime - Date.now();
+        if (diff <= 0) {
+          if (timer) clearInterval(timer);
+          if (el.getAttribute('data-countdown-hide') === 'true') {
+            el.style.display = 'none';
+          } else {
+            var expired = el.getAttribute('data-countdown-expired');
+            if (expired) {
+              el.innerHTML = '<span class="hero-slider__countdown-expired"></span>';
+              el.firstChild.textContent = expired;
+            } else {
+              if (dEl) dEl.textContent = '00';
+              if (hEl) hEl.textContent = '00';
+              if (mEl) mEl.textContent = '00';
+              if (sEl) sEl.textContent = '00';
+            }
+          }
+          return;
+        }
+        if (dEl) dEl.textContent = pad(Math.floor(diff / 86400000));
+        if (hEl) hEl.textContent = pad(Math.floor((diff % 86400000) / 3600000));
+        if (mEl) mEl.textContent = pad(Math.floor((diff % 3600000) / 60000));
+        if (sEl) sEl.textContent = pad(Math.floor((diff % 60000) / 1000));
+      }
+
+      tick();
+      timer = setInterval(tick, 1000);
+    }
+
+    function initAll() {
+      var els = document.querySelectorAll('.hero-slider [data-countdown]');
+      for (var i = 0; i < els.length; i++) initCountdown(els[i]);
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initAll);
+    } else {
+      initAll();
+    }
+  })();
+</script>
 {% endif %}
 
 {% schema %}
@@ -778,6 +968,175 @@
         },
         {
           "type": "header",
+          "content": "Countdown Timer"
+        },
+        {
+          "type": "checkbox",
+          "id": "show_countdown",
+          "label": "Show countdown timer",
+          "default": false
+        },
+        {
+          "type": "text",
+          "id": "countdown_end",
+          "label": "End date & time",
+          "info": "Format: YYYY-MM-DD HH:MM (24-hour, store local time). Example: 2026-12-31 23:59",
+          "default": "2026-12-31 23:59"
+        },
+        {
+          "type": "checkbox",
+          "id": "countdown_show_labels",
+          "label": "Show labels (Days / Hours / Mins / Secs)",
+          "default": true
+        },
+        {
+          "type": "checkbox",
+          "id": "countdown_show_separator",
+          "label": "Show separator ( : ) between units",
+          "default": true
+        },
+        {
+          "type": "checkbox",
+          "id": "countdown_hide_on_expire",
+          "label": "Hide timer when it ends",
+          "default": false
+        },
+        {
+          "type": "text",
+          "id": "countdown_expired_text",
+          "label": "Expired message",
+          "info": "Shown when the countdown reaches zero (ignored if 'Hide timer when it ends' is on)",
+          "default": "Offer ended"
+        },
+        {
+          "type": "range",
+          "id": "countdown_number_size",
+          "label": "Number size (desktop)",
+          "min": 16,
+          "max": 72,
+          "step": 2,
+          "unit": "px",
+          "default": 32
+        },
+        {
+          "type": "range",
+          "id": "countdown_number_size_mobile",
+          "label": "Number size (mobile)",
+          "min": 12,
+          "max": 48,
+          "step": 1,
+          "unit": "px",
+          "default": 20
+        },
+        {
+          "type": "color",
+          "id": "countdown_number_color",
+          "label": "Number color",
+          "default": "#111111"
+        },
+        {
+          "type": "color",
+          "id": "countdown_box_color",
+          "label": "Card / separator color",
+          "default": "#f4c430"
+        },
+        {
+          "type": "range",
+          "id": "countdown_box_radius",
+          "label": "Card corner radius",
+          "min": 0,
+          "max": 30,
+          "step": 1,
+          "unit": "px",
+          "default": 12
+        },
+        {
+          "type": "color",
+          "id": "countdown_label_color",
+          "label": "Label color",
+          "default": "#111111"
+        },
+        {
+          "type": "select",
+          "id": "countdown_position",
+          "label": "Countdown position (desktop)",
+          "info": "\"With content\" keeps the timer in the text block. Any other option floats the timer over the slide, independent of the content.",
+          "options": [
+            { "value": "inline", "label": "With content (default)" },
+            { "value": "top-left", "label": "Top Left" },
+            { "value": "top-center", "label": "Top Center" },
+            { "value": "top-right", "label": "Top Right" },
+            { "value": "center-left", "label": "Center Left" },
+            { "value": "center-center", "label": "Center" },
+            { "value": "center-right", "label": "Center Right" },
+            { "value": "bottom-left", "label": "Bottom Left" },
+            { "value": "bottom-center", "label": "Bottom Center" },
+            { "value": "bottom-right", "label": "Bottom Right" },
+            { "value": "custom", "label": "Custom (manual offsets)" }
+          ],
+          "default": "inline"
+        },
+        {
+          "type": "select",
+          "id": "countdown_position_mobile",
+          "label": "Countdown position (mobile)",
+          "info": "Overrides the position on phones. \"Same as desktop\" keeps the desktop choice. Custom offsets are desktop-only; pick a preset here for mobile.",
+          "options": [
+            { "value": "inherit", "label": "Same as desktop" },
+            { "value": "inline", "label": "With content" },
+            { "value": "top-left", "label": "Top Left" },
+            { "value": "top-center", "label": "Top Center" },
+            { "value": "top-right", "label": "Top Right" },
+            { "value": "center-left", "label": "Center Left" },
+            { "value": "center-center", "label": "Center" },
+            { "value": "center-right", "label": "Center Right" },
+            { "value": "bottom-left", "label": "Bottom Left" },
+            { "value": "bottom-center", "label": "Bottom Center" },
+            { "value": "bottom-right", "label": "Bottom Right" }
+          ],
+          "default": "inherit"
+        },
+        {
+          "type": "range",
+          "id": "countdown_offset",
+          "label": "Countdown edge offset",
+          "info": "Spacing from the slide edges for the preset float positions (ignored when \"Custom\" is selected).",
+          "min": 0,
+          "max": 100,
+          "step": 5,
+          "unit": "px",
+          "default": 30
+        },
+        {
+          "type": "paragraph",
+          "content": "Custom offsets (only used when position is \"Custom\"). Enter a CSS value like 10px, 50%, or 0. Leave a side blank to ignore it."
+        },
+        {
+          "type": "text",
+          "id": "countdown_top",
+          "label": "Top",
+          "info": "e.g. 50% or 10px"
+        },
+        {
+          "type": "text",
+          "id": "countdown_right",
+          "label": "Right",
+          "info": "e.g. 0px"
+        },
+        {
+          "type": "text",
+          "id": "countdown_bottom",
+          "label": "Bottom",
+          "info": "e.g. 10px"
+        },
+        {
+          "type": "text",
+          "id": "countdown_left",
+          "label": "Left",
+          "info": "e.g. 10px"
+        },
+        {
+          "type": "header",
           "content": "Content Position"
         },
         {
@@ -884,6 +1243,95 @@
           "step": 5,
           "unit": "px",
           "default": 20
+        }
+      ]
+    },
+    {
+      "type": "black_friday",
+      "name": "Black Friday slide",
+      "limit": 1,
+      "settings": [
+        {
+          "type": "paragraph",
+          "content": "Shows only while Theme settings > Black Friday mode is on. Dark green slide with a price card that cycles through the products below each time the slideshow comes back to it. Put it first."
+        },
+        {
+          "type": "text",
+          "id": "pretitle",
+          "label": "Pretitle",
+          "info": "{percent} and {end_date} fill in.",
+          "default": "Black Friday Restock · Nov 26 to Dec 4"
+        },
+        {
+          "type": "text",
+          "id": "heading",
+          "label": "Heading",
+          "info": "{highlight} is where the green words go.",
+          "default": "Your restock, {highlight}"
+        },
+        {
+          "type": "text",
+          "id": "heading_highlight",
+          "label": "Heading highlight (green)",
+          "default": "{percent}% less"
+        },
+        {
+          "type": "textarea",
+          "id": "subtitle",
+          "label": "Text",
+          "default": "Extra {percent}% off everything at checkout. No code. The green price is what you pay."
+        },
+        {
+          "type": "text",
+          "id": "button_text",
+          "label": "Button",
+          "default": "Shop the restock"
+        },
+        {
+          "type": "url",
+          "id": "button_url",
+          "label": "Button link"
+        },
+        {
+          "type": "text",
+          "id": "button_2_text",
+          "label": "Second button (outline)",
+          "default": "Shop by what you pay"
+        },
+        {
+          "type": "url",
+          "id": "button_2_url",
+          "label": "Second button link"
+        },
+        {
+          "type": "header",
+          "content": "Price card"
+        },
+        {
+          "type": "product",
+          "id": "product_1",
+          "label": "Product 1"
+        },
+        {
+          "type": "product",
+          "id": "product_2",
+          "label": "Product 2"
+        },
+        {
+          "type": "product",
+          "id": "product_3",
+          "label": "Product 3"
+        },
+        {
+          "type": "product",
+          "id": "product_4",
+          "label": "Product 4"
+        },
+        {
+          "type": "text",
+          "id": "card_link_text",
+          "label": "Card link",
+          "default": "View product"
         }
       ]
     }

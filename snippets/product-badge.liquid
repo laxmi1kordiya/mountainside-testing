@@ -21,9 +21,16 @@
 {% endcomment %}
 
 {%- if product_available != true -%}
-  <span class="{{ class_root }}--badge badge--soldout">
-    {{ 'product.item.badges.sold_out' | t }}
-  </span>
+
+  {% if shortBadge %}
+    <span class="{{ class_root }}--badge badge--soldout">
+      Sold out
+    </span>
+  {% else %}
+    <span class="{{ class_root }}--badge badge--soldout">
+      This item is sold out
+    </span>
+  {% endif %}
 {%- elsif settings.product_sales_badge -%}
   {% assign sales_saved = compare_at_price | minus: price %}
 

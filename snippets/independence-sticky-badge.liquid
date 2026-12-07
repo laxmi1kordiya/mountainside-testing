@@ -1,0 +1,70 @@
+{% comment %}
+  Site-wide vertical "July 4th Sale" sticky tab, pinned to the left or right
+  edge of the viewport on every page. Driven by the global theme settings
+  ("Independence sticky badge"). Optionally links to a sale page.
+{% endcomment %}
+
+{%- if settings.ind_sticky_enabled and settings.ind_sticky_text != blank -%}
+  {%- assign ind_pos = settings.ind_sticky_position | default: 'left' -%}
+
+  {% style %}
+    .ind-sticky {
+      position: fixed;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 9998;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 5px 12px;
+      background: {{ settings.ind_sticky_bg }};
+      color: {{ settings.ind_sticky_color }};
+      text-decoration: none;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+    }
+    .ind-sticky--left { left: 0; border-radius: 0 12px 12px 0; }
+    .ind-sticky--right { right: 0; border-radius: 12px 0 0 12px; }
+    /* Flag rotated to sit vertically, matching the text. */
+    .ind-sticky__flag { font-size: 18px; line-height: 1; transform: rotate(90deg); }
+    .ind-sticky__flag img { display: block; width: 24px; height: auto; border-radius: 3px; }
+    .ind-sticky__text {
+      writing-mode: vertical-rl;
+      text-orientation: mixed;
+      transform: rotate(180deg);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .ind-sticky:hover { filter: brightness(1.08); }
+    @media (max-width: 600px) {
+      .ind-sticky { padding: 8px 4px 10px; gap: 6px; }
+      .ind-sticky__flag { font-size: 15px; }
+      .ind-sticky__flag img { width: 20px; }
+      .ind-sticky__text { font-size: 10.5px; letter-spacing: 1px; }
+    }
+  {% endstyle %}
+
+  {%- capture ind_inner -%}
+    <span class="ind-sticky__flag" aria-hidden="true">
+      {%- if settings.ind_sticky_flag_image != blank -%}
+        <img src="{{ settings.ind_sticky_flag_image | image_url: width: 120 }}" alt="" loading="lazy">
+      {%- else -%}
+        🇺🇸
+      {%- endif -%}
+    </span>
+    <span class="ind-sticky__text">{{ settings.ind_sticky_text }}</span>
+  {%- endcapture -%}
+
+  {%- if settings.ind_sticky_link != blank -%}
+    <a class="ind-sticky ind-sticky--{{ ind_pos }}" href="{{ settings.ind_sticky_link }}" aria-label="{{ settings.ind_sticky_text | escape }}">
+      {{ ind_inner }}
+    </a>
+  {%- else -%}
+    <div class="ind-sticky ind-sticky--{{ ind_pos }}">
+      {{ ind_inner }}
+    </div>
+  {%- endif -%}
+{%- endif -%}

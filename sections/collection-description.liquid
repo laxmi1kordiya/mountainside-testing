@@ -1,4 +1,16 @@
-{% if collection.description != blank %}
+{%- assign extra_collection_handle = request.path
+    | remove: '/collections/'
+    | replace: '/', '-'
+  -%}
+{%- assign extra_collection = shop.metaobjects.filter_collection[extra_collection_handle] -%}
+{%- assign extra_collection_description = extra_collection.main_description -%}
+{% if extra_collection != blank and extra_collection_description != blank %}
+  <div class="collection-description-section">
+    <div class="collection-description-section__inner rte">
+      {{ extra_collection.main_description | metafield_tag | strip_html }}
+    </div>
+  </div>
+{% elsif collection.description != blank %}
   <div class="collection-description-section">
     <div class="collection-description-section__inner rte">
       {% if collection.handle == 'nurses-fashion-products' %}

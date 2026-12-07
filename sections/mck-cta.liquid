@@ -1,0 +1,46 @@
+{{ 'mck-alt.css' | asset_url | stylesheet_tag }}
+
+{%- liquid
+  assign s = section.settings
+  assign phone_digits = s.phone | remove: '-' | remove: ' ' | remove: '(' | remove: ')' | remove: '.'
+-%}
+<section class="mck mck-blk mck-cta-sec">
+  <div class="mck-wrap">
+    <div class="mck-final">
+      <div>
+        <h2>{{ s.heading }}</h2>
+        {%- if s.text != blank -%}<p>{{ s.text }}</p>{%- endif -%}
+      </div>
+      <div class="mck-btns">
+        <a class="mck-btn mck-btn--s" href="{{ s.btn_link | default: '#mck-quote' }}">{{ s.btn_label }}</a>
+      </div>
+    </div>
+  </div>
+
+  {%- if s.sticky -%}
+    <div class="mck-sticky">
+      {%- if s.phone != blank -%}<a class="mck-btn mck-btn--s" href="tel:{{ phone_digits }}">{{ s.sticky_call }}</a>{%- endif -%}
+      <a class="mck-btn mck-btn--p" href="{{ s.btn_link | default: '#mck-quote' }}">{{ s.sticky_label }}</a>
+    </div>
+  {%- endif -%}
+</section>
+
+{% schema %}
+{
+  "name": "McKesson alt: Final CTA",
+  "tag": "div",
+  "class": "mck-section",
+  "settings": [
+    { "type": "text", "id": "heading", "label": "Heading", "default": "Send your list today. Get your prices in 1 business day." },
+    { "type": "text", "id": "text", "label": "Text", "default": "Or call 1-888-687-4334 and talk to a real person." },
+    { "type": "text", "id": "btn_label", "label": "Button label", "default": "Send my order list" },
+    { "type": "url", "id": "btn_link", "label": "Button link", "info": "Leave empty to jump to the form." },
+    { "type": "header", "content": "Mobile sticky bar" },
+    { "type": "checkbox", "id": "sticky", "label": "Show sticky bar on phones", "default": true },
+    { "type": "text", "id": "phone", "label": "Phone number", "default": "1-888-687-4334" },
+    { "type": "text", "id": "sticky_call", "label": "Call button", "default": "Call us" },
+    { "type": "text", "id": "sticky_label", "label": "Main button", "default": "Send my list" }
+  ],
+  "presets": [{ "name": "McKesson alt: Final CTA" }]
+}
+{% endschema %}

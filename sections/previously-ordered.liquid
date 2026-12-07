@@ -1,0 +1,429 @@
+{%- if customer -%}
+{%- liquid
+  assign ordered_handles = ''
+  assign seen_handles = ''
+  assign product_count = 0
+  assign max = section.settings.max_products
+  for order in customer.orders
+    for line_item in order.line_items
+      assign handle = line_item.product.handle | append: ''
+      if handle == blank or handle == ''
+        continue
+      endif
+      unless seen_handles contains handle
+        assign seen_handles = seen_handles | append: handle | append: ','
+        assign ordered_handles = ordered_handles | append: handle | append: ','
+        assign product_count = product_count | plus: 1
+      endunless
+      if product_count >= max
+        break
+      endif
+    endfor
+    if product_count >= max
+      break
+    endif
+  endfor
+
+  assign original_count = product_count
+  assign min_products = section.settings.min_products
+  assign show_see_all = false
+  assign filler_handles = ''
+  assign filler_added = 0
+
+  if original_count > 0 and original_count <= min_products
+    assign show_see_all = true
+    assign slots_to_fill = min_products | minus: original_count
+    if slots_to_fill > 0
+      assign ordered_list = ordered_handles | split: ','
+      assign base_product = all_products[ordered_list.first]
+      assign match_vendor = base_product.vendor
+      assign match_type = base_product.type
+      for p in collections.all.products
+        if filler_added >= slots_to_fill
+          break
+        endif
+        assign fh = p.handle | append: ''
+        if fh == blank
+          continue
+        endif
+        if seen_handles contains fh
+          continue
+        endif
+        if p.vendor != match_vendor and p.type != match_type
+          continue
+        endif
+        assign seen_handles = seen_handles | append: fh | append: ','
+        assign filler_handles = filler_handles | append: fh | append: ','
+        assign filler_added = filler_added | plus: 1
+      endfor
+
+      if filler_added < slots_to_fill
+        for p in collections.all.products
+          if filler_added >= slots_to_fill
+            break
+          endif
+          assign fh = p.handle | append: ''
+          if fh == blank
+            continue
+          endif
+          unless seen_handles contains fh
+            assign seen_handles = seen_handles | append: fh | append: ','
+            assign filler_handles = filler_handles | append: fh | append: ','
+            assign filler_added = filler_added | plus: 1
+          endunless
+        endfor
+      endif
+    endif
+  endif
+
+  assign combined_handles = ordered_handles
+  if show_see_all
+    assign combined_handles = combined_handles | append: '__SEE_ALL__,'
+  endif
+  assign combined_handles = combined_handles | append: filler_handles
+  assign handles = combined_handles | split: ','
+-%}
+
+{%- if original_count > 0 -%}
+<div class="previously-ordered ccc">
+  <div class="previously-ordered__wrap">
+    <div class="ccc__header">
+    <h2 class="ccc__title">
+      <span class="title-normal">{{ section.settings.heading }}</span></h2>
+    </div>
+    {%- if section.settings.subheading != blank -%}
+      <p class="previously-ordered__subtitle">{{ section.settings.subheading }}</p>
+    {%- endif -%}
+
+    <div class="previously-ordered__carousel">
+      <button class="previously-ordered__arrow previously-ordered__arrow--prev" aria-label="Previous" data-po-prev>
+        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M15 18L9 12L15 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+
+      <div class="previously-ordered__track-container" data-po-track-container>
+        <div class="previously-ordered__track" data-po-track>
+      {%- for handle in handles -%}
+        {%- if handle == blank -%}{%- continue -%}{%- endif -%}
+
+        {%- if handle == '__SEE_ALL__' -%}
+          <div class="ccc__card ccc__card--see-all">
+            <a href="{{ section.settings.see_all_url | default: '/collections/all' }}" class="ccc__see-all-card">
+              <div class="ccc__see-all-inner">
+                <div class="ccc__see-all-icon">
+                  <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M5 12H19M19 12L12 5M19 12L12 19" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </div>
+                <span class="ccc__see-all-text">{{ section.settings.see_all_text | default: 'See All Products' }}</span>
+                {%- if section.settings.see_all_subtext != blank -%}
+                  <span class="ccc__see-all-subtext">{{ section.settings.see_all_subtext }}</span>
+                {%- endif -%}
+              </div>
+            </a>
+          </div>
+          {%- continue -%}
+        {%- endif -%}
+
+        {%- assign product = all_products[handle] -%}
+        {%- if product == blank or product.title == blank -%}{%- continue -%}{%- endif -%}
+
+        {%- assign current_variant = product.selected_or_first_available_variant -%}
+        {%- assign variant_compare_price = current_variant.compare_at_price -%}
+        {%- assign variant_price = current_variant.price -%}
+        {%- assign has_discount = false -%}
+        {%- if variant_compare_price != blank and variant_compare_price > variant_price -%}
+          {%- assign has_discount = true -%}
+        {%- endif -%}
+
+        {%- comment -%}
+          Shared product card - the same product-grid-item rendered by the
+          collection grid, search, the category carousel and the doctor
+          preference carousel. Three home-page carousels, one card.
+
+          The .ccc__card wrapper stays: .previously-ordered__track sizes its
+          slides through it, and sold-out-hover-modal.js keys off .ccc__card.
+          Only the inside of the card changes.
+
+          The list is structural - the snippet's root is an <li> - and is
+          deliberately not .productgrid--items, whose percentage widths and
+          nth-child margins belong to the collection grid and would fight the
+          track's fixed slide width. Its styling is the shared .ccc__card-list
+          rule in theme.scss.
+
+          Add to Cart and the stepper come from the global
+          product-card-buttons.js, already loaded in theme.liquid.
+        {%- endcomment -%}
+        <div class="ccc__card" data-ccc-card>
+          <ul class="ccc__card-list">
+            {% include 'product-grid-item', product: product %}
+          </ul>
+        </div>
+      {%- endfor -%}
+        </div>
+      </div>
+
+      <button class="previously-ordered__arrow previously-ordered__arrow--next" aria-label="Next" data-po-next>
+        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M9 18L15 12L9 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<style>
+  .previously-ordered { padding: 20px 0; }
+  .previously-ordered__wrap { max-width: 1280px; margin: 0 auto; padding: 0 20px; }
+  .previously-ordered__title { font-size: 22px; font-weight: 700; text-align: center; margin: 0 0 4px; }
+  .previously-ordered__subtitle { font-size: 13px; text-align: center; margin: 0 0 16px; opacity: 0.7; }
+  .previously-ordered__carousel { position: relative; }
+  .previously-ordered__track-container {
+    overflow-x: auto;
+    overflow-y: visible;
+    scroll-snap-type: x mandatory;
+    scroll-behavior: smooth;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    padding: 5px 0;
+  }
+  .previously-ordered__track-container::-webkit-scrollbar { display: none; }
+  .previously-ordered__track {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 14px;
+    align-items: stretch;
+  }
+  .previously-ordered__track > .ccc__card {
+    flex: 0 0 calc((100% - ({{ section.settings.columns | minus: 1 }} * 14px)) / {{ section.settings.columns }});
+    width: auto;
+    min-width: 0;
+    scroll-snap-align: start;
+    box-sizing: border-box;
+  }
+  .previously-ordered__arrow {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 500;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    border: 1px solid #ddd;
+    background: rgba(255, 255, 255, 0.95);
+    color: #333;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.3s ease;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  }
+  .previously-ordered__arrow:hover {
+    border-color: #367b36;
+    color: #367b36;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.18);
+  }
+  .previously-ordered__arrow svg { width: 20px; height: 20px; }
+  .previously-ordered__arrow--prev { left: -5px; }
+  .previously-ordered__arrow--next { right: -5px; }
+  .previously-ordered__arrow[data-hidden="true"] {
+    opacity: 0;
+    pointer-events: none;
+    visibility: hidden;
+  }
+  .previously-ordered .ccc__card--see-all { display: flex; }
+  .previously-ordered .ccc__see-all-card {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 100%;
+    border: 2px dashed #ccc;
+    border-radius: 8px;
+    text-decoration: none;
+    color: #333;
+    transition: all 0.3s ease;
+    background: #fafafa;
+  }
+  .previously-ordered .ccc__see-all-card:hover {
+    border-color: #367b36;
+    background: #f0f7f0;
+    color: #367b36;
+  }
+  .previously-ordered .ccc__see-all-inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 20px;
+    gap: 12px;
+  }
+  .previously-ordered .ccc__see-all-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: #e8f5e9;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.3s ease;
+  }
+  .previously-ordered .ccc__see-all-card:hover .ccc__see-all-icon {
+    background: #367b36;
+    color: #fff;
+  }
+  .previously-ordered .ccc__see-all-icon svg { width: 24px; height: 24px; }
+  .previously-ordered .ccc__see-all-text { font-size: 16px; font-weight: 600; line-height: 1.3; }
+  .previously-ordered .ccc__see-all-subtext { font-size: 13px; color: #666; line-height: 1.3; }
+  .previously-ordered .ccc__see-all-card:hover .ccc__see-all-subtext { color: #367b36; }
+  @media (max-width: 1024px) {
+    .previously-ordered__track > .ccc__card {
+      flex: 0 0 calc((100% - (2 * 14px)) / 3);
+    }
+  }
+  @media (max-width: 768px) {
+    .previously-ordered { padding: 16px 0; }
+    .previously-ordered__title { font-size: 18px; }
+    .previously-ordered__track { gap: 10px; }
+    .previously-ordered__track > .ccc__card {
+      flex: 0 0 calc((100% - 10px) / 2);
+    }
+    .previously-ordered__arrow { width: 36px; height: 36px; }
+    .previously-ordered__arrow--prev { left: -8px; }
+    .previously-ordered__arrow--next { right: -8px; }
+  }
+  @media (max-width: 480px) {
+    .previously-ordered__track > .ccc__card {
+      flex: 0 0 calc((100% - 10px) / 2);
+    }
+  }
+</style>
+
+<script>
+(function() {
+  var section = document.getElementById('shopify-section-{{ section.id }}');
+  if (!section) return;
+  var trackContainer = section.querySelector('[data-po-track-container]');
+  var track = section.querySelector('[data-po-track]');
+  var prevBtn = section.querySelector('[data-po-prev]');
+  var nextBtn = section.querySelector('[data-po-next]');
+  if (!trackContainer || !track) return;
+
+  function getCardWidth() {
+    var card = track.querySelector('.ccc__card');
+    if (!card) return 220;
+    return card.offsetWidth + 14;
+  }
+
+  function updateArrows() {
+    var scrollLeft = trackContainer.scrollLeft;
+    var maxScroll = trackContainer.scrollWidth - trackContainer.offsetWidth;
+    if (maxScroll <= 5) {
+      if (prevBtn) prevBtn.setAttribute('data-hidden', 'true');
+      if (nextBtn) nextBtn.setAttribute('data-hidden', 'true');
+      return;
+    }
+    if (prevBtn) prevBtn.setAttribute('data-hidden', scrollLeft <= 5 ? 'true' : 'false');
+    if (nextBtn) nextBtn.setAttribute('data-hidden', scrollLeft >= maxScroll - 5 ? 'true' : 'false');
+  }
+
+  if (prevBtn) {
+    prevBtn.addEventListener('click', function() {
+      trackContainer.scrollBy({ left: -getCardWidth() * 2, behavior: 'smooth' });
+    });
+  }
+  if (nextBtn) {
+    nextBtn.addEventListener('click', function() {
+      trackContainer.scrollBy({ left: getCardWidth() * 2, behavior: 'smooth' });
+    });
+  }
+
+  trackContainer.addEventListener('scroll', updateArrows, { passive: true });
+  updateArrows();
+
+  var resizeTimeout;
+  window.addEventListener('resize', function() {
+    clearTimeout(resizeTimeout);
+    resizeTimeout = setTimeout(updateArrows, 250);
+  });
+})();
+</script>
+{%- endif -%}
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "Previously Ordered",
+  "tag": "section",
+  "class": "previously-ordered-section",
+  "settings": [
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading",
+      "default": "Order Again"
+    },
+    {
+      "type": "text",
+      "id": "subheading",
+      "label": "Subheading",
+      "default": "Products you've previously ordered"
+    },
+    {
+      "type": "range",
+      "id": "max_products",
+      "label": "Max products to show",
+      "min": 4,
+      "max": 20,
+      "step": 1,
+      "default": 8
+    },
+    {
+      "type": "range",
+      "id": "min_products",
+      "label": "Minimum products to show",
+      "info": "If fewer previously ordered products exist, fill remaining slots with related products and a 'See All Products' card.",
+      "min": 2,
+      "max": 10,
+      "step": 1,
+      "default": 5
+    },
+    {
+      "type": "text",
+      "id": "see_all_text",
+      "label": "See All card text",
+      "default": "See All Products"
+    },
+    {
+      "type": "text",
+      "id": "see_all_subtext",
+      "label": "See All card subtext",
+      "info": "Shown below the main text on the See All card."
+    },
+    {
+      "type": "url",
+      "id": "see_all_url",
+      "label": "See All card link",
+      "info": "Defaults to /collections/all"
+    },
+    {
+      "type": "range",
+      "id": "columns",
+      "label": "Columns per row",
+      "min": 2,
+      "max": 6,
+      "step": 1,
+      "default": 4
+    }
+  ],
+  "presets": [
+    {
+      "name": "Previously Ordered"
+    }
+  ]
+}
+{% endschema %}

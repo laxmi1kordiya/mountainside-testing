@@ -1,0 +1,31 @@
+{%- comment -%}
+  JSON seed for the "Added to cart" page. Fetched by assets/added-to-cart.js as
+  /products/<added-handle>?section_id=atc-seed to learn the added product's
+  primary collection, vendor and type (used to drive the recommendation blocks).
+{%- endcomment -%}
+{%- if product -%}
+  {%- comment -%}
+    Pick the most specific collection the product belongs to (fewest products),
+    skipping broad catch-alls, so "More items"/"Best sellers" stay relevant.
+  {%- endcomment -%}
+  {%- assign best_col = blank -%}
+  {%- for c in product.collections -%}
+    {%- if c.handle == 'all' or c.handle == 'frontpage' -%}{%- continue -%}{%- endif -%}
+    {%- if c.products_count == 0 -%}{%- continue -%}{%- endif -%}
+    {%- if best_col == blank or c.products_count < best_col.products_count -%}
+      {%- assign best_col = c -%}
+    {%- endif -%}
+  {%- endfor -%}
+  {%- if best_col == blank -%}{%- assign best_col = product.collections.first -%}{%- endif -%}
+{
+  "collection": {{ best_col.handle | json }},
+  "vendor": {{ product.vendor | json }},
+  "type": {{ product.type | json }}
+}
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "ATC seed"
+}
+{% endschema %}

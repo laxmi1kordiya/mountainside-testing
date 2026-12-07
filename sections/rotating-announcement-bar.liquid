@@ -4,15 +4,39 @@
   data-section-type="rotating-announcement-bar">
 </script>
 
+{%- comment -%}
+  Black Friday mode (Theme settings > Black Friday > Top bar): the bar turns
+  black with a thin green line and the sale message goes to the front of the
+  rotation. A message block ticked "Hide during Black Friday" is skipped while
+  the sale is on and comes back by itself when it ends.
+{%- endcomment -%}
+{%- include 'black-friday-state' -%}
+{%- assign bf_bar = false -%}
+{%- assign bf_bar_has = false -%}
+{%- if bf_active and settings.bf_bar_enabled -%}
+  {%- assign bf_bar = true -%}
+  {%- assign bf_bar_msg = settings.bf_bar_message | replace: '{percent}', bf_pct_str | replace: '{end_date}', bf_end_label | strip | escape -%}
+  {%- if settings.bf_bar_highlight != blank -%}
+    {%- capture bf_bar_hl -%}<em class="bf-bar__hl">{{ settings.bf_bar_highlight | escape }}</em>{%- endcapture -%}
+    {%- assign bf_bar_msg = bf_bar_msg | replace: '{highlight}', bf_bar_hl -%}
+  {%- else -%}
+    {%- assign bf_bar_msg = bf_bar_msg | replace: '{highlight}', '' -%}
+  {%- endif -%}
+  {%- if bf_bar_msg != blank -%}{%- assign bf_bar_has = true -%}{%- endif -%}
+{%- endif -%}
 {% if section.settings.show_bar %}
 <div
-  class="rotating-announcement-bar"
+  class="rotating-announcement-bar{% if bf_bar %} rotating-announcement-bar--bf{% endif %}"
   data-section-id="{{ section.id }}"
   data-animation-style="{{ section.settings.animation_style }}"
   data-animation-duration="{{ section.settings.animation_duration }}"
   data-display-duration="{{ section.settings.display_duration }}"
   style="
-    {% if section.settings.use_gradient %}
+    {% if bf_bar %}
+      {%- comment -%} !important: the header stylesheet makes this bar transparent so the forest image shows through; the sale needs a solid bar. {%- endcomment -%}
+      background: {{ settings.bf_color_bg }} !important;
+      box-shadow: inset 0 -2px 0 {{ settings.bf_color_accent }} !important;
+    {% elsif section.settings.use_gradient %}
       background: linear-gradient({{ section.settings.gradient_direction }}deg, {{ section.settings.gradient_color_1 }}, {{ section.settings.gradient_color_2 }});
     {% else %}
       background-color: {{ section.settings.background_color }};
@@ -32,8 +56,9 @@
       {% if section.settings.show_phone %}
         <a href="tel:{{ section.settings.phone_number | remove: ' ' | remove: '-' | remove: '(' | remove: ')' }}"
            class="rotating-announcement-bar__contact-item"
+           aria-label="Call us at {{ section.settings.phone_number | escape }}"
            style="color: inherit; text-decoration: none;">
-          <svg class="rotating-announcement-bar__icon" width="{{ section.settings.icon_size }}" height="{{ section.settings.icon_size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg class="rotating-announcement-bar__icon" aria-hidden="true" focusable="false" width="{{ section.settings.icon_size }}" height="{{ section.settings.icon_size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
           </svg>
           <span class="rotating-announcement-bar__contact-text">{{ section.settings.phone_number }}</span>
@@ -47,8 +72,9 @@
       {% if section.settings.show_email %}
         <a href="mailto:{{ section.settings.email_address }}"
            class="rotating-announcement-bar__contact-item"
+           aria-label="Email us at {{ section.settings.email_address | escape }}"
            style="color: inherit; text-decoration: none;">
-          <svg class="rotating-announcement-bar__icon" width="{{ section.settings.icon_size }}" height="{{ section.settings.icon_size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg class="rotating-announcement-bar__icon" aria-hidden="true" focusable="false" width="{{ section.settings.icon_size }}" height="{{ section.settings.icon_size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
             <polyline points="22,6 12,13 2,6"></polyline>
           </svg>
@@ -61,10 +87,11 @@
     <div class="rotating-announcement-bar__center">
       <!-- Desktop Messages -->
       <div class="rotating-announcement-bar__desktop">
+        {% if bf_bar_has %}<div class="rotating-announcement-bar__message rotating-announcement-bar__message--bf active" data-index="bf" style="color: {{ section.settings.text_color }}; font-size: {{ section.settings.font_size }}px; font-weight: {{ section.settings.font_weight }};"><span class="bf-bar__lead"><i class="bf-plus" aria-hidden="true"></i>{{ settings.bf_bar_lead | escape }}</span> <span class="bf-bar__msg">{{ bf_bar_msg }}</span></div>{% endif %}
         {% for block in section.blocks %}
-          {% if block.type == 'announcement_message' %}
+          {% if block.type == 'announcement_message' %}{% unless bf_bar and block.settings.bf_hide %}
             <div
-              class="rotating-announcement-bar__message {% if forloop.first %}active{% endif %}"
+              class="rotating-announcement-bar__message {% if forloop.first and bf_bar_has == false %}active{% endif %}"
               data-index="{{ forloop.index0 }}"
               style="
                 color: {{ section.settings.text_color }};
@@ -79,16 +106,17 @@
                 {{ block.settings.message_text }}
               {% endif %}
             </div>
-          {% endif %}
+          {% endunless %}{% endif %}
         {% endfor %}
       </div>
 
       <!-- Mobile Messages -->
       <div class="rotating-announcement-bar__mobile">
+        {% if bf_bar_has %}<div class="rotating-announcement-bar__message rotating-announcement-bar__message--bf active" data-index="bf" style="color: {{ section.settings.mobile_text_color }}; font-size: {{ section.settings.mobile_font_size }}px; font-weight: {{ section.settings.mobile_font_weight }};"><span class="bf-bar__lead"><i class="bf-plus" aria-hidden="true"></i>{{ settings.bf_bar_lead | escape }}</span> <span class="bf-bar__msg">{{ bf_bar_msg }}</span></div>{% endif %}
         {% for block in section.blocks %}
-          {% if block.type == 'announcement_message' %}
+          {% if block.type == 'announcement_message' %}{% unless bf_bar and block.settings.bf_hide %}
             <div
-              class="rotating-announcement-bar__message {% if forloop.first %}active{% endif %}"
+              class="rotating-announcement-bar__message {% if forloop.first and bf_bar_has == false %}active{% endif %}"
               data-index="{{ forloop.index0 }}"
               style="
                 color: {{ section.settings.mobile_text_color }};
@@ -119,7 +147,7 @@
                 {% endif %}
               {% endif %}
             </div>
-          {% endif %}
+          {% endunless %}{% endif %}
         {% endfor %}
       </div>
     </div>
@@ -131,26 +159,82 @@
         font-size: {{ section.settings.right_font_size }}px;
         font-weight: {{ section.settings.right_font_weight }};
       ">
+      {% comment %}
+        Wholesale ordering link - the B2B hub entry point that sits on every
+        page, to the left of the account links (mockup note 1).
+      {% endcomment %}
+      {% if section.settings.show_wholesale_link %}
+        <a href="{{ section.settings.wholesale_link_url | default: '/pages/wholesale-hub' }}"
+           class="rotating-announcement-bar__right-item rotating-announcement-bar__wholesale"
+           style="color: inherit; text-decoration: none;">
+          <svg class="rotating-announcement-bar__icon" width="{{ section.settings.icon_size }}" height="{{ section.settings.icon_size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <path d="M3 7h18l-1.5 12.5a1.5 1.5 0 0 1-1.5 1.5H6a1.5 1.5 0 0 1-1.5-1.5L3 7Z"></path>
+            <path d="M8 7V5a4 4 0 0 1 8 0v2"></path>
+          </svg>
+          <span>{{ section.settings.wholesale_link_text | default: 'Wholesale ordering' }}</span>
+        </a>
+      {% endif %}
       {% if section.settings.show_account %}
         {% if customer %}
-          <a href="/account"
-             class="rotating-announcement-bar__right-item"
-             style="color: inherit; text-decoration: none;">
-            <svg class="rotating-announcement-bar__icon" width="{{ section.settings.icon_size }}" height="{{ section.settings.icon_size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-              <circle cx="12" cy="7" r="4"></circle>
-            </svg>
-            <span>My Account</span>
-          </a>
+          {%- comment -%}
+            Logged in: account dropdown (wholesale hub mockup note 5). Clinic /
+            customer name as the trigger; menu lists the hub, buy again, supply
+            lists, order history, Rx license status and log out. Opens on click
+            (JS below) and on hover for mouse users (CSS in custom.css).
+          {%- endcomment -%}
+          {%- liquid
+            assign acct_label = customer.default_address.company | default: customer.name
+            assign acct_lic = 'not verified'
+            if customer.tags contains 'doctor-only' or customer.tags contains 'rx-review-approved-auto'
+              assign acct_lic = 'verified'
+            elsif customer.tags contains 'rx-review-pending'
+              assign acct_lic = 'under review'
+            endif
+          -%}
+          <div class="rotating-announcement-bar__right-item rotating-announcement-bar__account" data-acct-menu>
+            <button type="button" class="rotating-announcement-bar__account-btn" data-acct-toggle aria-expanded="false" aria-haspopup="true" aria-controls="acct-menu-{{ section.id }}">
+              <svg class="rotating-announcement-bar__icon" width="{{ section.settings.icon_size }}" height="{{ section.settings.icon_size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                <circle cx="12" cy="7" r="4"></circle>
+              </svg>
+              <span>{{ acct_label }}</span>
+              <svg class="rotating-announcement-bar__account-chev" width="10" height="7" viewBox="0 0 10 7" aria-hidden="true"><path d="M1 1.5L5 5.5L9 1.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            </button>
+            <div class="rotating-announcement-bar__account-menu" id="acct-menu-{{ section.id }}" data-acct-panel>
+              <a class="rotating-announcement-bar__account-link rotating-announcement-bar__account-link--hub" href="{{ section.settings.wholesale_link_url | default: '/pages/wholesale-hub' }}">Wholesale Hub <span aria-hidden="true">&rsaquo;</span></a>
+              <a class="rotating-announcement-bar__account-link" href="/pages/buy-again">Buy again</a>
+              <a class="rotating-announcement-bar__account-link" href="{{ routes.account_url }}">Order history</a>
+              {%- if acct_lic == 'not verified' -%}
+                <a class="rotating-announcement-bar__account-link" href="/pages/rx-apply">License status: not verified <span aria-hidden="true">&rsaquo;</span></a>
+              {%- else -%}
+                <span class="rotating-announcement-bar__account-link rotating-announcement-bar__account-link--static">License status: {{ acct_lic }}</span>
+              {%- endif -%}
+              <hr class="rotating-announcement-bar__account-hr">
+              <a class="rotating-announcement-bar__account-link" href="{{ routes.account_logout_url }}">Log out</a>
+            </div>
+          </div>
         {% else %}
           <a href="/account/login"
              class="rotating-announcement-bar__right-item"
+             aria-label="Create Account"
              style="color: inherit; text-decoration: none;">
-            <svg class="rotating-announcement-bar__icon" width="{{ section.settings.icon_size }}" height="{{ section.settings.icon_size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <svg class="rotating-announcement-bar__icon" aria-hidden="true" focusable="false" width="{{ section.settings.icon_size }}" height="{{ section.settings.icon_size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
               <circle cx="12" cy="7" r="4"></circle>
             </svg>
-            <span>Login</span>
+            {% comment %} <span>Login</span> {% endcomment %}
+             <span>Create Account</span>
+          </a>
+        {% endif %}
+        {% comment %}
+          Create Account sits to the right of Login / My Account in both
+          states - the client wants it always visible, signed in or not.
+        {% endcomment %}
+        {% if section.settings.show_create_account %}
+          <a href="{{ routes.account_register_url }}"
+             class="rotating-announcement-bar__right-item rotating-announcement-bar__create-account"
+             style="color: inherit; text-decoration: none;">
+            <span>{{ section.settings.create_account_text | default: 'Create Account' }}</span>
           </a>
         {% endif %}
       {% endif %}
@@ -331,6 +415,59 @@
 </script>
 {% endif %}
 
+<script>
+  (function () {
+    var menus = document.querySelectorAll('[data-acct-menu]');
+    if (!menus.length) return;
+    var hoverable = window.matchMedia && window.matchMedia('(hover: hover) and (min-width: 768px)').matches;
+
+    // The bar clips overflow (ticker), so the panel is position: fixed and
+    // placed from the trigger's rect each time it opens.
+    function place(m) {
+      var btn = m.querySelector('[data-acct-toggle]');
+      var panel = m.querySelector('[data-acct-panel]');
+      var r = btn.getBoundingClientRect();
+      panel.style.top = Math.round(r.bottom + 8) + 'px';
+      panel.style.right = Math.max(8, Math.round(window.innerWidth - r.right)) + 'px';
+    }
+    function setOpen(m, open) {
+      if (open) place(m);
+      m.classList.toggle('is-open', open);
+      // The header's middle row shares the announcement section's z-index and
+      // would paint over the panel; lift the section only while open.
+      var sec = m.closest('.shopify-section');
+      if (sec) sec.classList.toggle('acct-menu-open', open);
+      m.querySelector('[data-acct-toggle]').setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+    function closeAll(except) {
+      menus.forEach(function (m) { if (m !== except) setOpen(m, false); });
+    }
+
+    menus.forEach(function (m) {
+      var btn = m.querySelector('[data-acct-toggle]');
+      var leaveTimer = null;
+      btn.addEventListener('click', function (e) {
+        e.preventDefault();
+        var open = !m.classList.contains('is-open');
+        closeAll(m);
+        setOpen(m, open);
+      });
+      if (hoverable) {
+        m.addEventListener('mouseenter', function () { clearTimeout(leaveTimer); closeAll(m); setOpen(m, true); });
+        m.addEventListener('mouseleave', function () { leaveTimer = setTimeout(function () { setOpen(m, false); }, 180); });
+      }
+    });
+    document.addEventListener('click', function (e) {
+      if (!e.target.closest('[data-acct-menu]')) closeAll();
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') closeAll();
+    });
+    window.addEventListener('scroll', function () { closeAll(); }, { passive: true });
+    window.addEventListener('resize', function () { closeAll(); });
+  })();
+</script>
+
 {% schema %}
 {
   "name": "Rotating Announcement Bar",
@@ -455,6 +592,29 @@
     },
     {
       "type": "header",
+      "content": "Right Section - Wholesale link"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_wholesale_link",
+      "label": "Show Wholesale ordering link",
+      "default": true,
+      "info": "Shown to the left of Login / Create Account on every page."
+    },
+    {
+      "type": "text",
+      "id": "wholesale_link_text",
+      "label": "Wholesale link text",
+      "default": "Wholesale ordering"
+    },
+    {
+      "type": "url",
+      "id": "wholesale_link_url",
+      "label": "Wholesale link URL",
+      "info": "Defaults to /pages/wholesale-hub when empty."
+    },
+    {
+      "type": "header",
       "content": "Right Section - Account"
     },
     {
@@ -463,6 +623,19 @@
       "label": "Show account/login link",
       "default": true,
       "info": "Dynamically shows 'Login' or 'My Account' based on customer login status"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_create_account",
+      "label": "Show Create Account button",
+      "default": true,
+      "info": "Shown to the right of Login / My Account, signed in or not."
+    },
+    {
+      "type": "text",
+      "id": "create_account_text",
+      "label": "Create Account button text",
+      "default": "Create Account"
     },
     {
       "type": "color",
@@ -711,6 +884,13 @@
           "id": "mobile_message_link",
           "label": "Mobile message link (optional)",
           "info": "Leave blank to use desktop message link"
+        },
+        {
+          "type": "checkbox",
+          "id": "bf_hide",
+          "label": "Hide during Black Friday",
+          "info": "Pauses this message while Theme settings > Black Friday mode is on. It comes back when the sale ends.",
+          "default": false
         }
       ]
     }
@@ -723,8 +903,8 @@
         {
           "type": "announcement_message",
           "settings": {
-            "message_text": "Free Shipping on Orders Over $50!",
-            "mobile_message_text": "Free Shipping $50+"
+            "message_text": "Free Shipping on Orders Over $125!",
+            "mobile_message_text": "Free Shipping $125+"
           }
         },
         {
@@ -746,4 +926,3 @@
   ]
 }
 {% endschema %}
-

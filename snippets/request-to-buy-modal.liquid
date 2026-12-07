@@ -1,0 +1,333 @@
+{% comment %}
+  =============================================================================
+  request-to-buy-modal.liquid
+
+  MedGrid hand-off popup for products that cannot be sold through the site -
+  currently the Regenerative Medicine range (see rtb-eligible). These are sold
+  to verified medical practices through MedGrid, so "Request to Buy" now sends
+  the customer there instead of collecting an enquiry.
+
+  Rendered once per page, hidden until any [data-rtb-open] button opens it. The
+  button's data-product-title fills the product chip, so one dialog serves the
+  product form, the sticky bar and every grid card.
+
+  QR code is shown on desktop/tablet only - a phone user cannot scan their own
+  screen. It encodes medgrid_url below; regenerate it if that link changes.
+  =============================================================================
+{% endcomment %}
+
+{%- assign medgrid_url = 'https://medgrid.com/r/s/c2u5xavWXHGj6mbBuMLLO9vfKH0IJVnu9O2MEi287b0154cc' -%}
+
+<div class="rtb-modal" data-rtb-modal hidden
+     data-rtb-default-product="{{ product.title | escape }}"
+     data-rtb-default-image="{{ product.featured_media | image_url: width: 160 }}">
+  <div class="rtb-modal__backdrop" data-rtb-close tabindex="-1"></div>
+
+  <div
+    class="rtb-modal__dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="rtbMgTitle"
+    aria-describedby="rtbMgSub"
+    data-rtb-dialog
+  >
+    <div class="rtb-mg__bar">
+      <div>
+        <div class="rtb-mg__logo">Med<span>Grid</span></div>
+        <div class="rtb-mg__tag">The marketplace for medical practices</div>
+      </div>
+      <button type="button" class="rtb-modal__close" data-rtb-close aria-label="Close">&#10005;</button>
+    </div>
+
+    <div class="rtb-mg__body">
+      <span class="rtb-mg__eyebrow">
+        <svg width="11" height="12" viewBox="0 0 11 12" aria-hidden="true"><rect x="1" y="5" width="9" height="7" rx="1.5" fill="currentColor"/><path d="M3 5V3.5a2.5 2.5 0 0 1 5 0V5" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>
+        Licensed providers only
+      </span>
+      <h3 class="rtb-mg__title" id="rtbMgTitle">Order this product on MedGrid</h3>
+      <p class="rtb-mg__sub" id="rtbMgSub">Regenerative medicine products are sold to verified medical practices through MedGrid, Mountainside Medical&rsquo;s ordering partner. You&rsquo;ll order at your account&rsquo;s pricing once your NPI is verified.</p>
+
+      <div class="rtb-mg__chip">
+        <img class="rtb-mg__chip-img" src="{{ product.featured_media | image_url: width: 160 }}" alt="" width="56" height="56" data-rtb-image{% unless product.featured_media %} hidden{% endunless %}>
+        <div>
+          <div class="rtb-mg__chip-l">Product</div>
+          <div class="rtb-mg__chip-v" data-rtb-product>{{ product.title | escape }}</div>
+        </div>
+      </div>
+
+      <div class="rtb-mg__cols">
+        <ol class="rtb-mg__steps">
+          <li><span class="rtb-mg__num">1</span><div><b>Open MedGrid</b><span><span class="rtb-mg__only-desk">Click the button below, or scan the QR code with your phone.</span><span class="rtb-mg__only-mob">Tap &ldquo;Continue to MedGrid&rdquo; below.</span></span></div></li>
+          <li><span class="rtb-mg__num">2</span><div><b>Join as a provider</b><span>Enter your name, email and NPI. Your NPI is checked against the federal registry as you sign up.</span></div></li>
+          <li><span class="rtb-mg__num">3</span><div><b>Order at your account&rsquo;s prices</b><span>Find Mountainside Medical on MedGrid and place your order. Ships from Marcy, NY.</span></div></li>
+        </ol>
+        <div class="rtb-mg__qr">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 37 37" role="img" aria-label="QR code to join MedGrid" shape-rendering="crispEdges"><path stroke="currentColor" d="M0 0.5h7m2 0h3m3 0h4m1 0h7m3 0h7m-37 1h1m5 0h1m3 0h1m2 0h2m1 0h1m1 0h2m4 0h5m1 0h1m5 0h1m-37 1h1m1 0h3m1 0h1m1 0h2m1 0h6m1 0h5m1 0h1m3 0h1m1 0h1m1 0h3m1 0h1m-37 1h1m1 0h3m1 0h1m1 0h5m6 0h1m4 0h3m3 0h1m1 0h3m1 0h1m-37 1h1m1 0h3m1 0h1m1 0h1m1 0h2m1 0h1m1 0h2m1 0h1m1 0h4m6 0h1m1 0h3m1 0h1m-37 1h1m5 0h1m1 0h2m4 0h1m1 0h1m1 0h1m2 0h1m3 0h1m1 0h1m2 0h1m5 0h1m-37 1h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7m-29 1h2m2 0h2m2 0h1m4 0h3m3 0h2m-29 1h1m1 0h5m2 0h3m1 0h3m2 0h3m2 0h1m2 0h2m2 0h5m-35 1h1m3 0h1m3 0h2m2 0h2m1 0h2m4 0h4m2 0h2m1 0h2m2 0h2m-36 1h1m1 0h5m1 0h2m1 0h2m1 0h1m2 0h1m2 0h1m3 0h2m1 0h3m4 0h3m-37 1h1m1 0h2m1 0h1m1 0h1m1 0h2m2 0h2m1 0h1m4 0h1m1 0h2m1 0h2m1 0h2m2 0h1m2 0h1m-36 1h1m2 0h4m1 0h1m1 0h2m1 0h1m2 0h1m2 0h1m1 0h1m1 0h3m2 0h2m1 0h1m1 0h3m-36 1h3m1 0h1m2 0h3m1 0h2m1 0h4m1 0h6m2 0h1m2 0h1m4 0h1m-34 1h1m2 0h2m6 0h4m2 0h3m3 0h3m2 0h3m1 0h2m-37 1h2m1 0h1m5 0h1m5 0h10m1 0h2m1 0h4m3 0h1m-31 1h2m1 0h1m1 0h2m1 0h3m7 0h1m1 0h1m1 0h5m1 0h2m-36 1h2m2 0h1m4 0h2m1 0h2m1 0h1m1 0h2m1 0h4m1 0h1m4 0h1m2 0h3m-36 1h1m2 0h2m1 0h2m1 0h2m2 0h7m1 0h2m2 0h6m4 0h2m-37 1h1m1 0h1m5 0h1m2 0h1m1 0h1m1 0h1m2 0h6m2 0h5m1 0h1m3 0h1m-37 1h2m4 0h1m1 0h1m2 0h1m2 0h7m4 0h3m1 0h2m1 0h1m1 0h1m-32 1h2m2 0h1m3 0h4m1 0h1m3 0h4m4 0h1m4 0h1m2 0h1m-36 1h1m2 0h3m1 0h1m4 0h1m1 0h1m2 0h1m2 0h2m3 0h2m3 0h3m1 0h2m-37 1h1m1 0h1m2 0h1m3 0h1m9 0h3m1 0h1m2 0h1m4 0h2m3 0h1m-36 1h1m2 0h1m1 0h1m1 0h1m2 0h2m2 0h1m2 0h1m3 0h2m1 0h6m3 0h2m-36 1h3m2 0h1m2 0h3m2 0h1m1 0h2m4 0h1m1 0h3m2 0h4m-32 1h1m4 0h3m2 0h4m3 0h1m3 0h2m1 0h1m1 0h2m1 0h8m-37 1h1m2 0h1m5 0h1m6 0h1m1 0h1m2 0h2m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m3 0h1m-37 1h1m4 0h3m1 0h1m1 0h1m2 0h1m2 0h1m2 0h1m1 0h4m2 0h7m-27 1h1m6 0h11m2 0h1m3 0h2m2 0h1m-37 1h7m2 0h1m2 0h1m1 0h2m1 0h1m2 0h1m3 0h1m3 0h1m1 0h1m1 0h1m1 0h3m-37 1h1m5 0h1m1 0h1m1 0h2m1 0h2m2 0h2m2 0h4m1 0h1m1 0h1m3 0h2m1 0h2m-37 1h1m1 0h3m1 0h1m1 0h2m2 0h5m5 0h1m2 0h1m1 0h6m1 0h2m-36 1h1m1 0h3m1 0h1m1 0h6m1 0h1m1 0h2m4 0h4m1 0h3m1 0h1m3 0h1m-37 1h1m1 0h3m1 0h1m1 0h1m1 0h3m2 0h2m3 0h2m2 0h3m6 0h4m-37 1h1m5 0h1m4 0h3m1 0h1m3 0h1m1 0h1m1 0h2m1 0h5m1 0h1m3 0h1m-37 1h7m1 0h6m1 0h1m1 0h1m4 0h1m2 0h2m5 0h2m1 0h2"/></svg>
+          <div class="rtb-mg__qr-cap">Scan to join MedGrid</div>
+          <div class="rtb-mg__qr-cap2">Opens on your phone</div>
+        </div>
+      </div>
+
+      <div class="rtb-mg__actions">
+        <div class="rtb-mg__row">
+          <a class="rtb-mg__btn" href="{{ medgrid_url }}" target="_blank" rel="noopener" data-rtb-go>
+            Continue to MedGrid
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3h7v7M13 3 4 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </a>
+          <button class="rtb-mg__copy" type="button" data-rtb-copy data-url="{{ medgrid_url }}">Copy link</button>
+        </div>
+        <p class="rtb-mg__fine">Opens medgrid.com in a new tab. Have your NPI number ready.</p>
+      </div>
+    </div>
+
+    <div class="rtb-mg__foot">
+      <span>Questions about this product?</span>
+      <a href="/pages/contact-us">Contact Mountainside Medical</a>
+    </div>
+  </div>
+</div>
+
+<style>
+  .rtb-modal[hidden] { display: none; }
+  {% comment %}
+    The overlay scrolls, not the dialog, so a dialog taller than the viewport
+    can still be scrolled back to its top. auto margins centre it while it fits.
+  {% endcomment %}
+  .rtb-modal { position: fixed; inset: 0; z-index: 10000; overflow-y: auto; padding: 24px 16px; display: flex; }
+  .rtb-modal__backdrop { position: fixed; inset: 0; background: rgba(18,24,21,.55); }
+  .rtb-modal__dialog {
+    position: relative; z-index: 1; width: 100%; max-width: 720px; margin: auto;
+    background: #fff; border-radius: 16px; box-shadow: 0 24px 60px rgba(0,0,0,.25);
+    color: #1d2320; text-align: left;
+  }
+  .rtb-mg__bar {
+    background: #0f2440; color: #fff; padding: 14px 60px 14px 24px;
+    display: flex; align-items: center; gap: 10px; border-radius: 16px 16px 0 0;
+  }
+  .rtb-mg__logo { font-weight: 800; font-size: 18px; letter-spacing: -.01em; line-height: 1.2; }
+  .rtb-mg__logo span { color: #4c9be8; }
+  .rtb-mg__tag { font-size: 10px; letter-spacing: .18em; color: #9fb6d1; text-transform: uppercase; }
+  .rtb-modal__close {
+    position: absolute; right: 12px; top: 10px; width: 36px; height: 36px; padding: 0;
+    display: flex; align-items: center; justify-content: center;
+    border: 0; border-radius: 999px; background: rgba(255,255,255,.12);
+    color: #fff; font-size: 16px; line-height: 1; cursor: pointer;
+  }
+  .rtb-modal__close:hover { background: rgba(255,255,255,.22); }
+
+  .rtb-mg__body { padding: 22px 24px 20px; }
+  .rtb-mg__eyebrow {
+    display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700;
+    letter-spacing: .12em; text-transform: uppercase; color: #3a7a4f; background: #eef5f0;
+    padding: 5px 10px; border-radius: 999px;
+  }
+  .rtb-mg__title { font-size: 24px; margin: 12px 0 6px; letter-spacing: -.01em; line-height: 1.2; color: #1d2320; }
+  .rtb-mg__sub { margin: 0; color: #4a524d; font-size: 14px; line-height: 1.55; }
+  .rtb-mg__chip {
+    display: flex; align-items: center; gap: 10px; border: 1px solid #dcdfdc; border-radius: 10px;
+    padding: 10px 12px; margin: 16px 0 18px; background: #fafbfa;
+  }
+  .rtb-mg__chip-img {
+    width: 56px; height: 56px; flex: none; object-fit: contain;
+    background: #fff; border: 1px solid #dcdfdc; border-radius: 8px;
+  }
+  .rtb-mg__chip-img[hidden] { display: none; }
+  .rtb-mg__chip-l { font-size: 11px; color: #6c746f; }
+  .rtb-mg__chip-v { font-size: 14px; font-weight: 600; }
+  .rtb-mg__cols { display: grid; grid-template-columns: 1fr 200px; gap: 20px; align-items: start; }
+  .rtb-mg__steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+  .rtb-mg__steps li { display: flex; gap: 12px; align-items: flex-start; margin: 0; }
+  .rtb-mg__num {
+    flex: none; width: 26px; height: 26px; border-radius: 999px; background: #0f2440; color: #fff;
+    font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center;
+  }
+  .rtb-mg__steps b { display: block; font-size: 14px; }
+  .rtb-mg__steps li > div > span { font-size: 13px; color: #4a524d; line-height: 1.45; display: block; }
+  .rtb-mg__only-mob { display: none; }
+  .rtb-mg__qr { border: 1px solid #dcdfdc; border-radius: 12px; padding: 14px; text-align: center; }
+  .rtb-mg__qr svg { width: 100%; height: auto; display: block; color: #0b1f33; }
+  .rtb-mg__qr-cap { font-size: 12px; font-weight: 700; margin-top: 10px; color: #0f2440; }
+  .rtb-mg__qr-cap2 { font-size: 11px; color: #6c746f; margin-top: 2px; }
+  .rtb-mg__actions { margin-top: 20px; }
+  .rtb-mg__row { display: flex; gap: 10px; }
+  .rtb-mg__btn {
+    flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    height: 50px; border-radius: 10px; background: #3a7a4f; color: #fff !important;
+    font-weight: 700; font-size: 16px; text-decoration: none !important;
+  }
+  .rtb-mg__btn:hover { background: #2f6541; }
+  .rtb-mg__copy {
+    height: 50px; padding: 0 16px; border-radius: 10px; border: 1px solid #dcdfdc; background: #fff;
+    color: #4a524d; font: inherit; font-weight: 600; font-size: 14px; cursor: pointer;
+  }
+  .rtb-mg__btn:focus-visible, .rtb-mg__copy:focus-visible, .rtb-modal__close:focus-visible {
+    outline: 3px solid #9cc8ab; outline-offset: 2px;
+  }
+  .rtb-mg__fine { font-size: 12px; color: #6c746f; margin: 10px 0 0; text-align: center; }
+  .rtb-mg__foot {
+    border-top: 1px solid #dcdfdc; padding: 12px 24px; font-size: 12.5px; color: #4a524d;
+    display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  }
+  .rtb-mg__foot a { color: #3a7a4f; font-weight: 600; text-decoration: none; }
+
+  {% comment %} Phone: bottom sheet, no QR, sticky CTA. {% endcomment %}
+  @media (max-width: 640px) {
+    .rtb-modal { padding: 0; align-items: flex-end; }
+    {% comment %}
+      dvh, not vh: on iOS Safari 100vh includes the area behind the toolbar, so
+      a vh-sized sheet runs under it. The vh line stays as a fallback.
+    {% endcomment %}
+    .rtb-modal__dialog {
+      margin: auto 0 0; border-radius: 18px 18px 0 0;
+      max-height: 92vh; max-height: 92dvh; overflow-y: auto; overscroll-behavior: contain;
+    }
+    {% comment %} The sheet scrolls, so the brand bar and close button stay pinned on top. {% endcomment %}
+    .rtb-mg__bar { position: sticky; top: 0; z-index: 2; border-radius: 18px 18px 0 0; padding: 12px 60px 12px 18px; }
+    .rtb-mg__logo { font-size: 17px; }
+    .rtb-mg__tag { font-size: 9px; letter-spacing: .14em; }
+    .rtb-modal__close { top: 8px; right: 10px; width: 34px; height: 34px; }
+    .rtb-mg__body { padding: 16px 18px 0; }
+    .rtb-mg__eyebrow { font-size: 10px; padding: 4px 9px; }
+    .rtb-mg__title { font-size: 20px; margin: 10px 0 6px; }
+    .rtb-mg__sub { font-size: 13.5px; line-height: 1.5; }
+    .rtb-mg__chip { margin: 14px 0 16px; padding: 8px 10px; }
+    .rtb-mg__chip-img { width: 48px; height: 48px; }
+    .rtb-mg__chip-v { font-size: 13.5px; line-height: 1.35; }
+    .rtb-mg__cols { grid-template-columns: 1fr; }
+    .rtb-mg__steps { gap: 10px; }
+    .rtb-mg__steps b { font-size: 13.5px; }
+    .rtb-mg__qr { display: none; }
+    .rtb-mg__actions {
+      position: sticky; bottom: 0; z-index: 2; background: #fff; margin: 16px -18px 0;
+      padding: 12px 18px calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid #dcdfdc;
+      box-shadow: 0 -6px 16px rgba(0,0,0,.05);
+    }
+    .rtb-mg__row { flex-direction: column; gap: 8px; }
+    {% comment %} flex:1 in a column sizes the button from 0 height - reset it. {% endcomment %}
+    .rtb-mg__btn { flex: 0 0 auto; width: 100%; height: 50px; min-height: 50px; }
+    .rtb-mg__copy { width: 100%; height: 44px; }
+    .rtb-mg__fine { margin: 8px 0 0; font-size: 11.5px; }
+    .rtb-mg__only-desk { display: none; }
+    .rtb-mg__only-mob { display: inline; }
+    .rtb-mg__foot { padding: 12px 18px calc(16px + env(safe-area-inset-bottom)); }
+  }
+
+  {% comment %}
+    The footer bar trigger has to look like the bar's own Add to Cart, which the
+    theme styles on .sticky-product-bar__atc-btn - this borrows the shape.
+  {% endcomment %}
+  .sticky-product-bar__rtb-btn {
+    padding: 12px 26px; border: 0; border-radius: 6px; white-space: nowrap;
+    background: #16794a; color: #fff; font: inherit; font-size: 15px;
+    font-weight: 700; cursor: pointer;
+  }
+  .sticky-product-bar__rtb-btn:hover { background: #12633c; }
+</style>
+
+<script>
+  (function () {
+    // This snippet can be reached more than once on a page - the product form
+    // renders it, and so does the first eligible card in a grid. Later copies
+    // delete themselves and leave the first one to do the work. The survivor is
+    // tracked by reference, since the first one is moved to the end of <body>.
+    if (window.__rtbModalInit) {
+      var all = document.querySelectorAll('[data-rtb-modal]');
+      for (var x = 0; x < all.length; x++) {
+        if (all[x] !== window.__rtbModalEl && all[x].parentNode) {
+          all[x].parentNode.removeChild(all[x]);
+        }
+      }
+      return;
+    }
+    window.__rtbModalInit = true;
+
+    var modal = document.querySelector('[data-rtb-modal]');
+    if (!modal) return;
+    window.__rtbModalEl = modal;
+
+    // An ancestor in the product form creates a stacking context that capped
+    // the modal's z-index; moving it to <body> puts it on the root context.
+    if (modal.parentNode !== document.body) document.body.appendChild(modal);
+
+    var dialog = modal.querySelector('[data-rtb-dialog]');
+    var productEl = modal.querySelector('[data-rtb-product]');
+    var imageEl = modal.querySelector('[data-rtb-image]');
+    var closeBtn = modal.querySelector('.rtb-modal__close');
+    var copyBtn = modal.querySelector('[data-rtb-copy]');
+    var lastFocus = null;
+
+    function track(name) {
+      if (typeof window.gtag === 'function') {
+        window.gtag('event', name, {
+          product_name: productEl ? productEl.textContent : '',
+          page_location: window.location.href
+        });
+      }
+    }
+
+    function open(trigger) {
+      // One modal serves every trigger on the page, so the product name is
+      // copied across from whichever button was pressed.
+      var title = trigger && trigger.getAttribute('data-product-title');
+      if (productEl) productEl.textContent = title || modal.getAttribute('data-rtb-default-product') || '';
+      if (imageEl) {
+        var img = (trigger && trigger.getAttribute('data-product-image')) || modal.getAttribute('data-rtb-default-image') || '';
+        if (img) { imageEl.src = img; imageEl.removeAttribute('hidden'); }
+        else { imageEl.setAttribute('hidden', ''); }
+      }
+      if (copyBtn) copyBtn.textContent = 'Copy link';
+      lastFocus = document.activeElement;
+      modal.removeAttribute('hidden');
+      document.body.style.overflow = 'hidden';
+      if (closeBtn) setTimeout(function () { closeBtn.focus(); }, 30);
+    }
+
+    function close() {
+      modal.setAttribute('hidden', '');
+      document.body.style.overflow = '';
+      if (lastFocus && lastFocus.focus) lastFocus.focus();
+    }
+
+    // Capture phase: on a product card the trigger sits inside markup the theme
+    // binds quickshop handling to, and a stopPropagation there would otherwise
+    // stop this listener ever running.
+    document.addEventListener('click', function (e) {
+      if (!e.target || !e.target.closest) return;
+      var trigger = e.target.closest('[data-rtb-open]');
+      if (trigger) {
+        e.preventDefault();
+        e.stopPropagation();
+        open(trigger);
+        return;
+      }
+      if (e.target.closest('[data-rtb-close]')) { e.preventDefault(); close(); }
+    }, true);
+
+    document.addEventListener('keydown', function (e) {
+      if (modal.hasAttribute('hidden')) return;
+      if (e.key === 'Escape') { close(); return; }
+      // Keep Tab inside the dialog while it is open.
+      if (e.key === 'Tab' && dialog) {
+        var f = dialog.querySelectorAll('a[href], button');
+        var vis = Array.prototype.filter.call(f, function (el) { return el.offsetParent !== null; });
+        if (!vis.length) return;
+        var first = vis[0], last = vis[vis.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      }
+    });
+
+    var goBtn = modal.querySelector('[data-rtb-go]');
+    if (goBtn) goBtn.addEventListener('click', function () { track('medgrid_click'); });
+
+    if (copyBtn) copyBtn.addEventListener('click', function () {
+      var url = copyBtn.getAttribute('data-url');
+      function done() { copyBtn.textContent = 'Link copied'; track('medgrid_copy'); }
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(url).then(done, done);
+        } else { done(); }
+      } catch (err) { done(); }
+    });
+  })();
+</script>

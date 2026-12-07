@@ -1,0 +1,4 @@
+{%- comment -%}arc-llms-txt-managed{%- endcomment -%}{%- assign loc = request.locale.iso_code | downcase -%}
+{%- case loc -%}
+{%- else -%}{% render 'arc-llmsfull-en-0' %}{% render 'arc-llmsfull-en-1' %}
+{%- endcase -%}

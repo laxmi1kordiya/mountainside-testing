@@ -1,0 +1,106 @@
+{%- comment -%}
+  Brand card used by sections/brand-category.liquid
+
+  Params:
+  - name: vendor name (required)
+  - url: link for the card
+  - logo: image (black & white / default logo)
+  - logo_hover: image (color logo shown on hover)
+  - active: true when this vendor filter is currently applied
+  - new_tab: open link in new tab
+  - cta: text revealed on hover (optional)
+  - block: block object for theme editor attributes (optional)
+{%- endcomment -%}
+
+{%- liquid
+  assign words = name | strip | split: ' '
+  assign initials = words.first | slice: 0 | upcase
+  if words.size > 1
+    assign second = words[1] | slice: 0 | upcase
+    assign initials = initials | append: second
+  endif
+
+  # Logo-only blocks leave the vendor name empty, which left the link with no
+  # accessible name. Fall back to the logo's alt text, then to the brand in the
+  # link: ?q=Mountain%20Ice on a vendor URL, otherwise the last path segment.
+  assign label = name | strip
+  if label == blank
+    assign label = logo.alt | default: logo_hover.alt | strip
+  endif
+  if label == blank and url != blank
+    if url contains '?q=' or url contains '&q='
+      assign label = url | split: 'q=' | last | split: '&' | first | replace: '+', ' ' | url_decode | strip
+    else
+      assign label = url | split: '?' | first | split: '/' | last | replace: '-', ' ' | capitalize
+    endif
+  endif
+-%}
+
+<li class="bcs-item"{% if block %} {{ block.shopify_attributes }}{% endif %}>
+  {%- if url != blank -%}{%- assign tag = 'a' -%}{%- else -%}{%- assign tag = 'div' -%}{%- endif -%}
+  <{{ tag }}
+    class="bcs-card{% if active %} is-active{% endif %}{% if logo_hover %} has-hover-logo{% endif %}"
+    {% if url != blank %}href="{{ url }}"{% endif %}
+    {% if new_tab %}target="_blank" rel="noopener noreferrer"{% endif %}
+    {% if active %}aria-current="true"{% endif %}
+    {% if label != blank %}aria-label="{{ label | escape }}"{% endif %}
+  >
+    {%- if active -%}
+      <span class="bcs-card__check" aria-hidden="true">
+        <svg width="12" height="10" viewBox="0 0 10 8" fill="none"><path d="M1 4L3.5 6.5L9 1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </span>
+    {%- endif -%}
+
+    <span class="bcs-card__logo">
+      {%- if logo -%}
+        <img
+          class="bcs-card__img bcs-card__img--default"
+          src="{{ logo | image_url: width: 400 }}"
+          srcset="{{ logo | image_url: width: 200 }} 200w, {{ logo | image_url: width: 400 }} 400w"
+          sizes="200px"
+          alt="{{ label | escape }}"
+          width="{{ logo.width }}"
+          height="{{ logo.height }}"
+          loading="lazy"
+        >
+        {%- if logo_hover -%}
+          <img
+            class="bcs-card__img bcs-card__img--hover"
+            src="{{ logo_hover | image_url: width: 400 }}"
+            srcset="{{ logo_hover | image_url: width: 200 }} 200w, {{ logo_hover | image_url: width: 400 }} 400w"
+            sizes="200px"
+            alt=""
+            aria-hidden="true"
+            width="{{ logo_hover.width }}"
+            height="{{ logo_hover.height }}"
+            loading="lazy"
+          >
+        {%- endif -%}
+      {%- elsif logo_hover -%}
+        <img
+          class="bcs-card__img bcs-card__img--default bcs-card__img--mono"
+          src="{{ logo_hover | image_url: width: 400 }}"
+          alt="{{ label | escape }}"
+          width="{{ logo_hover.width }}"
+          height="{{ logo_hover.height }}"
+          loading="lazy"
+        >
+      {%- else -%}
+        <span class="bcs-card__monogram" aria-hidden="true">{{ initials }}</span>
+      {%- endif -%}
+    </span>
+
+    {%- comment -%} Name only for brands without a logo, so the initials badge is identifiable {%- endcomment -%}
+    {%- unless logo or logo_hover -%}
+      {%- if name != blank -%}
+        <span class="bcs-card__body"><span class="bcs-card__name">{{ name | escape }}</span></span>
+      {%- endif -%}
+    {%- endunless -%}
+    {%- if cta != blank and url != blank -%}
+      <span class="bcs-card__cta" aria-hidden="true">
+        {{ cta | escape }}
+        <svg width="12" height="12" viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </span>
+    {%- endif -%}
+  </{{ tag }}>
+</li>

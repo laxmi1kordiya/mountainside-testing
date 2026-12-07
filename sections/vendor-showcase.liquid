@@ -6,7 +6,10 @@
     padding-bottom: 10px;
   "
 >
-  <div class="vendor-showcase-container">
+  <div
+    class="vendor-showcase-container"
+    {% unless section.settings.full_width %}style="max-width: {{ section.settings.max_width | default: 1300 }}px;"{% endunless %}
+  >
     {% if section.settings.title != blank %}
       <div class="vendor-showcase-header">
         <h2 class="vendor-showcase-title" style="
@@ -384,6 +387,23 @@
     {
       "type": "header",
       "content": "Background & Layout"
+    },
+    {
+      "type": "checkbox",
+      "id": "full_width",
+      "label": "Full width",
+      "default": false
+    },
+    {
+      "type": "range",
+      "id": "max_width",
+      "visible_if": "{{ section.settings.full_width == false }}",
+      "label": "Max width",
+      "min": 800,
+      "max": 1920,
+      "step": 20,
+      "default": 1300,
+      "unit": "px"
     },
     {
       "type": "color",

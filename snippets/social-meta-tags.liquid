@@ -37,9 +37,6 @@
   elsif request.page_type == 'password'
     assign og_url = request.origin
   endif
-  assign og_title = shop.name
-  assign og_url = shop.url
-  assign og_description = shop.description | default: shop.name
   if og_image == '' and page_image
     assign og_image = page_image | img_url: 'master'
     assign image_alt = page_image.alt

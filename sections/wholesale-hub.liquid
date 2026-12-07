@@ -1,0 +1,534 @@
+{% comment %}
+  Wholesale Hub - one page built for repeat B2B ordering (wholesale hub mockup,
+  screen 2). Rendered by templates/page.wholesale-hub.json.
+
+  Pieces, top to bottom:
+    A  Head: breadcrumb, title, intro, account card (login state + Rx license status),
+       hub search (fetches /search?view=wholesale-rows) and Quick Order (SKU paste,
+       resolved through /search/suggest.json).
+    B  Buy again: unique variants from the customer's past orders, last qty filled in.
+    C  Supply lists: points at the wishlist for now (saved lists + reminders are a
+       follow-up; nothing here charges or subscribes anyone).
+    D  Category tabs: one block per collection. First tab is server-rendered, the rest
+       are fetched from /collections/<handle>?view=wholesale-rows and cached.
+    E  Filters: brand only (client side on the loaded rows).
+    F  Product rows: snippets/wholesale-hub-row.liquid.
+    G  Sticky order bar: live cart count, subtotal, free-shipping progress, Review
+       (opens the cart drawer) and Checkout.
+    H  Quote strip for 50+ cases / Net 30 / tax-exempt.
+
+  Logic lives in assets/wholesale-hub.js, styles in assets/wholesale-hub.css.
+{% endcomment %}
+
+{{ 'wholesale-hub.css' | asset_url | stylesheet_tag }}
+
+{%- liquid
+  assign s = section.settings
+  assign threshold = s.free_shipping_threshold | default: 125
+  assign threshold_cents = threshold | times: 100
+  assign per_page = s.products_per_page | default: 36
+
+  assign lic_verified = false
+  assign lic_pending = false
+  if customer.tags contains 'doctor-only' or customer.tags contains 'rx-review-approved-auto'
+    assign lic_verified = true
+  elsif customer.tags contains 'rx-review-pending'
+    assign lic_pending = true
+  endif
+
+  assign first_block = section.blocks.first
+  assign first_collection = first_block.settings.collection
+-%}
+
+<div class="wsh"
+  data-wsh
+  data-money-format="{{ shop.money_format | escape }}"
+  data-threshold="{{ threshold_cents }}"
+  data-per-page="{{ per_page }}"
+  data-logged-in="{% if customer %}true{% else %}false{% endif %}"
+  data-customer-id="{{ customer.id }}"
+  data-wsh-cart-count="{{ cart.item_count }}"
+  data-wsh-cart-total="{{ cart.total_price }}">
+
+  {%- comment -%} ===== A. Head ===== {%- endcomment -%}
+  <div class="wsh-head">
+    <div class="wsh-wrap">
+      <nav class="wsh-crumbs" aria-label="Breadcrumb">
+        <a href="{{ routes.root_url }}">Home</a> &rsaquo; {{ s.heading | default: 'Wholesale Hub' }}
+      </nav>
+      <div class="wsh-head__top">
+        <div>
+          <h1 class="wsh-h1">{{ s.heading | default: 'Wholesale Hub' }}</h1>
+          {%- if s.intro != blank -%}<p class="wsh-intro">{{ s.intro }}</p>{%- endif -%}
+        </div>
+
+        <div class="wsh-acard">
+          {%- if customer -%}
+            <b>{{ customer.default_address.company | default: customer.name }}</b>
+            <div class="wsh-acard__row">
+              {%- if lic_verified -%}
+                <span class="wsh-lic wsh-lic--ok">&#10003; License verified, all Rx items unlocked</span>
+              {%- elsif lic_pending -%}
+                <span class="wsh-lic">&#9203; License under review</span>
+              {%- else -%}
+                <span class="wsh-lic">&#128274; Rx items locked</span>
+                <a class="wsh-acard__link" href="/pages/rx-apply?return_url={{ request.path | url_encode }}">Verify your license</a>
+              {%- endif -%}
+              <span>Business account</span>
+            </div>
+          {%- else -%}
+            <b>Ordering for a practice?</b>
+            <div class="wsh-acard__row">Log in to see past orders, saved lists and Rx items.</div>
+            <div class="wsh-acard__btns">
+              <a class="wsh-btn wsh-btn--g wsh-btn--sm" href="/customer_authentication/login?return_to={{ request.path | url_encode }}">Log in</a>
+              <a class="wsh-btn wsh-btn--ol wsh-btn--sm" href="{{ routes.account_register_url }}">Create business account</a>
+            </div>
+          {%- endif -%}
+        </div>
+      </div>
+
+      {%- if s.show_quick_order or customer -%}
+      <div class="wsh-tools">
+        {%- if s.show_quick_order -%}
+          <button type="button" class="wsh-btn wsh-btn--g" data-wsh-quick-open>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg>
+            Quick Order
+          </button>
+        {%- endif -%}
+        {%- if customer -%}
+          <a class="wsh-btn wsh-btn--ol" href="{{ routes.account_url }}">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+            Order history
+          </a>
+        {%- endif -%}
+      </div>
+      {%- endif -%}
+    </div>
+  </div>
+
+  {%- comment -%} ===== B + C. Buy again / Supply lists ===== {%- endcomment -%}
+  <div class="wsh-wrap">
+    <div class="wsh-panels">
+
+      <div class="wsh-panel" id="wsh-buy-again" data-wsh-buy-again>
+        {%- if customer -%}
+          {%- liquid
+            assign ba_seen = ''
+            assign ba_count = 0
+            assign ba_limit = s.buy_again_limit | default: 12
+          -%}
+          {%- capture ba_items -%}
+            {%- for order in customer.orders -%}
+              {%- if ba_count >= ba_limit -%}{%- break -%}{%- endif -%}
+              {%- for line in order.line_items -%}
+                {%- if ba_count >= ba_limit -%}{%- break -%}{%- endif -%}
+                {%- assign v = line.variant -%}
+                {%- assign p = line.product -%}
+                {%- if v == blank or p == blank -%}{%- continue -%}{%- endif -%}
+                {%- assign ba_key = '|' | append: v.id | append: '|' -%}
+                {%- if ba_seen contains ba_key -%}{%- continue -%}{%- endif -%}
+                {%- assign ba_seen = ba_seen | append: ba_key -%}
+                {%- assign ba_count = ba_count | plus: 1 -%}
+                {%- liquid
+                  assign ba_rx = false
+                  if p.tags contains 'doctor-only'
+                    assign ba_rx = true
+                  endif
+                  assign ba_locked = false
+                  if ba_rx and lic_verified == false
+                    assign ba_locked = true
+                  endif
+                -%}
+                <div class="wsh-ba__item" data-wsh-ba-item data-price="{{ v.price }}" data-variant="{% unless p.has_only_default_variant %}{{ v.title | escape }}{% endunless %}">
+                  <a href="{{ p.url }}" tabindex="-1" aria-hidden="true">
+                    {%- if line.image -%}<img src="{{ line.image | img_url: '140x140' }}" width="70" height="70" loading="lazy" alt="">{%- endif -%}
+                  </a>
+                  <a class="wsh-row__title" href="{{ p.url }}">{{ p.title }}</a>
+                  <small>
+                    {%- unless p.has_only_default_variant -%}{{ v.title }}<br>{%- endunless -%}
+                    Last ordered {{ order.created_at | date: '%b %-d' }}, qty {{ line.quantity }}
+                  </small>
+                  <span class="wsh-price wsh-price--sm">{{ v.price | money }}</span>
+                  <div class="wsh-ba__act productitem--buttons">
+                    {%- liquid
+                      assign ba_noqty = false
+                      if ba_locked or v.available == false
+                        assign ba_noqty = true
+                      endif
+                    -%}
+                    <div class="productitem--atc-row wsh-atc-row{% if ba_noqty %} wsh-atc-row--noqty{% endif %}">
+                      <button type="button"
+                        class="productitem--atc-btn productitem-buttons wsh-row__atc{% if ba_locked %} wsh-row__atc--lic{% endif %}"
+                        data-product-card-atc
+                        data-product-id="{{ p.id }}"
+                        data-variant-id="{{ v.id }}"
+                        data-grid-variants-enabled="false"
+                        {%- if ba_locked %}
+                          data-rx-required="true"
+                          data-rx-state="{% if lic_pending %}review{% else %}verify{% endif %}"
+                          data-rx-verify-url="/pages/rx-apply?return_url={{ p.url | url_encode }}"
+                          data-rx-login-url="/customer_authentication/login?return_to={{ p.url | url_encode }}"
+                        {%- endif %}
+                        {%- unless v.available or ba_locked %} disabled{% endunless %}>
+                        {%- if ba_locked -%}&#128274; Verify{%- elsif v.available -%}{{ 'product.buttons.add_to_cart' | t }}{%- else -%}{{ 'product.buttons.sold_out' | t }}{%- endif -%}
+                      </button>
+                      <div class="productitem--qty-select" data-qty-selector{% if ba_noqty %} hidden{% endif %}>
+                        <select class="productitem--qty-dropdown" data-qty-value data-wsh-qty aria-label="{{ 'general.general.quantity' | t }}">
+                          {%- assign ba_opts = "1,2,3,4,5,6,7,8,9,10,12,15,20,24,25,30,40,48,50,100" | split: "," -%}
+                          {%- assign ba_q = line.quantity | append: '' -%}
+                          {%- unless ba_opts contains ba_q -%}<option value="{{ line.quantity }}" selected>{{ line.quantity }}</option>{%- endunless -%}
+                          {%- for q in ba_opts -%}
+                            <option value="{{ q }}"{% if q == ba_q %} selected{% endif %}>{{ q }}</option>
+                          {%- endfor -%}
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              {%- endfor -%}
+            {%- endfor -%}
+          {%- endcapture -%}
+
+          <div class="wsh-panel__h">
+            <h2>Buy again</h2>
+            {%- if ba_count > 0 -%}
+              <span>From your last orders</span>
+              <button type="button" class="wsh-btn wsh-btn--or wsh-btn--sm" data-wsh-ba-all>Add all {{ ba_count }} to order</button>
+            {%- endif -%}
+          </div>
+          {%- if ba_count > 0 -%}
+            <div class="wsh-ba">{{ ba_items }}</div>
+          {%- else -%}
+            <div class="wsh-empty">
+              <p><b>Nothing to reorder yet.</b><br>Items from your orders will show here with the last quantity filled in.</p>
+            </div>
+          {%- endif -%}
+        {%- else -%}
+          <div class="wsh-panel__h"><h2>Buy again</h2></div>
+          <div class="wsh-empty">
+            <div class="wsh-empty__ic">
+              <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg>
+            </div>
+            <div>
+              <p><b>See everything you ordered before.</b><br>Log in and your past items show here with last quantities filled in.</p>
+              <div class="wsh-empty__btns">
+                <a class="wsh-btn wsh-btn--g wsh-btn--sm" href="/customer_authentication/login?return_to={{ request.path | url_encode }}">Log in</a>
+                <a class="wsh-btn wsh-btn--ol wsh-btn--sm" href="{{ routes.account_register_url }}">Create business account</a>
+              </div>
+            </div>
+          </div>
+        {%- endif -%}
+      </div>
+
+      <div class="wsh-panel" id="wsh-supply-lists" data-wsh-lists>
+        {%- if customer -%}
+          <div class="wsh-panel__h">
+            <h2>Supply lists</h2>
+            <span data-wsh-lists-count></span>
+            <button type="button" class="wsh-btn wsh-btn--ol wsh-btn--sm" data-wsh-list-save>Save current order</button>
+          </div>
+          {%- comment -%}
+            Until the customer saves a list, the JS shows their most recent order as
+            a ready-made one ("Add whole list" / "Save as a list"), from this JSON.
+          {%- endcomment -%}
+          {%- assign last_order = customer.orders.first -%}
+          {%- if last_order -%}
+            {%- capture lo_items -%}
+              {%- for line in last_order.line_items -%}
+                {%- if line.variant == blank or line.product == blank -%}{%- continue -%}{%- endif -%}
+                {"id":{{ line.variant_id }},"product_id":{{ line.product_id }},"qty":{{ line.quantity }},"title":{{ line.product.title | json }},"variant":{{ line.variant.title | json }},"price":{{ line.variant.price }},"image":{{ line.image | img_url: '80x80' | json }}},
+              {%- endfor -%}
+            {%- endcapture -%}
+            {%- assign lo_items = lo_items | strip -%}
+            {%- assign lo_len = lo_items | size | minus: 1 -%}
+            {%- if lo_len > 0 -%}
+              <script type="application/json" data-wsh-last-order>{"name":{{ last_order.created_at | date: 'Order from %b %-d' | json }},"items":[{{ lo_items | slice: 0, lo_len }}]}</script>
+            {%- endif -%}
+          {%- endif -%}
+          <form class="wsh-lst-form" data-wsh-list-form hidden>
+            <input type="text" data-wsh-list-name maxlength="60" placeholder="List name, e.g. Monthly clinic restock" aria-label="List name" required>
+            <button type="submit" class="wsh-btn wsh-btn--g wsh-btn--sm">Save</button>
+            <button type="button" class="wsh-btn wsh-btn--ol wsh-btn--sm" data-wsh-list-cancel>Cancel</button>
+          </form>
+          <div data-wsh-lists-body>
+            <div class="wsh-empty">
+              <p><b>Save the list you order every month.</b><br>Build an order, then save it here. Add the whole list back in one click. Nothing is charged automatically.</p>
+            </div>
+          </div>
+        {%- else -%}
+          <div class="wsh-panel__h"><h2>Supply lists</h2></div>
+          <div class="wsh-empty">
+            <p><b>Save the list you order every month.</b><br>Add it all to your order in one click. No subscription, nothing charged automatically.</p>
+          </div>
+          <a class="wsh-btn wsh-btn--ol wsh-btn--sm" href="/customer_authentication/login?return_to={{ request.path | url_encode }}">Log in to use lists</a>
+        {%- endif -%}
+      </div>
+
+    </div>
+  </div>
+
+  {%- comment -%} ===== D. Category tabs ===== {%- endcomment -%}
+  <div class="wsh-tabs" data-wsh-tabs>
+    <div class="wsh-wrap">
+      <div class="wsh-tabs__in" role="group" aria-label="Categories">
+        {%- comment -%}
+          A tab = its main collection plus any "Additional collections"; the JS
+          fetches each one and merges the rows (duplicates dropped). The count is
+          the sum, so overlapping collections can over-count slightly.
+        {%- endcomment -%}
+        {%- for block in section.blocks -%}
+          {%- assign c = block.settings.collection -%}
+          {%- if c == blank -%}{%- continue -%}{%- endif -%}
+          {%- liquid
+            assign tab_handles = c.handle
+            assign tab_count = c.all_products_count
+            for extra in block.settings.collections
+              if extra.handle == c.handle
+                continue
+              endif
+              assign tab_handles = tab_handles | append: ',' | append: extra.handle
+              assign tab_count = tab_count | plus: extra.all_products_count
+            endfor
+          -%}
+          <button type="button" class="wsh-tab"
+            data-wsh-tab
+            data-handle="{{ c.handle }}"
+            data-handles="{{ tab_handles }}"
+            data-label="{{ block.settings.label | default: c.title | escape }}"
+            aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}"
+            {{ block.shopify_attributes }}>
+            {{ block.settings.label | default: c.title }}<em>{{ tab_count }}</em>
+          </button>
+        {%- endfor -%}
+      </div>
+    </div>
+  </div>
+
+  {%- comment -%} ===== E + F. Filters + rows ===== {%- endcomment -%}
+  <div class="wsh-wrap">
+    <div class="wsh-grid">
+
+      <aside class="wsh-side" data-wsh-side aria-label="Filters">
+        <button type="button" class="wsh-btn wsh-btn--ol wsh-btn--sm wsh-side__close" data-wsh-filters-toggle>Done</button>
+        <div>
+          <h4>Top brands</h4>
+          <div data-wsh-brands></div>
+          <button type="button" class="wsh-btn wsh-btn--ol wsh-btn--sm" data-wsh-brands-more hidden></button>
+        </div>
+        <div class="wsh-help">
+          <b>Need a hand?</b>
+          Call <a href="tel:{{ s.phone | replace: ' ', '' | replace: '-', '' | replace: '(', '' | replace: ')', '' }}">{{ s.phone }}</a>, Monday to Friday. A real person helps you find items or build your list.
+          {%- if s.email != blank -%}<br><a href="mailto:{{ s.email }}">Email {{ s.email }}</a>{%- endif -%}
+        </div>
+      </aside>
+
+      <div class="wsh-main">
+        {%- comment -%} Search sits right above the product list (client request). {%- endcomment -%}
+        <label class="wsh-search wsh-search--list">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+          <input type="search" data-wsh-search placeholder="{{ s.search_placeholder | default: 'Search wholesale items by name, SKU or NDC' | escape }}" aria-label="Search wholesale items" autocomplete="off">
+          <button type="button" class="wsh-search__clear" data-wsh-search-clear hidden aria-label="Clear search">&times;</button>
+        </label>
+        <div class="wsh-listbar">
+          <span class="wsh-count" data-wsh-count></span>
+          <div class="wsh-listbar__right">
+            <button type="button" class="wsh-btn wsh-btn--ol wsh-btn--sm wsh-fbtn" data-wsh-filters-toggle>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4-2v-4L3 5Z"/></svg>
+              Filters<span data-wsh-filters-on></span>
+            </button>
+            <select class="wsh-select wsh-select--sort" data-wsh-sort aria-label="Sort">
+              <option value="best">Best selling</option>
+              <option value="low">Price, low to high</option>
+              <option value="high">Price, high to low</option>
+              <option value="az">Name, A to Z</option>
+            </select>
+            <span class="wsh-vt">
+              <button type="button" data-wsh-view="list" aria-pressed="true" aria-label="List view">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+              </button>
+              <button type="button" data-wsh-view="grid" aria-pressed="false" aria-label="Grid view">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+              </button>
+            </span>
+          </div>
+        </div>
+
+        <div class="wsh-rows" data-wsh-rows>
+          <div class="wsh-thead" aria-hidden="true">
+            <span class="wsh-thead__c1">Product</span><span>Option</span><span>Price</span><span></span>
+          </div>
+          <div class="wsh-rows__body" data-wsh-rows-body>
+            {%- if first_collection != blank -%}
+              {%- paginate first_collection.products by per_page -%}
+                <div data-wsh-rows-page
+                  data-handle="{{ first_collection.handle }}"
+                  data-count="{{ first_collection.products_count }}"
+                  data-next="{% if paginate.next %}{{ first_collection.url }}?view=wholesale-rows&page=2{% endif %}">
+                  {%- for product in first_collection.products -%}
+                    {%- render 'wholesale-hub-row', product: product, position: forloop.index -%}
+                  {%- endfor -%}
+                </div>
+              {%- endpaginate -%}
+            {%- endif -%}
+          </div>
+          <div class="wsh-nomatch" data-wsh-nomatch hidden>
+            <b>No items match</b>Try another word or clear filters. Can't find it? Call {{ s.phone }}.
+          </div>
+          <div class="wsh-loading" data-wsh-loading hidden>Loading items&hellip;</div>
+        </div>
+        <div class="wsh-more">
+          <button type="button" class="wsh-btn wsh-btn--ol" data-wsh-more hidden>Load more items</button>
+        </div>
+
+        {%- comment -%} ===== H. Quote strip ===== {%- endcomment -%}
+        <div class="wsh-quote">
+          <p><b>{{ s.quote_heading | default: 'Ordering 50+ cases or setting up a standing order?' }}</b> {{ s.quote_text | default: 'Get a custom quote, Net 30 terms or a tax-exempt account from our team.' }}</p>
+          <a class="wsh-btn wsh-btn--ol wsh-btn--sm" href="{{ s.quote_url | default: '/pages/contact' }}">Request a quote</a>
+          <a class="wsh-btn wsh-btn--ol wsh-btn--sm" href="tel:{{ s.phone | replace: ' ', '' | replace: '-', '' | replace: '(', '' | replace: ')', '' }}">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/></svg>
+            {{ s.phone }}
+          </a>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  {%- comment -%} ===== G. Sticky order bar ===== {%- endcomment -%}
+  <div class="wsh-obar" data-wsh-obar>
+    <div class="wsh-wrap">
+      <div class="wsh-obar__in">
+        <div class="wsh-obar__sum">
+          <b data-wsh-ob-title>{% if cart.item_count > 0 %}{{ cart.item_count }} {{ cart.item_count | pluralize: 'item', 'items' }} in your order{% else %}Your order is empty{% endif %}</b>
+          <small data-wsh-ob-sub>{% if cart.item_count > 0 %}Subtotal before tax{% else %}Add items, a supply list or use Quick Order.{% endif %}</small>
+        </div>
+        <div class="wsh-obar__total" data-wsh-ob-total {% if cart.item_count == 0 %}hidden{% endif %}>{{ cart.total_price | money }}</div>
+        <div class="wsh-obar__ship" data-wsh-ob-ship {% if cart.item_count == 0 %}hidden{% endif %}>
+          <span data-wsh-ob-ship-text></span>
+          <div class="wsh-obar__bar"><i data-wsh-ob-ship-bar></i></div>
+        </div>
+        <div class="wsh-obar__btns">
+          {%- if s.show_quick_order -%}
+            <button type="button" class="wsh-btn wsh-btn--ol" data-wsh-quick-open data-wsh-ob-quick {% if cart.item_count > 0 %}hidden{% endif %}>Quick Order</button>
+          {%- endif -%}
+          <button type="button" class="wsh-btn wsh-btn--ol" data-wsh-review {% if cart.item_count == 0 %}hidden{% endif %}>Review order</button>
+          <a class="wsh-btn wsh-btn--or" href="{{ routes.cart_url }}/checkout" data-wsh-checkout {% if cart.item_count == 0 %}hidden{% endif %}>Checkout</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {%- comment -%} ===== Quick Order modal ===== {%- endcomment -%}
+  {%- if s.show_quick_order -%}
+    <div class="wsh-ov" data-wsh-ov hidden></div>
+    <div class="wsh-modal" data-wsh-quick role="dialog" aria-modal="true" aria-labelledby="wsh-quick-title" hidden>
+      <div class="wsh-modal__h">
+        <h2 id="wsh-quick-title">Quick Order</h2>
+        <button type="button" class="wsh-modal__x" data-wsh-quick-close aria-label="Close">&times;</button>
+      </div>
+      <div class="wsh-modal__b">
+        {%- comment -%}
+          Prefill from the customer's own orders: unique SKUs across recent orders
+          (newest first, up to 12) with the last quantity. Guests get an empty box.
+        {%- endcomment -%}
+        {%- liquid
+          assign qo_seen = ''
+          assign qo_n = 0
+        -%}
+        {%- capture qo_prefill -%}
+          {%- if customer -%}
+            {%- for order in customer.orders -%}
+              {%- if qo_n >= 12 -%}{%- break -%}{%- endif -%}
+              {%- for line in order.line_items -%}
+                {%- if qo_n >= 12 -%}{%- break -%}{%- endif -%}
+                {%- if line.sku == blank -%}{%- continue -%}{%- endif -%}
+                {%- assign qo_key = '|' | append: line.sku | append: '|' -%}
+                {%- if qo_seen contains qo_key -%}{%- continue -%}{%- endif -%}
+                {%- assign qo_seen = qo_seen | append: qo_key -%}
+                {%- assign qo_n = qo_n | plus: 1 %}
+{{ line.sku }}, {{ line.quantity }}
+              {%- endfor -%}
+            {%- endfor -%}
+          {%- endif -%}
+        {%- endcapture -%}
+        {%- if qo_n > 0 -%}
+          <p>Your recent items are filled in below. Change the quantities, remove lines, or paste your own list as <b>SKU, quantity</b>.</p>
+        {%- else -%}
+          <p>Paste item codes (SKU or NDC) and quantities, one per line. Copy them straight from your supply sheet.</p>
+        {%- endif -%}
+        <textarea data-wsh-quick-text rows="6" placeholder="SKU, quantity" aria-label="SKUs and quantities">{{ qo_prefill | strip }}</textarea>
+        <div class="wsh-modal__row">
+          <button type="button" class="wsh-btn wsh-btn--g" data-wsh-quick-parse>Find items</button>
+          <span class="wsh-muted" data-wsh-quick-status></span>
+        </div>
+        <div data-wsh-quick-results></div>
+        <div class="wsh-modal__row">
+          <button type="button" class="wsh-btn wsh-btn--or" data-wsh-quick-add hidden>Add items to order</button>
+        </div>
+      </div>
+    </div>
+  {%- endif -%}
+
+  {%- comment -%} ===== Supply list picker: tick which items of a list to add (assets/wholesale-hub.js) ===== {%- endcomment -%}
+  <div class="wsh-ov" data-wsh-lm-ov hidden></div>
+  <div class="wsh-modal wsh-lm" data-wsh-lm role="dialog" aria-modal="true" aria-labelledby="wsh-lm-title" hidden>
+    <div class="wsh-modal__h">
+      <h2 id="wsh-lm-title" data-wsh-lm-title>Add list to order</h2>
+      <button type="button" class="wsh-modal__x" data-wsh-lm-close aria-label="Close">&times;</button>
+    </div>
+    <div class="wsh-modal__b">
+      <label class="wsh-lm__all"><input type="checkbox" data-wsh-lm-all checked> <span data-wsh-lm-all-label>Select all</span></label>
+      <div class="wsh-qo" data-wsh-lm-items></div>
+      <div class="wsh-modal__row wsh-lm__f">
+        <span class="wsh-muted" data-wsh-lm-sum></span>
+        <button type="button" class="wsh-btn wsh-btn--or" data-wsh-lm-add>Add to order</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="wsh-toast" data-wsh-toast role="status" aria-live="polite"></div>
+</div>
+
+<script src="{{ 'wholesale-hub.js' | asset_url }}" defer></script>
+
+{% schema %}
+{
+  "name": "Wholesale Hub",
+  "tag": "section",
+  "class": "wsh-section",
+  "settings": [
+    { "type": "header", "content": "Head" },
+    { "type": "text", "id": "heading", "label": "Heading", "default": "Wholesale Hub" },
+    { "type": "textarea", "id": "intro", "label": "Intro", "default": "Everything your practice reorders, in one place. Every price is shown, buy by the box or case, no quote needed." },
+    { "type": "text", "id": "search_placeholder", "label": "Search placeholder", "default": "Search wholesale items by name, SKU or NDC" },
+    { "type": "checkbox", "id": "show_quick_order", "label": "Show Quick Order (paste SKUs)", "default": true },
+
+    { "type": "header", "content": "Buy again / lists" },
+    { "type": "range", "id": "buy_again_limit", "label": "Buy again items", "min": 4, "max": 24, "step": 2, "default": 12 },
+
+    { "type": "header", "content": "Products" },
+    { "type": "range", "id": "products_per_page", "label": "Items per load", "min": 12, "max": 48, "step": 12, "default": 36, "info": "Keep templates/collection.wholesale-rows.liquid in step (it paginates by 36)." },
+    { "type": "number", "id": "free_shipping_threshold", "label": "Free shipping threshold ($)", "default": 125, "info": "Match the cart drawer setting." },
+
+    { "type": "header", "content": "Help / quote" },
+    { "type": "text", "id": "phone", "label": "Phone", "default": "888-687-4334" },
+    { "type": "text", "id": "email", "label": "Email", "default": "sales@mountainside-medical.com" },
+    { "type": "text", "id": "quote_heading", "label": "Quote strip heading", "default": "Ordering 50+ cases or setting up a standing order?" },
+    { "type": "text", "id": "quote_text", "label": "Quote strip text", "default": "Get a custom quote, Net 30 terms or a tax-exempt account from our team." },
+    { "type": "url", "id": "quote_url", "label": "Request a quote link", "info": "Defaults to /pages/contact." }
+  ],
+  "blocks": [
+    {
+      "type": "category",
+      "name": "Category tab",
+      "settings": [
+        { "type": "collection", "id": "collection", "label": "Collection" },
+        { "type": "collection_list", "id": "collections", "label": "Additional collections", "limit": 12, "info": "Merged into this tab with the main collection. Products in more than one are shown once." },
+        { "type": "text", "id": "label", "label": "Tab label", "info": "Leave empty to use the collection title." }
+      ]
+    }
+  ],
+  "max_blocks": 12,
+  "presets": [{ "name": "Wholesale Hub" }]
+}
+{% endschema %}

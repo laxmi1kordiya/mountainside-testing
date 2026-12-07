@@ -39,6 +39,14 @@
         activePanel.classList.add('ccc__panel--active');
         var container = activePanel.querySelector('[data-ccc-products-container]');
         if (container) container.scrollLeft = 0;
+        // Panels other than the first ship empty; fetch their cards on first open.
+        if (window.msmLazyCards && activePanel.hasAttribute('data-lazy-collection')) {
+          window.msmLazyCards.load(activePanel, {
+            limit: parseInt(section.dataset.cccProductsLimit, 10) || 0,
+            track: activePanel.querySelector('[data-ccc-products-track]'),
+            onDone: function() { updateProductArrowVisibility(activePanel); }
+          });
+        }
         updateProductArrowVisibility(activePanel);
       }
 
@@ -411,7 +419,7 @@
           return Promise.reject('Inventory limit exceeded');
         }
 
-        return fetch('/cart/change.js', {
+        return fetch('/cart/change.js?sections=cart-drawer', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ id: existingItem.key, quantity: newQuantity })
@@ -435,7 +443,7 @@
         })
         .then(function(response) { return response.json(); })
         .then(function(addedItem) {
-          return fetch('/cart.js')
+          return fetch('/cart.js?sections=cart-drawer')
             .then(function(res) { return res.json(); })
             .then(function(fullCart) {
               return { item: addedItem, cart: fullCart };
@@ -449,17 +457,26 @@
       // Update cart count in header
       updateCccCartCount(data.cart.item_count);
 
-      // Show cart notification if available
-      showCccCartNotification(data.item, data.cart);
-
-      // Dispatch global event so other scripts (product-card-buttons.js) can sync
+      // Dispatch global event so other scripts (product-card-buttons.js) and the cart drawer can sync
       document.dispatchEvent(new CustomEvent('cart:updated', { detail: data.cart }));
+
+      // Open the "Added to cart" page on EVERY add — including repeat adds of an
+      // item already in the cart (via /cart/change.js), which the global
+      // /cart/add interceptor misses. If it navigates, skip the drawer.
+      if (typeof window.MSM_goToAddedPage === 'function' && window.MSM_goToAddedPage(data.item)) {
+        return;
+      }
+
+      // Open the site-wide cart drawer (never let a drawer bug break the add-to-cart success path)
+      if (typeof window.openCartDrawer === 'function') {
+        try { window.openCartDrawer(); } catch (drawerErr) { console.error('cart-drawer open() failed:', drawerErr); }
+      }
     })
     .catch(function(error) {
-      if (error !== 'Inventory limit exceeded') {
-        console.error('CCC: Error adding to cart:', error);
-        alert('Error adding product to cart. Please try again.');
-      }
+      // if (error !== 'Inventory limit exceeded') {
+      //   console.error('CCC: Error adding to cart:', error);
+      //   alert('Error adding product to cart. Please try again.');
+      // }
       resetButton(button, textSpan, originalText);
     });
   });
@@ -495,55 +512,6 @@
         $header.trigger('cartcount:update', { response: { item_count: count } });
       }
     }
-  }
-
-  function showCccCartNotification(itemData, cart) {
-    var cartNotification = document.getElementById('cart-notification');
-    if (!cartNotification || !cart || !itemData) return;
-
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-
-    var imageContainer = cartNotification.querySelector('[data-cart-notification-image]');
-    var titleEl = cartNotification.querySelector('[data-cart-notification-title]');
-    var variantEl = cartNotification.querySelector('[data-cart-notification-variant]');
-    var qtyEl = cartNotification.querySelector('[data-cart-notification-qty]');
-    var subtotalEl = cartNotification.querySelector('[data-cart-notification-subtotal]');
-    var viewCartBtn = cartNotification.querySelector('.cart-notification__btn--view-cart');
-
-    if (imageContainer) {
-      if (itemData.featured_image && itemData.featured_image.url) {
-        imageContainer.innerHTML = '<img src="' + itemData.featured_image.url + '" alt="' + (itemData.product_title || '') + '">';
-      } else if (itemData.image) {
-        imageContainer.innerHTML = '<img src="' + itemData.image + '" alt="' + (itemData.product_title || itemData.title || '') + '">';
-      }
-    }
-    if (titleEl) titleEl.textContent = itemData.product_title || itemData.title || '';
-    if (variantEl) {
-      if (itemData.variant_title && itemData.variant_title !== 'Default Title') {
-        variantEl.textContent = itemData.variant_title;
-        variantEl.style.display = 'block';
-      } else {
-        variantEl.style.display = 'none';
-      }
-    }
-    if (qtyEl && itemData.quantity && itemData.price) {
-      qtyEl.textContent = itemData.quantity + ' x ' + formatCccMoney(itemData.price);
-    }
-    if (subtotalEl && cart.total_price !== undefined) {
-      subtotalEl.textContent = formatCccMoney(cart.total_price);
-    }
-    if (viewCartBtn && cart.item_count !== undefined) {
-      viewCartBtn.textContent = 'View cart (' + cart.item_count + ')';
-    }
-
-    setTimeout(function() {
-      cartNotification.classList.add('cart-notification--visible');
-    }, 300);
-
-    if (window._cccNotificationTimeout) clearTimeout(window._cccNotificationTimeout);
-    window._cccNotificationTimeout = setTimeout(function() {
-      cartNotification.classList.remove('cart-notification--visible');
-    }, 5300);
   }
 
   function showCccInventoryAlert(maxQty) {

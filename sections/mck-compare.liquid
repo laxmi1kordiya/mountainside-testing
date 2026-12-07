@@ -1,0 +1,60 @@
+{{ 'mck-alt.css' | asset_url | stylesheet_tag }}
+
+{%- assign s = section.settings -%}
+<section class="mck mck-blk" style="background:var(--mint50)">
+  <div class="mck-wrap">
+    <div class="mck-sh">
+      {%- if s.eyebrow != blank -%}<span class="mck-eyebrow">{{ s.eyebrow }}</span>{%- endif -%}
+      <h2 class="mck-h2">{{ s.heading }}</h2>
+      {%- if s.text != blank -%}<p>{{ s.text }}</p>{%- endif -%}
+    </div>
+    <div class="mck-card mck-cmp">
+      <table>
+        <thead><tr><th>{{ s.col_q }}</th><th class="us">{{ s.col_us }}</th><th>{{ s.col_them }}</th></tr></thead>
+        <tbody>
+          {%- for block in section.blocks -%}
+            <tr {{ block.shopify_attributes }}>
+              <td class="q">{{ block.settings.question }}</td>
+              <td class="us" data-label="{{ s.col_us | escape }}">{% render 'mck-icon', name: 'check' %}{{ block.settings.us }}</td>
+              <td class="them" data-label="{{ s.col_them | escape }}">{{ block.settings.them }}</td>
+            </tr>
+          {%- endfor -%}
+        </tbody>
+      </table>
+    </div>
+    {%- if s.disclaimer != blank -%}<p class="mck-disc">{{ s.disclaimer }}</p>{%- endif -%}
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "McKesson alt: Comparison",
+  "tag": "div",
+  "class": "mck-section",
+  "settings": [
+    { "type": "text", "id": "eyebrow", "label": "Small label", "default": "Side by side" },
+    { "type": "text", "id": "heading", "label": "Heading", "default": "Mountainside vs McKesson Medical-Surgical" },
+    { "type": "text", "id": "text", "label": "Text", "default": "What a small practice actually feels day to day." },
+    { "type": "text", "id": "col_q", "label": "Column 1 title", "default": "What matters to your practice" },
+    { "type": "text", "id": "col_us", "label": "Column 2 title (us)", "default": "Mountainside Medical" },
+    { "type": "text", "id": "col_them", "label": "Column 3 title (them)", "default": "McKesson Medical-Surgical" },
+    { "type": "textarea", "id": "disclaimer", "label": "Disclaimer", "default": "Based on public information on mckesson.com and mms.mckesson.com, checked November 20, 2026. McKesson, SupplyManager and Wellverse are trademarks of their owners. Mountainside Medical Equipment is not affiliated with McKesson Corporation or Wellverse." }
+  ],
+  "max_blocks": 10,
+  "blocks": [
+    { "type": "row", "name": "Row", "settings": [
+      { "type": "text", "id": "question", "label": "Question", "default": "Minimum order" },
+      { "type": "text", "id": "us", "label": "Our answer", "default": "None" },
+      { "type": "text", "id": "them", "label": "Their answer", "default": "Not listed on their website" }
+    ] }
+  ],
+  "presets": [{
+    "name": "McKesson alt: Comparison",
+    "blocks": [
+      { "type": "row", "settings": { "question": "See prices before you sign up", "us": "Yes, every price is public", "them": "Prices shown after login to SupplyManager" } },
+      { "type": "row", "settings": { "question": "Minimum order", "us": "None", "them": "Not listed on their website" } },
+      { "type": "row", "settings": { "question": "Rx licence verification", "us": "Upload once, usually checked within the hour (Mon to Fri)", "them": "Process not listed on their website" } }
+    ]
+  }]
+}
+{% endschema %}

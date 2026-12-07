@@ -9,13 +9,31 @@
     If true, hide the product description
 {% endcomment %}
 
+{%- include 'black-friday-state' -%}
 {% assign enable_social_sharing = settings.product_social_sharing %}
+{%- comment -%} Track product views for the "Added to cart" browsing-history row (not in quick-shop). {%- endcomment -%}
+{%- unless is_product_modal -%}{% render 'recently-viewed-record', product: product %}{%- endunless -%}
 {% assign selected_variant = product.selected_or_first_available_variant %}
 {% assign selected_image = selected_variant.image | default: product.featured_image %}
 {% assign compare_at_price = selected_variant.compare_at_price %}
 {% assign price = selected_variant.price %}
 {% assign sku = selected_variant.sku %}
 {% assign product_available = product.available %}
+
+{% comment %}
+  Products that offer Request to Buy drop the SOLD OUT badge beside the price.
+  The enquiry form is the whole route to buying them, and a badge announcing
+  they cannot be bought argues with the button directly under it.
+
+  Only the availability handed to product-badge is overridden, not the badge
+  itself, so a discounted product keeps its sale badge - and product_available
+  is left alone, because the rest of the page still needs the truth from it.
+{% endcomment %}
+{% include 'rtb-eligible' %}
+{% assign product_badge_available = product_available %}
+{% if product_available == false and rtb_product_eligible %}
+  {% assign product_badge_available = true %}
+{% endif %}
 
 {% if onboarding %}
   {% assign compare_at_price = 2999 %}
@@ -56,25 +74,88 @@
   -%}
 {%- endcapture  -%}
 
+{% assign sidebar_app_count = section.settings.sidebar_app_blocks_count | default: 0 %}
+{% assign total_app_blocks = 0 %}
+{% for block in section.blocks %}
+  {% if block.type == '@app' %}
+    {% assign total_app_blocks = total_app_blocks | plus: 1 %}
+  {% endif %}
+{% endfor %}
+{% assign main_app_limit = total_app_blocks | minus: sidebar_app_count %}
+{% if main_app_limit < 0 %}
+  {% assign main_app_limit = 0 %}
+{% endif %}
+
 <article class="product--outer">
   {% comment %}
     Product slideshow, never moves
   {% endcomment %}
   <div class="product-gallery" data-product-gallery>
+    {%- comment -%}
+      The "by <vendor>" brand chip is rendered inside the gallery stage (see
+      snippets/product-gallery.liquid) so it can sit over the image corner.
+    {%- endcomment -%}
     {%
       include 'product-gallery',
       selected_image: selected_image,
       is_product_modal: is_product_modal,
       onboarding: onboarding
     %}
+      {% for block in section.blocks %}
+        {% case block.type %}
+      {% when 'image' %}
+            {%- comment -%}
+              Same split as icon_row above: a block flagged "Show in right
+              column" renders in the 3rd column on desktop (below) and here on
+              mobile only, so it needs the -mobile wrapper that the desktop
+              3-col CSS hides.
+            {%- endcomment -%}
+            {% if block.settings.show_in_sidebar %}
+              <div class="product-image-block-mobile">
+                {% include 'product-image-block', block: block %}
+              </div>
+            {% else %}
+              {% include 'product-image-block', block: block %}
+            {% endif %}
+               {% endcase %}
+      {% endfor %}
+
+          
   </div>
   <div class="product-main">
     <div class="product-details" data-product-details>
+      {%- comment -%}
+        When the product has exactly ONE custom.product_tags value, the
+        Stock status and Product Tags blocks (which are adjacent in the block
+        order) are wrapped together in a flex row so they sit on one line.
+        Gated on both blocks existing so the wrapper is always balanced.
+      {%- endcomment -%}
+      {%- assign _product_tags_val = product.metafields.custom.product_tags.value -%}
+      {%- assign _single_tag = false -%}
+      {%- if _product_tags_val != blank and _product_tags_val.size == 1 -%}
+        {%- assign _single_tag = true -%}
+      {%- endif -%}
+      {%- assign _has_stock_block = false -%}
+      {%- assign _has_tags_block = false -%}
+      {%- comment -%}
+        PDP redesign: the Rx status pill renders beside the "Product Details"
+        link (description_link block) so both sit on one row. product-form.liquid
+        reads pdp_pill_in_links and skips its own copy. Templates without that
+        block (quick-shop, product.hylenex.json) keep the pill above the button.
+      {%- endcomment -%}
+      {%- assign pdp_pill_in_links = false -%}
+      {%- for _b in section.blocks -%}
+        {%- if _b.type == 'stock_status' -%}{%- assign _has_stock_block = true -%}{%- endif -%}
+        {%- if _b.type == 'product_tags' -%}{%- assign _has_tags_block = true -%}{%- endif -%}
+        {%- if _b.type == 'description_link' and is_product_modal != true and onboarding != true -%}{%- assign pdp_pill_in_links = true -%}{%- endif -%}
+      {%- endfor -%}
+      {%- if _single_tag and _has_stock_block and _has_tags_block -%}{%- assign _inline_stock_tags = true -%}{%- else -%}{%- assign _inline_stock_tags = false -%}{%- endif -%}
+      {%- assign _inline_open = false -%}
       {% for block in section.blocks %}
         {% case block.type %}
 
           {% when 'title' %}
-            <div {{ block.shopify_attributes }}>
+            <div class="product-title-block" {{ block.shopify_attributes }}>
               {% if is_product_modal %}
                 <h2 class="product-title">
                   <a href="{{ product.url }}">{{ product.title }}</a>
@@ -102,23 +183,25 @@
             {% include 'product-subheading', block: block %}
 
           {% when 'vendor' %}
+            {%- comment -%}
+              "Brand: <vendor> | SKU: <sku>" identity line (PDP redesign). The
+              brand also appears as a chip over the product image. Keep this
+              row wrapper open — the SKU block closes it.
+            {%- endcomment -%}
             <div class="product-vendor-sku-row">
-              {% if settings.product_show_vendor and product.vendor != blank or onboarding %}
-                <div class="product-vendor" {{ block.shopify_attributes }}>
-                  {% unless onboarding %}
-                    {%- capture vendor_link -%}
-                      {{ product.vendor | link_to_vendor }}
-                    {%- endcapture -%}
-                    {{ 'product.general.by_vendor_html' | t: vendor_link: vendor_link }}
-                  {% else %}
-                    {{ 'onboarding.product.by_vendor' | t }}
-                  {% endunless %}
-                </div>
-              {% endif %}
+              {%- unless onboarding -%}
+                {%- if product.vendor != blank -%}
+                  <span class="product-vendor-inline" {{ block.shopify_attributes }}>
+                    <span class="product-vendor-label">Brand:</span>
+                    <a href="{{ product.vendor | url_for_vendor }}">{{ product.vendor }}</a>
+                  </span>
+                  <span class="product-vendor-sku-sep" aria-hidden="true"></span>
+                {%- endif -%}
+              {%- endunless -%}
 
           {% when 'judge_me' %}
             </div>
-            <div class="jdgm-widget jdgm-preview-badge" data-id="{{ product.id }}" {{ block.shopify_attributes }}>
+            <div class="jdgm-widget jdgm-preview-badge{% if product.metafields.judgeme.badge != blank %} jdgm--done-setup{% endif %}" data-id="{{ product.id }}" {{ block.shopify_attributes }}>
               {{ product.metafields.judgeme.badge }}
             </div>
 
@@ -140,16 +223,19 @@
             {% endif %}
 
           {% when 'price' %}
+            {%- comment -%} Black Friday price breakdown, always right above the price (Theme settings > Black Friday). {%- endcomment -%}
+            {% include 'black-friday-pdp', price: price, compare_at_price: compare_at_price %}
             <div class="product-pricing" aria-live="polite" {{ block.shopify_attributes }}>
               {%
                 include 'product-badge',
                 class_root: 'product',
-                product_available: product_available,
+                product_available: product_badge_available,
                 on_sale: on_sale,
                 price: price,
                 compare_at_price: compare_at_price,
                 show_saved: true,
-                inventory_quantity: total_inventory
+                inventory_quantity: total_inventory,
+                shortBadge: true
               %}
               {%
                 include 'product-price',
@@ -162,7 +248,54 @@
                 emphasize_price: false,
                 show_original: true
               %}
+              {%- comment -%}
+                "29% OFF" chip (PDP redesign). Carries the same data hooks as the
+                theme's sale badge (data-badge-sales + data-price-percent-saved),
+                so the product JS toggles/updates it on variant change for free.
+                The original "SALE 29%" badge is hidden by pdp-redesign.css.
+              {%- endcomment -%}
+              {%- assign pdp_pct_off = 0 -%}
+              {%- if on_sale -%}
+                {%- assign pdp_pct_off = compare_at_price | minus: price | times: 100.0 | divided_by: compare_at_price | round -%}
+              {%- endif -%}
+              <span class="pdp-off" data-pdp-off data-badge-sales {% unless on_sale %}style="display: none;"{% endunless %}><span data-price-percent-saved>{{ pdp_pct_off }}</span>% OFF</span>
+              {%- comment -%} Black Friday "+10% extra" chip (Theme settings > Black Friday). {%- endcomment -%}
+              {% include 'black-friday-pdp-chip', price: price %}
             </div>
+            {%- comment -%}
+              Always render the Price extra-discount note directly after the price,
+              regardless of where its block sits in the editor order.
+            {%- endcomment -%}
+            {%- for _edn_block in section.blocks -%}
+              {%- if _edn_block.type == 'extra_discount_note' -%}
+                {% include 'product-extra-discount-note', block: _edn_block, price: price %}
+              {%- endif -%}
+            {%- endfor -%}
+            {%- comment -%}
+              Collection extra-discount panel (Theme settings > "Collection
+              extra-discount badge"). Empty unless the product qualifies today.
+            {%- endcomment -%}
+            {% include 'extra-discount-panel', product: product, price: price, on_sale: on_sale %}
+
+          {% when 'how_to_buy' %}
+            {%- comment -%}
+              Rendered inside product-form (below the Rx license pill, above the
+              variant selector) so the link sits with the buying controls.
+            {%- endcomment -%}
+
+          {% when 'description_link' %}
+            {%- comment -%}
+              "Product Details" block — smooth-scrolls to the product description
+              tabs (Webrex productDescriptionTabs) and opens the Description tab.
+              Click handler + styles live in sections/static-product.liquid.
+            {%- endcomment -%}
+            {%- unless is_product_modal or onboarding -%}
+              <div class="pdp-links" {{ block.shopify_attributes }}>
+                <button type="button" class="product-details-link" data-scroll-to-description>{{ block.settings.text | default: 'Product Details' }}</button>
+                {%- comment -%} Rx status pill (gated products only) — see snippets/rx-status-pill.liquid {%- endcomment -%}
+                {% include 'rx-status-pill' %}
+              </div>
+            {%- endunless -%}
 
           {% when 'sku' %}
               {% if settings.product_show_sku == true %}
@@ -171,7 +304,7 @@
                     class="product-sku {% if sku == empty %}product-sku--empty{% endif %}"
                     {{ block.shopify_attributes }}
                   >
-                    {{ 'product.general.sku_html' | t: sku: sku | strip_newlines }}
+                    <span class="product-sku-label">SKU:</span> <span data-product-sku>{{ sku }}</span>
                   </div>
                 {% endunless %}
               {% endif %}
@@ -185,10 +318,12 @@
                   <div data-product-quickshop-message class="product-message--container"></div>
                 {% endif %}
                 {% unless onboarding %}
+                  {%- assign how_to_buy_block = section.blocks | where: 'type', 'how_to_buy' | first -%}
                   {%
                     include 'product-form',
                     product: product,
-                    selected_variant: selected_variant
+                    selected_variant: selected_variant,
+                    how_to_buy_block: how_to_buy_block
                   %}
                 {% endunless %}
                 {% if hide_description %}
@@ -218,7 +353,33 @@
             {% include 'product-icon-features', block: block %}
 
           {% when 'icon_row' %}
-            {% include 'product-icon-row', block: block %}
+            {%- comment -%}
+              Rows flagged "Show in right column" render in the 3rd column on
+              desktop (see .product-form--alt below) and here on mobile only, so
+              wrap them like the shipping/refund mobile versions to hide on desktop.
+            {%- endcomment -%}
+            {% if block.settings.show_in_sidebar %}
+              <div class="product-icon-row-mobile">
+                {% include 'product-icon-row', block: block %}
+              </div>
+            {% else %}
+              {% include 'product-icon-row', block: block %}
+            {% endif %}
+          {% when 'image' %}
+            {%- comment -%}
+              An image block normally renders under the gallery (see the
+              .product-gallery loop above). On mobile the gallery is ordered
+              right after the title, which puts e.g. the volume-savings banner
+              above the price. This second copy is hidden on desktop and shown
+              on mobile at the END of the product details (pdp-redesign.css:
+              .product-image-block-mobile-end), where the gallery copy is hidden.
+              Sidebar-flagged blocks already have a mobile copy via -sidebar.
+            {%- endcomment -%}
+            {% unless block.settings.show_in_sidebar %}
+              <div class="product-image-block-mobile-end">
+                {% include 'product-image-block', block: block %}
+              </div>
+            {% endunless %}
 
           {% when 'shipping_info' %}
             <div class="product-shipping-mobile">
@@ -228,10 +389,26 @@
           {% when 'discount_banner' %}
             {% include 'product-discount-banner', block: block %}
 
+          {% when 'note_banner' %}
+            {% include 'product-note-banner', block: block %}
+
+          {% when 'independence_sale' %}
+            {% include 'product-independence-sale', block: block %}
+
+          {% when 'extra_discount_note' %}
+            {%- comment -%} Rendered right after the Price block (see above), not here. {%- endcomment -%}
+
+          {% when 'product_tags' %}
+            {% include 'product-tags', block: block %}
+            {% if _inline_open %}</div>{% assign _inline_open = false %}{% endif %}
+
           {% when 'refund_policy' %}
             <div class="product-refund-mobile">
               {% include 'product-refund-policy', block: block %}
             </div>
+
+          {% when 'delivery_info' %}
+            {% include 'product-delivery-info', block: block %}
 
           {% when 'richtext' %}
             {% if block.settings.content != blank %}
@@ -240,10 +417,37 @@
               </div>
             {% endif %}
 
-          {% when '@app' %}
-            <div class="product-app">
-              {% render block %}
+          {% when 'stock_status' %}
+            {% if _inline_stock_tags %}<div class="stock-tags-inline">{% assign _inline_open = true %}{% endif %}
+            {% assign _ss_threshold = block.settings.low_stock_threshold | default: 10 %}
+            <div class="product-stock-status" {{ block.shopify_attributes }}>
+              {% if product_available != true %}
+                <span class="product-stock-status__icon product-stock-status__icon--out" style="color: {{ block.settings.out_of_stock_color }};">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+                </span>
+                <span class="product-stock-status__text" style="color: {{ block.settings.out_of_stock_color }};">{{ block.settings.out_of_stock_text }}</span>
+              {% elsif total_inventory > 0 and total_inventory <= _ss_threshold %}
+                <span class="product-stock-status__icon product-stock-status__icon--low" style="color: {{ block.settings.low_stock_color }};">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                </span>
+                <span class="product-stock-status__text" style="color: {{ block.settings.low_stock_color }};">{{ block.settings.low_stock_text }}</span>
+              {% elsif product_available %}
+                <span class="product-stock-status__icon product-stock-status__icon--in" style="color: {{ block.settings.in_stock_color }};">
+                  <span class="product-inventory__icon-ok"><svg class="icon icon--small icon--type-check_mark_in_circle" stroke-width="1" aria-hidden="true" focusable="false" role="presentation" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><circle stroke="currentColor" fill="none" cx="8" cy="8" r="6.6666665"></circle><path stroke="currentColor" fill="none" transform="translate(5.0003335,6.0003335)" d="m 6,0 -4,4 L 0,2.1818182"></path></svg></span>
+                </span>
+                <span class="product-stock-status__text" style="color: {{ block.settings.in_stock_color }};">{{ block.settings.in_stock_text }}</span>
+              {% endif %}
             </div>
+          {% when 'wishlist' %}
+            {% comment %} Rendered inside product-form, right after the Add to cart button. {% endcomment %}
+
+          {% when '@app' %}
+            {% assign current_app_index = current_app_index | default: 0 | plus: 1 %}
+            {% if current_app_index <= main_app_limit %}
+              <div class="product-app">
+                {% render block %}
+              </div>
+            {% endif %}
 
         {% endcase %}
       {% endfor %}
@@ -263,15 +467,18 @@
   {% if layout == 'layout--three-col' %}
     <div class="product-form--alt" data-product-form-alt>
       <div class="product-pricing product-pricing-sidebar" aria-live="polite">
+        {%- comment -%} Black Friday box for the sidebar price, above it: inside the pricing block so it shows and hides with it. {%- endcomment -%}
+        {% include 'black-friday-pdp', price: price, compare_at_price: compare_at_price, instance: 'alt' %}
         {%
           include 'product-badge',
           class_root: 'product',
-          product_available: product_available,
+          product_available: product_badge_available,
           on_sale: on_sale,
           price: price,
           compare_at_price: compare_at_price,
           show_saved: true,
-          inventory_quantity: total_inventory
+          inventory_quantity: total_inventory,
+          shortBadge: true
         %}
         {%
           include 'product-price',
@@ -284,11 +491,29 @@
           emphasize_price: false,
           show_original: true
         %}
+        {% include 'black-friday-pdp-chip', price: price %}
       </div>
+      {%- comment -%} Price extra-discount note under the sidebar (3rd column) price. {%- endcomment -%}
+      {%- for _edn_block in section.blocks -%}
+        {%- if _edn_block.type == 'extra_discount_note' -%}
+          {% include 'product-extra-discount-note', block: _edn_block, price: price, instance: 'alt' %}
+        {%- endif -%}
+      {%- endfor -%}
       {% for block in section.blocks %}
         {% if block.type == 'shipping_info' %}
           <div class="product-shipping-sidebar">
             {% include 'product-shipping-info', block: block %}
+          </div>
+        {% endif %}
+        {%- comment -%} Icon rows flagged "Show in right column" render here, after shipping. {%- endcomment -%}
+        {% if block.type == 'icon_row' and block.settings.show_in_sidebar %}
+          <div class="product-icon-row-sidebar">
+            {% include 'product-icon-row', block: block %}
+          </div>
+        {% endif %}
+        {% if block.type == 'image' and block.settings.show_in_sidebar %}
+          <div class="product-image-block-sidebar">
+            {% include 'product-image-block', block: block %}
           </div>
         {% endif %}
         {% if block.type == 'refund_policy' %}
@@ -297,6 +522,22 @@
           </div>
         {% endif %}
       {% endfor %}
+
+      {% if sidebar_app_count > 0 %}
+        <div class="product-sidebar-apps">
+          {% assign sidebar_app_index = 0 %}
+          {% for block in section.blocks %}
+            {% if block.type == '@app' %}
+              {% assign sidebar_app_index = sidebar_app_index | plus: 1 %}
+              {% if sidebar_app_index > main_app_limit %}
+                <div class="product-app product-app--sidebar" {{ block.shopify_attributes }}>
+                  {% render block %}
+                </div>
+              {% endif %}
+            {% endif %}
+          {% endfor %}
+        </div>
+      {% endif %}
     </div>
 
     <script>
@@ -373,6 +614,31 @@
         });
       }
     })();
+
+    // Move sidebar app blocks after the Add to Cart form
+    (function() {
+      var alt = document.querySelector('[data-product-form-alt]');
+      var apps = alt && alt.querySelector('.product-sidebar-apps');
+      if (!alt || !apps) return;
+
+      var observer = new MutationObserver(function() {
+        if (alt.querySelector('[data-product-form-area]') && alt.lastElementChild !== apps) {
+          alt.appendChild(apps);
+        }
+      });
+      observer.observe(alt, { childList: true });
+
+      window.addEventListener('resize', function() {
+        if (alt.contains(apps) && alt.lastElementChild !== apps) {
+          alt.appendChild(apps);
+        }
+      });
+    })();
+
+    // The sidebar column (.product-form--alt: You Might Also Like, shipping,
+    // perks) is kept in the DOM at every width since the PDP redesign — on
+    // tablet it becomes a band under the two columns, on mobile it follows
+    // the buy box. Layout is handled in assets/pdp-redesign.css.
     </script>
   {% endif %}
 </article>

@@ -12,7 +12,9 @@
   data-ccc-autoplay-speed="{{ section.settings.autoplay_speed }}"
   data-ccc-enable-autoplay="{{ section.settings.enable_autoplay }}"
   data-ccc-view-all-text="{{ section.settings.view_all_text | escape }}"
+  data-ccc-products-limit="{{ products_limit }}"
 >
+  <script src="{{ 'lazy-product-cards.js' | asset_url }}" defer></script>
   <div class="ccc__container">
     {%- comment -%} Section Header {%- endcomment -%}
     <div class="ccc__header">
@@ -95,10 +97,18 @@
     <div class="ccc__panels">
       {% for block in section.blocks %}
         {%- assign coll = collections[block.settings.collection] -%}
+        {%- assign panel_is_first = forloop.first -%}
         {% if coll != blank %}
+          {%- comment -%}
+            Only the first (visible) tab renders its products here. Every other
+            panel is empty and carries data-lazy-collection; category-carousel.js
+            fetches sections/lazy-product-cards.liquid for it the first time the
+            tab is opened (see assets/lazy-product-cards.js).
+          {%- endcomment -%}
           <div
-            class="ccc__panel{% if forloop.first %} ccc__panel--active{% endif %}"
+            class="ccc__panel{% if panel_is_first %} ccc__panel--active{% else %} is-lazy-loading{% endif %}"
             data-ccc-panel="{{ forloop.index0 }}"
+            {% unless panel_is_first %}data-lazy-collection="{{ coll.handle }}"{% endunless %}
           >
             <div class="ccc__products-wrapper">
               {% if section.settings.show_product_arrows %}
@@ -110,150 +120,56 @@
               {% endif %}
 
               <div class="ccc__products-track-container" data-ccc-products-container>
-                <div class="ccc__products-track" data-ccc-products-track>
-                  {% for product in coll.products limit: products_limit %}
-                    <div class="ccc__card" data-ccc-card>
-                      <div class="ccc__card-inner">
-                        {%- comment -%} Badges {%- endcomment -%}
-                        {%- assign current_variant = product.selected_or_first_available_variant -%}
-                        {%- assign variant_compare_price = current_variant.compare_at_price -%}
-                        {%- assign variant_price = current_variant.price -%}
-                        {%- assign has_discount = false -%}
-                        {%- if variant_compare_price != blank and variant_compare_price > variant_price -%}
-                          {%- assign has_discount = true -%}
-                        {%- endif -%}
-                        <div class="ccc__badges">
-                          {% if product.available == false %}
-                            <span class="badge badge--sold-out">Sold Out</span>
-                          {% elsif has_discount %}
-                            {% assign savings_amount = variant_compare_price | minus: variant_price %}
-                            {% assign savings_percent = savings_amount | times: 100.0 | divided_by: variant_compare_price | round %}
-                            <span class="badge badge--sale">Sale {{ savings_percent }}%</span>
-                          {% endif %}
+                <div class="ccc__products-track" data-ccc-products-track{% unless panel_is_first %} style="min-height: 320px;"{% endunless %}>
+                  {% if panel_is_first %}
+                  {%- comment -%}
+                    Sold-out products are skipped entirely. The loop runs over the
+                    collection's first page (up to 50) rather than the first N, so the
+                    carousel still fills to N in-stock cards when some are sold out.
+                    Availability is read on every render, so a restocked product
+                    reappears on its own.
+                  {%- endcomment -%}
+                  {%- assign shown_count = 0 -%}
+                  {% for product in coll.products %}
+                    {%- if product.available == false -%}{%- continue -%}{%- endif -%}
+                    {%- if shown_count >= products_limit -%}{%- break -%}{%- endif -%}
+                    {%- assign shown_count = shown_count | plus: 1 -%}
+                    {%- comment -%}
+                      The sold-out hover modal keys off a class on the card, not off the
+                      badge, so mark it here. Kept separate from [data-product-item],
+                      which several other scripts treat as "a product grid tile".
+                    {%- endcomment -%}
+                    {%- comment -%}
+                      The card body is the shared product-grid-item snippet, the
+                      same one the collection grid, search, related products and
+                      the 404 page render - so this carousel cannot drift away
+                      from them again.
 
-                          {%- comment -%} Low stock badge (uses first available variant to avoid looping all variants) {%- endcomment -%}
-                          {%- assign variant_qty = current_variant.inventory_quantity | default: 0 -%}
-                          {% if product.available and current_variant.inventory_management == 'shopify' and variant_qty > 0 and variant_qty <= 10 %}
-                            <span class="badge badge--low-stock">Low Stock</span>
-                          {% endif %}
+                      The .ccc__card wrapper stays. Three scripts depend on it:
+                      category-carousel.js measures [data-ccc-card] to work out
+                      how far to scroll, and sold-out-hover-modal.js keys off
+                      .ccc__card and .ccc__card--soldout. Only the inside of the
+                      card changes.
 
-                          {% if product.tags contains 'best-seller' or product.tags contains 'bestseller' or product.tags contains 'top-selling' %}
-                            <span class="badge badge--bestseller">Best Seller</span>
-                          {% elsif product.tags contains 'new' or product.tags contains 'new-arrival' %}
-                            <span class="badge badge--new">New Arrival</span>
-                          {% elsif product.tags contains 'trending' %}
-                            <span class="badge badge--trending">Trending</span>
-                          {% elsif product.tags contains 'popular' %}
-                            <span class="badge badge--popular">Popular</span>
-                          {% endif %}
-                        </div>
+                      The list exists because the snippet's root element is an
+                      <li>. It is deliberately NOT .productgrid--items - that
+                      class carries the collection grid's percentage widths and
+                      nth-child margins, which would fight the carousel's own
+                      fixed card width.
 
-                        {%- comment -%} Product Image {%- endcomment -%}
-                        <div class="ccc__image-wrapper">
-                          <a href="{{ product.url }}" class="ccc__image-link">
-                            {% if product.featured_image != blank %}
-                              <img
-                                src="{{ product.featured_image | image_url: width: 400 }}"
-                                alt="{{ product.featured_image.alt | escape | default: product.title }}"
-                                loading="lazy"
-                                class="ccc__image ccc__image--primary"
-                              >
-                              {%- assign hover_image = product.images[1] | default: product.featured_image -%}
-                              <img
-                                src="{{ hover_image | image_url: width: 400 }}"
-                                alt="{{ hover_image.alt | escape | default: product.title }}"
-                                loading="lazy"
-                                class="ccc__image ccc__image--secondary"
-                              >
-                            {% else %}
-                              <div class="ccc__placeholder">
-                                {{ 'product-1' | placeholder_svg_tag }}
-                              </div>
-                            {% endif %}
-                          </a>
-
-                          {%- comment -%} Quick Actions Overlay {%- endcomment -%}
-                          <div class="ccc__quick-actions">
-                            <a href="{{ product.url }}" class="quick-action quick-action--view" title="Quick View">
-                              <svg viewBox="0 0 24 24" fill="none"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2"/></svg>
-                            </a>
-                          </div>
-                        </div>
-
-                        {%- comment -%} Product Info {%- endcomment -%}
-                        <div class="ccc__info">
-                          {%- comment -%} Reviews - Judge.me {%- endcomment -%}
-                          <div class="ccc__reviews">
-                            <div class="jdgm-widget jdgm-preview-badge" data-id="{{ product.id }}">
-                              {{ product.metafields.judgeme.badge }}
-                            </div>
-                          </div>
-
-                          {%- comment -%} Product Title {%- endcomment -%}
-                          <h3 class="ccc__product-title">
-                            <a href="{{ product.url }}">{{ product.title }}</a>
-                          </h3>
-
-                          {%- comment -%} Price {%- endcomment -%}
-                          <div class="ccc__price">
-                            {% if has_discount %}
-                              <span class="price--compare">{{ variant_compare_price | money }}</span>
-                            {% endif %}
-                            <span class="price--current">{{ variant_price | money }}</span>
-                          </div>
-
-                          {%- comment -%} Check if product requires medical license {%- endcomment -%}
-                          {% assign is_rx_product = false %}
-                          {% assign customer_has_license = false %}
-                          {% if product.tags contains 'rx' or product.tags contains 'prescription' or product.tags contains 'doctor-only' or product.tags contains 'rx-only' or product.tags contains 'medical-license' or product.type == 'Prescription' %}
-                            {% assign is_rx_product = true %}
-                          {% endif %}
-                          {% if customer and customer.tags contains 'medical-license' or customer and customer.tags contains 'licensed' or customer and customer.tags contains 'verified-professional' %}
-                            {% assign customer_has_license = true %}
-                          {% endif %}
-
-                          {%- comment -%} Buttons {%- endcomment -%}
- {%- assign variant_qty = current_variant.inventory_quantity | default: 0 -%}
-                          <div class="ccc__buttons">
-                            {% if product.available == false %}
-                              <button class="btn btn--sold-out" disabled>
-                                <span>Sold Out</span>
-                              </button>
-                            {% elsif is_rx_product and customer_has_license == false %}
-                              <a href="{{ product.url }}" class="btn btn--rx-required">
-                                <span>Medical License Required</span>
-                              </a>
-                            {% else %}
-                              <div class="ccc-qty-selector" data-ccc-qty-selector>
-                                <button type="button" class="ccc-qty-btn" data-ccc-qty-decrease>-</button>
-                                <input
-                                  type="number"
-                                  class="ccc-qty-input"
-                                  data-ccc-qty-value
-                                  value="1"
-                                  min="1"
-                                  data-variant-id="{{ product.selected_or_first_available_variant.id }}"
-                                >
-                                <button type="button" class="ccc-qty-btn" data-ccc-qty-increase>+</button>
-                              </div>
-                              <button
-                                type="button"
-                                class="btn btn--add-to-cart"
-                                data-ccc-atc
-                                data-variant-id="{{ product.selected_or_first_available_variant.id }}"
-                                {% if variant_qty > 0 %}data-inventory-quantity="{{ variant_qty }}"{% endif %}
-                              >
-                                <span>Add to Cart</span>
-                              </button>
-                            {% endif %}
-                          </div>
-                        </div>
-
-                        {%- comment -%} Hover Glow Effect {%- endcomment -%}
-                        <div class="ccc__glow"></div>
-                      </div>
+                      Add to Cart and the quantity stepper are handled by the
+                      global product-card-buttons.js (loaded in theme.liquid),
+                      which is already how best-selling-carousel and
+                      featured-products-carousel work. The section's own
+                      data-ccc-atc handler simply finds nothing to bind to now.
+                    {%- endcomment -%}
+                    <div class="ccc__card{% if product.available == false %} ccc__card--soldout{% endif %}" data-ccc-card>
+                      <ul class="ccc__card-list">
+                        {% include 'product-grid-item', product: product %}
+                      </ul>
                     </div>
                   {% endfor %}
+                  {% endif %}
                 </div>
               </div>
 
@@ -288,6 +204,7 @@
 </section>
 
 <style>
+
   .ccc--{{ section.id }} {
     --ccc-primary-color: {{ section.settings.primary_color }};
     --ccc-secondary-color: {{ section.settings.secondary_color }};

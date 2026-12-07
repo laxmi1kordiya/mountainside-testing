@@ -1,0 +1,112 @@
+/*
+ * ------------------------------------------------------------
+ * IMPORTANT: The contents of this file are auto-generated.
+ *
+ * This file may be updated by the Shopify admin theme editor
+ * or related systems. Please exercise caution as any changes
+ * made to this file may be overwritten.
+ * ------------------------------------------------------------
+ */
+{
+  "sections": {
+    "main": {
+      "type": "wholesale-hub",
+      "blocks": {
+        "all": {
+          "type": "category",
+          "settings": {
+            "collection": "doctors-office-supplies-equipment",
+            "collections": [
+              "physicians-supplies",
+              "corticosteroids-injections"
+            ],
+            "label": "All wholesale"
+          }
+        },
+        "iv": {
+          "type": "category",
+          "settings": {
+            "collection": "iv-bags",
+            "collections": [],
+            "label": "IV Fluids & Sets"
+          }
+        },
+        "inj": {
+          "type": "category",
+          "settings": {
+            "collection": "injectable-medications",
+            "collections": [],
+            "label": "Rx Injectables"
+          }
+        },
+        "syr": {
+          "type": "category",
+          "settings": {
+            "collection": "syringes",
+            "collections": [],
+            "label": "Syringes & Needles"
+          }
+        },
+        "glv": {
+          "type": "category",
+          "settings": {
+            "collection": "gloves",
+            "collections": [],
+            "label": "Exam Gloves"
+          }
+        },
+        "wound": {
+          "type": "category",
+          "settings": {
+            "collection": "wound-care",
+            "collections": [],
+            "label": "Gauze & Wound Care"
+          }
+        },
+        "prep": {
+          "type": "category",
+          "settings": {
+            "collection": "alcohol-prep-pads",
+            "collections": [],
+            "label": "Skin Prep & Antiseptics"
+          }
+        },
+        "resp": {
+          "type": "category",
+          "settings": {
+            "collection": "nebulizer-kits",
+            "collections": [],
+            "label": "Respiratory"
+          }
+        }
+      },
+      "block_order": [
+        "all",
+        "iv",
+        "inj",
+        "syr",
+        "glv",
+        "wound",
+        "prep",
+        "resp"
+      ],
+      "settings": {
+        "heading": "Wholesale Hub",
+        "intro": "Everything your practice reorders, in one place. Every price is shown, buy by the box or case, no quote needed.",
+        "search_placeholder": "Search wholesale items by name, SKU or NDC",
+        "show_quick_order": true,
+        "buy_again_limit": 12,
+        "products_per_page": 36,
+        "free_shipping_threshold": 125,
+        "phone": "888-687-4334",
+        "email": "sales@mountainside-medical.com",
+        "quote_heading": "Ordering 50+ cases or setting up a standing order?",
+        "quote_text": "Get a custom quote, Net 30 terms or a tax-exempt account from our team.",
+        "quote_url": ""
+      }
+    }
+  },
+  "order": [
+    "main"
+  ]
+}

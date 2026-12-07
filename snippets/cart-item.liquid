@@ -62,7 +62,7 @@
           <span class="visually-hidden">{{ 'product.item.price.original' | t }}</span>
           <s class="cart-item--sale-price money">
             {%- if item_has_discounts -%}
-              <span class="bcpo-cart-item-price" data-key="{{item.key}}"><span class="bcpo-cart-item-original-price" data-key="{{item.key}}">{{ item.original_price | money }}</span></span>
+              {{ item.original_price | money }}
             {%- else -%}
               {{ compare_at_price | money }}
             {%- endif %}
@@ -72,9 +72,9 @@
 
         <span class="money {% if item_has_discounts %}cart-item--discount-price{% endif %}">
           {%- if item_has_discounts -%}
-            <span class="bcpo-cart-item-price" data-key="{{item.key}}">{{ item.final_price | money }}</span>
+            {{ item.final_price | money }}
           {%- else -%}
-            <span class="bcpo-cart-item-price" data-key="{{item.key}}"><span class="bcpo-cart-item-original-price" data-key="{{item.key}}">{{ item.original_price | money }}</span></span>
+            {{ item.original_price | money }}
           {%- endif %}
         </span>
       </div>
@@ -104,7 +104,7 @@
 
       {% assign jdgm_review_count = item.product.metafields.judgeme.badge | split: "data-number-of-reviews='" | last | split: "'" | first | plus: 0 %}
       {% if jdgm_review_count > 0 %}
-        <div class='jdgm-widget jdgm-preview-badge' data-id='{{ item.product.id }}'>
+        <div class='jdgm-widget jdgm-preview-badge{% if item.product.metafields.judgeme.badge != blank %} jdgm--done-setup{% endif %}' data-id='{{ item.product.id }}'>
           {{ item.product.metafields.judgeme.badge }}
         </div>
       {% endif %}
@@ -157,7 +157,7 @@
         <span class="visually-hidden">{{ 'product.item.price.total_line_price' | t }}</span>
         {%- if item_has_discounts -%}
           <span class="visually-hidden">{{ 'product.item.price.original' | t }}</span>
-          <s class="original-price money"><span class="bcpo-cart-item-line-price" data-key="{{item.key}}"><span class="bcpo-cart-item-original-price" data-key="{{item.key}}">{{ item.original_price | money }}</span></span></s>
+          <s class="original-price money">{{ item.original_line_price | money }}</s>
           <span class="visually-hidden">{{ 'product.item.price.current' | t }}</span>
         {%- endif -%}
         <div
@@ -165,7 +165,7 @@
           aria-live="polite"
           data-cartitem-total
         >
-          <span class="bcpo-cart-item-line-price" data-key="{{item.key}}">{{ item.final_price | money }}</span>
+          {{ item.final_line_price | money }}
         </div>
       </div>
 
@@ -183,5 +183,3 @@
     </div>
   </div>
 </li>
-
-<!-- bcpo done -->

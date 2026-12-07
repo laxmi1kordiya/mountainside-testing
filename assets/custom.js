@@ -117,10 +117,10 @@
       rangeDisplay.style.width = (rightPercent - leftPercent) + '%';
     },
 
-    /* Submit price filter - preserves current tag path */
+    /* Submit price filter - preserves current tag path.
+       Works in the mobile drawer too: it has no footer "Apply" button, so the
+       price filter's own Apply button navigates with the chosen range. */
     submitPrice: function(priceFilter) {
-      if (priceFilter.closest('[data-mobile-filter-sidebar]')) return;
-
       var minInput = priceFilter.querySelector('[data-price-min-input]');
       var maxInput = priceFilter.querySelector('[data-price-max-input]');
       var minParam = priceFilter.dataset.minParam;
@@ -409,9 +409,57 @@
 
       if (!collectionUrl || tagList.length === 0) return;
 
+      // Show skeleton cards immediately so the grid isn't blank during fetch.
+      var skeletonHtml = '';
+      for (var sk = 0; sk < 6; sk++) {
+        skeletonHtml += '<li class="productgrid--item dpref-skeleton" aria-hidden="true">' +
+          '<div class="dpref-skeleton__image"></div>' +
+          '<div class="dpref-skeleton__line dpref-skeleton__line--title"></div>' +
+          '<div class="dpref-skeleton__line dpref-skeleton__line--price"></div>' +
+          '<div class="dpref-skeleton__line dpref-skeleton__line--btn"></div>' +
+          '</li>';
+      }
+      grid.innerHTML = skeletonHtml;
+      if (!document.getElementById('dpref-skeleton-style')) {
+        var skStyle = document.createElement('style');
+        skStyle.id = 'dpref-skeleton-style';
+        skStyle.textContent =
+          '.dpref-skeleton{list-style:none;padding:12px;border:1px solid #eee;border-radius:8px;background:#fff;}' +
+          '.dpref-skeleton__image{aspect-ratio:1/1;background:#eee;border-radius:6px;margin-bottom:12px;}' +
+          '.dpref-skeleton__line{height:12px;background:#eee;border-radius:4px;margin:8px 0;}' +
+          '.dpref-skeleton__line--title{width:90%;height:14px;}' +
+          '.dpref-skeleton__line--price{width:40%;height:16px;}' +
+          '.dpref-skeleton__line--btn{width:100%;height:36px;margin-top:14px;}' +
+          '.dpref-skeleton__image,.dpref-skeleton__line{position:relative;overflow:hidden;}' +
+          '.dpref-skeleton__image::after,.dpref-skeleton__line::after{' +
+            'content:"";position:absolute;inset:0;' +
+            'background:linear-gradient(90deg,transparent,rgba(255,255,255,.6),transparent);' +
+            'transform:translateX(-100%);animation:dprefShimmer 1.2s infinite;' +
+          '}' +
+          '@keyframes dprefShimmer{100%{transform:translateX(100%);}}';
+        document.head.appendChild(skStyle);
+      }
+
+      // Use Shopify's Section Rendering API when available — fetches just the
+      // collection section HTML instead of the full page. Much smaller, faster.
+      var sectionWrapper = grid.closest('.shopify-section');
+      var sectionId = sectionWrapper ? sectionWrapper.id.replace(/^shopify-section-/, '') : '';
+      var fetchUrl = sectionId
+        ? collectionUrl + (collectionUrl.indexOf('?') === -1 ? '?' : '&') + 'sections=' + encodeURIComponent(sectionId)
+        : collectionUrl;
+
       // Fetch the unfiltered collection page HTML
-      fetch(collectionUrl)
-        .then(function(res) { return res.text(); })
+      fetch(fetchUrl)
+        .then(function(res) { return sectionId ? res.json() : res.text(); })
+        .then(function(payload) {
+          // Section API returns { "<id>": "<html>" }; fall back to plain HTML.
+          var html = sectionId ? (payload[sectionId] || '') : payload;
+          if (!html) {
+            // Section API returned nothing — retry once with full-page fetch.
+            return fetch(collectionUrl).then(function(r) { return r.text(); });
+          }
+          return html;
+        })
         .then(function(html) {
           var parser = new DOMParser();
           var doc = parser.parseFromString(html, 'text/html');
@@ -445,6 +493,43 @@
                 item.style.display = 'none';
               }
             });
+
+            // Prepend the active URL handles (vendor) to non-vendor tag links
+            // so clicking a tag preserves the vendor selection. Also mark
+            // active tags so checkboxes light up to match the URL chips.
+            var activeHandlesArr = tagList.map(function(t) {
+              return t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+            }).filter(Boolean);
+            var activeSegment = activeHandlesArr.join('+');
+            var activeHandlesSet = {};
+            activeHandlesArr.forEach(function(h) { activeHandlesSet[h] = true; });
+
+            if (activeSegment) {
+              var collP = collectionUrl.replace(/\/+$/, '') + '/';
+              currentFilters.querySelectorAll('[data-filter-group]:not([data-filter-group="vendor"]) a[data-tag-filter]').forEach(function(link) {
+                var href = link.getAttribute('href') || '';
+                if (href.indexOf(collP) !== 0) return;
+                var rest = href.slice(collP.length);
+                var qsIdx = rest.indexOf('?');
+                var path = qsIdx === -1 ? rest : rest.slice(0, qsIdx);
+                var qs = qsIdx === -1 ? '' : rest.slice(qsIdx);
+                if (!path) return;
+
+                // The path is this link's own handle (parent's sidebar has one
+                // handle per link). If it's already in the active URL, mark
+                // active and rewrite to "remove" it; otherwise prepend vendor.
+                var ownHandle = path.toLowerCase();
+                if (activeHandlesSet[ownHandle]) {
+                  link.classList.add('filter-list__label--active');
+                  // Build URL without this handle
+                  var remaining = activeHandlesArr.filter(function(h) { return h !== ownHandle; });
+                  var newSeg = remaining.join('+');
+                  link.setAttribute('href', collP.replace(/\/$/, '') + (newSeg ? '/' + newSeg : '') + qs);
+                } else {
+                  link.setAttribute('href', collP + activeSegment + '+' + path + qs);
+                }
+              });
+            }
 
             // Re-init price sliders after restoring filters
             CollectionFilters.initPriceSliders();
@@ -491,6 +576,15 @@
                 new window.theme.ProductGridItem(item);
               });
             }
+            // rimg-rendered <img> tags have a transparent SVG srcset that wins
+            // until rimg's IntersectionObserver promotes them. Since we just
+            // injected the DOM, that observer never sees these elements.
+            // Strip srcset so the browser falls back to the real src URL.
+            grid.querySelectorAll('img[data-rimg="lazy"]').forEach(function(img) {
+              img.removeAttribute('srcset');
+              img.setAttribute('data-rimg', 'loaded');
+            });
+            grid.dispatchEvent(new CustomEvent('theme:rimg:watch', { bubbles: true }));
           } else {
             // No vendor matches — show no results
             var noResults = document.querySelector('[data-vendor-fallback-no-results]');
@@ -506,12 +600,26 @@
     }
   };
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', function() { CollectionFilters.init(); CollectionFilterHandler.init(); VendorTagFallback.init(); });
-  } else {
+  function initCollectionFilters() {
     CollectionFilters.init();
     CollectionFilterHandler.init();
     VendorTagFallback.init();
+
+    // The desktop filter sidebar (.productgrid--sidebar) is display:none on mobile,
+    // where the .mobile-filter-sidebar drawer handles filtering instead. Remove the
+    // now-redundant desktop sidebar from the mobile DOM to cut DOM weight. Done AFTER
+    // init so the price slider (whose init gates on the sidebar being present) is
+    // already bound; the mobile drawer is a separate element and is untouched.
+    if (window.matchMedia('(max-width: 991px)').matches) {
+      var desktopSidebar = document.querySelector('.productgrid--sidebar');
+      if (desktopSidebar) desktopSidebar.remove();
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initCollectionFilters);
+  } else {
+    initCollectionFilters();
   }
 
   window.CollectionFilters = CollectionFilters;

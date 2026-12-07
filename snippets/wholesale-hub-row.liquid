@@ -1,0 +1,156 @@
+{% comment %}
+  One product row for the Wholesale Hub (sections/wholesale-hub.liquid).
+  Also rendered by templates/collection.wholesale-rows.liquid and
+  templates/search.wholesale-rows.liquid, which the hub fetches when a
+  category tab is switched or the hub search is used.
+
+  @param product   Product
+  @param position  Integer, order within the source list (used for "Best selling" sort)
+
+  Data attributes on the row drive the client-side filters/sort in
+  assets/wholesale-hub.js. Rx gating mirrors snippets/product-grid-item.liquid:
+  'doctor-only' products are locked unless the customer carries the
+  doctor-only / rx-review-approved-auto tag; the global click interceptor in
+  snippets/rx-verify-modal.liquid handles the locked state.
+{% endcomment %}
+{%- liquid
+  assign wsh_rx = false
+  if product.tags contains 'doctor-only'
+    assign wsh_rx = true
+  endif
+  assign wsh_allowed = false
+  if customer.tags contains 'doctor-only' or customer.tags contains 'rx-review-approved-auto'
+    assign wsh_allowed = true
+  endif
+  assign wsh_rx_state = 'verify'
+  if customer == nil
+    assign wsh_rx_state = 'guest'
+  elsif customer.tags contains 'rx-review-pending'
+    assign wsh_rx_state = 'review'
+  endif
+  assign fv = product.selected_or_first_available_variant
+  if fv == blank
+    assign fv = product.variants.first
+  endif
+  assign wsh_locked = false
+  if wsh_rx and wsh_allowed == false
+    assign wsh_locked = true
+  endif
+  assign wsh_skus = ''
+  for v in product.variants
+    assign wsh_skus = wsh_skus | append: ' ' | append: v.sku
+  endfor
+  assign wsh_off = 0
+  if fv.compare_at_price > fv.price
+    assign wsh_off = fv.compare_at_price | minus: fv.price | times: 100 | divided_by: fv.compare_at_price
+  endif
+  assign jdgm_badge = product.metafields.judgeme.badge
+-%}
+<div class="wsh-row"
+  data-wsh-row
+  data-product-id="{{ product.id }}"
+  data-vendor="{{ product.vendor | escape }}"
+  data-rx="{{ wsh_rx }}"
+  data-available="{{ product.available }}"
+  data-price="{{ fv.price }}"
+  data-title="{{ product.title | escape }}"
+  data-skus="{{ wsh_skus | strip | escape }}"
+  data-pos="{{ position | default: forloop.index }}">
+  <a class="wsh-row__img" href="{{ product.url }}" tabindex="-1" aria-hidden="true">
+    {%- if product.featured_image -%}
+      <img src="{{ product.featured_image | img_url: '128x128' }}" width="64" height="64" loading="lazy" alt="">
+    {%- endif -%}
+  </a>
+  <div class="wsh-row__info">
+    {%- if product.vendor != blank -%}<span class="wsh-vend">{{ product.vendor }}</span>{%- endif -%}
+    <a class="wsh-row__title" href="{{ product.url }}">{{ product.title }}</a>
+    <div class="wsh-row__meta">
+      <span data-wsh-sku>SKU {{ fv.sku | default: '-' }}</span>
+      {%- if jdgm_badge != blank -%}<span class="wsh-row__rating">{{ jdgm_badge }}</span>{%- endif -%}
+      {%- if wsh_rx -%}
+        {%- if wsh_allowed -%}
+          <span class="wsh-lic wsh-lic--ok">&#10003; Rx, license verified</span>
+        {%- else -%}
+          <span class="wsh-lic">&#128274; Medical License Required</span>
+        {%- endif -%}
+      {%- endif -%}
+    </div>
+  </div>
+  <div class="wsh-row__var">
+    {%- if product.has_only_default_variant -%}
+      <div class="wsh-row__one" aria-hidden="true">&ndash;</div>
+    {%- else -%}
+      <select class="wsh-select" data-wsh-variant aria-label="Option for {{ product.title | escape }}">
+        {%- for v in product.variants -%}
+          <option value="{{ v.id }}"
+            data-price="{{ v.price }}"
+            data-compare="{{ v.compare_at_price | default: 0 }}"
+            data-sku="{{ v.sku | escape }}"
+            data-available="{{ v.available }}"
+            data-inventory="{% if v.inventory_management == 'shopify' and v.inventory_quantity > 0 %}{{ v.inventory_quantity }}{% endif %}"
+            {% if v.id == fv.id %}selected{% endif %}>{{ v.title }}{% unless v.available %} (out of stock){% endunless %}</option>
+        {%- endfor -%}
+      </select>
+    {%- endif -%}
+  </div>
+  <div class="wsh-row__price">
+    <div class="wsh-prow">
+      <span class="wsh-price" data-wsh-price>{{ fv.price | money }}</span>
+      <span class="wsh-cmp" data-wsh-compare {% if wsh_off == 0 %}hidden{% endif %}>{{ fv.compare_at_price | money }}</span>
+    </div>
+    <div class="wsh-prow">
+      <span class="wsh-off" data-wsh-off {% if wsh_off == 0 %}hidden{% endif %}>{{ wsh_off }}% OFF</span>
+      <span class="wsh-unit" data-wsh-unit data-variant-title="{{ fv.title | escape }}"></span>
+    </div>
+  </div>
+  {%- comment -%}
+    Add to cart is the theme's product-card button (data-product-card-atc), so
+    assets/product-card-buttons.js handles the add exactly as on product cards:
+    quantity from [data-qty-value] inside .productitem--buttons, inventory cap,
+    cart:updated, drawer / "added" page. The wrapper is display: contents so the
+    two grid cells keep their places.
+  {%- endcomment -%}
+  {%- liquid
+    assign wsh_inv = 0
+    if fv.inventory_management == 'shopify' and fv.inventory_quantity > 0
+      assign wsh_inv = fv.inventory_quantity
+    endif
+  -%}
+  {%- liquid
+    assign wsh_qty_opts = "1,2,3,4,5,6,7,8,9,10,12,15,20,24,25,30,40,48,50,100" | split: ","
+  -%}
+  <div class="productitem--buttons wsh-row__buy">
+    {%- liquid
+      assign wsh_noqty = false
+      if wsh_locked or fv.available == false
+        assign wsh_noqty = true
+      endif
+    -%}
+    <div class="productitem--atc-row wsh-atc-row{% if wsh_noqty %} wsh-atc-row--noqty{% endif %}" data-wsh-atc-row>
+      <button type="button"
+        class="productitem--atc-btn productitem-buttons wsh-row__atc{% if wsh_locked %} wsh-row__atc--lic{% endif %}"
+        data-product-card-atc
+        data-product-id="{{ product.id }}"
+        data-variant-id="{{ fv.id }}"
+        data-grid-variants-enabled="false"
+        {%- if wsh_inv > 0 %} data-inventory-quantity="{{ wsh_inv }}"{% endif %}
+        {%- if wsh_locked %}
+          data-rx-required="true"
+          data-rx-state="{{ wsh_rx_state }}"
+          data-rx-verify-url="/pages/rx-apply?return_url={{ product.url | url_encode }}"
+          data-rx-login-url="/customer_authentication/login?return_to={{ product.url | url_encode }}"
+        {%- endif %}
+        {%- unless fv.available or wsh_locked %} disabled{% endunless %}>
+        {%- if wsh_locked -%}&#128274; Verify license{%- elsif fv.available -%}{{ 'product.buttons.add_to_cart' | t }}{%- else -%}{{ 'product.buttons.sold_out' | t }}{%- endif -%}
+      </button>
+      <div class="productitem--qty-select" data-qty-selector{% if wsh_noqty %} hidden{% endif %}>
+        <select class="productitem--qty-dropdown" data-qty-value data-wsh-qty aria-label="{{ 'general.general.quantity' | t }}">
+          {%- for q in wsh_qty_opts -%}
+            <option value="{{ q }}">{{ q }}</option>
+          {%- endfor -%}
+        </select>
+      </div>
+    </div>
+    <span class="wsh-inord" data-wsh-inord hidden></span>
+  </div>
+</div>

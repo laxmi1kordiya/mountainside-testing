@@ -1,0 +1,23 @@
+{% comment %}
+  Black Friday collection header (sections/static-collection.liquid, under the
+  title): the black strip with the heading, the sale line and the end date.
+{% endcomment %}
+{%- include 'black-friday-state' -%}
+{%- if bf_active -%}
+  {%- if settings.bf_coll_strip_enabled -%}
+    {%- assign bf_coll_text = settings.bf_coll_text | default: 'Extra {percent}% off everything at checkout. {highlight} is what you pay.' | replace: '{percent}', bf_pct_str | replace: '{end_date}', bf_end_label | escape -%}
+    {%- if settings.bf_coll_highlight != blank -%}
+      {%- capture bf_coll_hl -%}<em>{{ settings.bf_coll_highlight | escape }}</em>{%- endcapture -%}
+      {%- assign bf_coll_text = bf_coll_text | replace: '{highlight}', bf_coll_hl -%}
+    {%- else -%}
+      {%- assign bf_coll_text = bf_coll_text | replace: '{highlight}', '' -%}
+    {%- endif -%}
+    <div class="bf-cstrip">
+      <div class="bf-cstrip__t">
+        <b><i class="bf-plus" aria-hidden="true"></i>{{ settings.bf_coll_heading | default: 'Black Friday Restock' }}</b>
+        <span>{{ bf_coll_text }}</span>
+      </div>
+      {%- if bf_ends_text != blank -%}<div class="bf-cstrip__e">{{ bf_ends_text }}</div>{%- endif -%}
+    </div>
+  {%- endif -%}
+{%- endif -%}

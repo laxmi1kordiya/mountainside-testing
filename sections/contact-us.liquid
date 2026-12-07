@@ -1,145 +1,352 @@
-<article class="site-page" data-template-page data-template-contact>
+<article class="mmc" data-template-page data-template-contact>
 
-  <header class="page-masthead">
-    <h1 class="page-title">
-      {{ page.title }}
-    </h1>
+  {%- comment -%} ---------- Hero ---------- {%- endcomment -%}
+  <header class="mmc__hero">
+    <h1 class="mmc__title">{{ section.settings.title | default: 'Contact Us at Mountainside Medical' }}</h1>
+    <p class="mmc__sub">
+      {{ section.settings.subtitle | default: 'Questions about products, orders, bulk pricing or prescriptions? Choose your reason below or reach us directly. A real specialist replies within 1 business hour, Monday to Friday.' }}
+    </p>
   </header>
-  {% form 'contact' %}
 
-    {% if page.content != blank %}
-      <div class="page-content rte">
-        {{ page.content }}
-      </div>
-    {% endif %}
+  {%- comment -%} ---------- Trust badges ---------- {%- endcomment -%}
+  <div class="mmc__trust">
+    <span class="mmc__badge">🎖️ <strong>Veteran Owned · Since 2002</strong></span>
+    <span class="mmc__badge">⭐ <strong>4.8/5 · 6,000+ reviews</strong></span>
+    <span class="mmc__badge">✅ <strong>LegitScript Certified</strong></span>
+    <span class="mmc__badge">🔒 <strong>Secure &amp; HIPAA aware</strong></span>
+  </div>
 
-    <div class="contact-page-content">
-      {% assign has_message = false %}
+  {%- comment -%} ---------- Message form ---------- {%- endcomment -%}
+  <div class="mmc__card">
+    <h2 class="mmc__card-title">Send us a message</h2>
+    <p class="mmc__card-note">Reply within 1 business hour on weekdays. <span class="mmc__req">*</span> required.</p>
 
-      {% if form.errors != blank %}
-        {% assign has_message = true %}
-        {% assign message_type = 'error' %}
-      {% endif %}
-
+    {% form 'contact' %}
       {% if form.posted_successfully? %}
-        {% assign has_message = true %}
-        {% assign message_type = 'success' %}
+        <div class="mmc__alert mmc__alert--ok">
+          <p>{{ 'contact.form.post_success' | t }}</p>
+        </div>
+      {% elsif form.errors %}
+        <div class="mmc__alert mmc__alert--err">{{ form.errors | default_errors }}</div>
       {% endif %}
 
-      {% if has_message %}
-        <div class="contact-message message--{{ message_type }}">
-          {% case message_type %}
-            {% when 'success' %}
-              <p>
-                {{ 'contact.form.post_success' | t }}
-              </p>
-            {% when 'error' %}
-              {{ form.errors | default_errors }}
-          {% endcase %}
+      <div class="mmc__field">
+        <label class="mmc__label" for="mmc_reason">What can we help with? <span class="mmc__req">*</span></label>
+        <select id="mmc_reason" class="mmc__input mmc__select" name="contact[Reason]" required>
+          <option value="Bulk / wholesale quote">Bulk / wholesale quote</option>
+          <option value="Order status / shipping">Order status / shipping</option>
+          <option value="Product / clinical question">Product / clinical question</option>
+          <option value="Prescription (Rx) support">Prescription (Rx) support</option>
+          <option value="Return or exchange">Return or exchange</option>
+          <option value="Billing / tax exempt / net 30">Billing / tax exempt / net 30</option>
+          <option value="Something else">Something else</option>
+        </select>
+      </div>
+
+      <div class="mmc__field">
+        <label class="mmc__label" for="mmc_name">Full name <span class="mmc__req">*</span></label>
+        <input id="mmc_name" class="mmc__input" type="text" name="contact[name]" required
+               placeholder="Jane Doe" value="{{ form.name | default: customer.name }}">
+      </div>
+
+      <div class="mmc__field">
+        <label class="mmc__label" for="mmc_business">Business / practice <span class="mmc__opt">(optional)</span></label>
+        <input id="mmc_business" class="mmc__input" type="text" name="contact[Business]"
+               placeholder="e.g. Riverside Clinic">
+      </div>
+
+      <div class="mmc__row">
+        <div class="mmc__field">
+          <label class="mmc__label" for="mmc_email">Email <span class="mmc__req">*</span></label>
+          <input id="mmc_email" class="mmc__input" type="email" name="contact[email]" required
+                 autocorrect="off" autocapitalize="off"
+                 placeholder="you@email.com" value="{{ form.email | default: customer.email }}">
         </div>
+        <div class="mmc__field">
+          <label class="mmc__label" for="mmc_phone">Phone</label>
+          <input id="mmc_phone" class="mmc__input" type="tel" name="contact[phone]"
+                 placeholder="(555) 000-0000" value="{{ form.phone | default: customer.phone }}">
+        </div>
+      </div>
+
+      <div class="mmc__field">
+        <label class="mmc__label" for="mmc_order">Order number <span class="mmc__opt">(if about an order)</span></label>
+        <input id="mmc_order" class="mmc__input" type="text" name="contact[Order number]" placeholder="#MS-000000">
+      </div>
+
+      <div class="mmc__field">
+        <label class="mmc__label" for="mmc_message">Message <span class="mmc__req">*</span></label>
+        <textarea id="mmc_message" class="mmc__input mmc__textarea" name="contact[body]" required
+                  placeholder="Tell us item names, quantities, or your question…">{{ form.body }}</textarea>
+      </div>
+
+      {%- comment -%}
+        File attach: Shopify's native contact form cannot email attachments, so
+        this captures the file name client side and appends it to the message as
+        a note. To actually deliver files, use a form app or ask shoppers to email
+        the file (see the Rx card below). Toggle with the "Show file attach" setting.
+      {%- endcomment -%}
+      {% if section.settings.show_attach %}
+        <label class="mmc__drop" data-mmc-drop>
+          <input type="file" class="mmc__file" accept=".pdf,.csv,.jpg,.jpeg,.png" hidden data-mmc-fileinput>
+          <span class="mmc__drop-main">📎 Attach a quote list, Rx or medical license · <strong>Browse files</strong></span>
+          <span class="mmc__drop-sub" data-mmc-filehint>PDF, CSV, JPG, PNG, up to 10MB. Speeds up Rx approval &amp; bulk quotes.</span>
+        </label>
+        <input type="hidden" name="contact[Attachment note]" data-mmc-filenote>
       {% endif %}
 
-      <div class="form-fields-columns">
-        <div class="form-field form-field--half">
-          {% assign value = '' %}
-          {%- if form.name -%}
-            {% assign value = form.name %}
-          {%- elsif customer -%}
-            {% assign value = customer.name %}
-          {%- endif -%}
+      <label class="mmc__agree">
+        <input type="checkbox" required>
+        <span>I agree to be contacted about my request and accept the <a href="{{ pages.privacy-policy.url | default: '/policies/privacy-policy' }}">privacy policy</a>.</span>
+      </label>
 
-          <input
-            class="form-field-input form-field-text {% if form.errors contains 'name' %}form-field-error{% endif %}"
-            id="contact_name"
-            name="contact[name]"
-            type="text"
-            value="{{ value }}">
+      <button type="submit" class="mmc__submit">Send message →</button>
+      <p class="mmc__secure">🔒 Encrypted &amp; confidential. No spam, ever.</p>
+    {% endform %}
+  </div>
 
-          <label class="form-field-title" for="contact_name">
-            {{ 'contact.form.name' | t }}
-          </label>
-        </div>
-
-        <div class="form-field form-field--half">
-          {% assign value = '' %}
-          {%- if form.email -%}
-            {% assign value = form.email %}
-          {%- elsif customer -%}
-            {% assign value = customer.email %}
-          {%- endif -%}
-          <input
-            class="form-field-input form-field-text {% if form.errors contains 'email' %}form-field-error{% endif %}"
-            id="contact_email"
-            name="contact[email]"
-            type="text"
-            value="{{ value }}"
-            autocorrect="off"
-            autocapitalize="off">
-
-          <label class="form-field-title" for="contact_email">
-            {{ 'contact.form.email' | t }}
-          </label>
-        </div>
-      </div>
-
-      <div class="form-field">
-        {% assign value = '' %}
-        {%- if form.phone -%}
-          {% assign value = form.phone %}
-        {%- elsif customer -%}
-          {% assign value = customer.phone %}
-        {%- endif -%}
-
-        <input
-          class="form-field-input form-field-text {% if form.errors contains 'phone' %}form-field-error{% endif %}"
-          id="contact_phone"
-          name="contact[phone]"
-          type="tel"
-          value="{{ value }}">
-
-        <label class="form-field-title" for="contact_phone">
-          {{ 'contact.form.phone' | t }}
-        </label>
-      </div>
-
-      <div class="form-field">
-        {% assign value = '' %}
-        {%- if form.body -%}
-          {% assign value = form.body %}
-        {%- endif -%}
-        <textarea
-          class="form-field-input form-field-textarea {% if form.errors contains 'body' %}form-field-error{% endif %}"
-          id="contact_message"
-          name="contact[message]">{{ value }}</textarea>
-
-        <label class="form-field-title" for="contact_body">
-          {{ 'contact.form.message' | t }}
-        </label>
-      </div>
-
-      <div class="form-action-row">
-        <button class="button-primary contact-form-button" type="submit">
-          {{ 'contact.form.send' | t }}
-        </button>
-      </div>
+  {%- comment -%} ---------- Rx callout ---------- {%- endcomment -%}
+  <aside class="mmc__rx">
+    <span class="mmc__rx-icon">⚕️</span>
+    <div>
+      <h3 class="mmc__rx-title">Buying prescription (Rx) products?</h3>
+      <p class="mmc__rx-text">To purchase prescription (Rx) products, you must first have a verified medical license.</p>
+      <ol class="mmc__rx-steps">
+        <li>If you're not logged in, you'll need to log in to your account first.</li>
+        <li>Once logged in, you'll see the <strong>Verify Your Medical License</strong> option on the product page.</li>
+        <li>Click the button to open the verification form and complete the required details.</li>
+        <li>Our team will review your submission and verify your license within 24 hours.</li>
+        <li>Once your license is approved, you'll be able to purchase prescription (Rx) products.</li>
+      </ol>
     </div>
-  {% endform %}
+  </aside>
+
+  {%- comment -%} ---------- Quick answers (native <details> accordion) ---------- {%- endcomment -%}
+  <section class="mmc__faq">
+    <h2 class="mmc__faq-title">Quick answers</h2>
+    <p class="mmc__faq-sub">Most questions are answered here, no need to wait.</p>
+
+    <details class="mmc__q">
+      <summary class="mmc__q-head">How fast do orders ship?<span class="mmc__q-icon" aria-hidden="true"></span></summary>
+      <p class="mmc__q-body">In stock items ship same or next business day from US warehouses. Free shipping over $125. Tracking is emailed at dispatch.</p>
+    </details>
+    <details class="mmc__q">
+      <summary class="mmc__q-head">How do I unlock prescription (Rx) products?<span class="mmc__q-icon" aria-hidden="true"></span></summary>
+      <p class="mmc__q-body">Email or attach a copy of your current medical license. Once verified (usually within 1 business day) we unlock Rx ordering on your account.</p>
+    </details>
+    <details class="mmc__q">
+      <summary class="mmc__q-head">Do you offer bulk / wholesale pricing?<span class="mmc__q-icon" aria-hidden="true"></span></summary>
+      <p class="mmc__q-body">Yes. Request a quote above or open a wholesale account for tiered volume pricing, net 30 terms and a dedicated rep.</p>
+    </details>
+    <details class="mmc__q">
+      <summary class="mmc__q-head">What is your return policy?<span class="mmc__q-icon" aria-hidden="true"></span></summary>
+      <p class="mmc__q-body">Unopened, non Rx items are returnable within 30 days. Choose &quot;Returns / billing&quot; and we&rsquo;ll email a prepaid label if eligible.</p>
+    </details>
+    <details class="mmc__q">
+      <summary class="mmc__q-head">Can I check out tax exempt?<span class="mmc__q-icon" aria-hidden="true"></span></summary>
+      <p class="mmc__q-body">Yes, submit your resale/exemption certificate once and we&rsquo;ll flag your account for tax exempt checkout going forward.</p>
+    </details>
+  </section>
 </article>
 
-{% schema %}
-  {
-    "name": "Contact",
-    "settings": [],
-    "presets":[
-      {
-        "name":"Contact Us"
+<script>
+  (function () {
+    // File attach: native Shopify contact form can't upload files, so show the
+    // chosen file name and pass it along as a text note in the message email.
+    var drop = document.querySelector('[data-mmc-drop]');
+    if (!drop) return;
+    var input = drop.querySelector('[data-mmc-fileinput]');
+    var hint = drop.querySelector('[data-mmc-filehint]');
+    var note = document.querySelector('[data-mmc-filenote]');
+    var defaultHint = hint ? hint.textContent : '';
+    input && input.addEventListener('change', function () {
+      var f = input.files && input.files[0];
+      if (f) {
+        hint.textContent = '📄 ' + f.name + ' selected, we’ll follow up if we need it emailed.';
+        drop.classList.add('mmc__drop--has');
+        if (note) note.value = 'Shopper selected file: ' + f.name;
+      } else {
+        hint.textContent = defaultHint;
+        drop.classList.remove('mmc__drop--has');
+        if (note) note.value = '';
       }
-    ]
-  }
+    });
+  })();
+</script>
+
+{% schema %}
+{
+  "name": "Contact",
+  "settings": [
+    { "type": "text", "id": "title", "label": "Heading", "default": "Contact Us at Mountainside Medical" },
+    { "type": "textarea", "id": "subtitle", "label": "Subheading", "default": "Questions about products, orders, bulk pricing or prescriptions? Choose your reason below or reach us directly. A real specialist replies within 1 business hour, Monday to Friday." },
+    { "type": "checkbox", "id": "show_attach", "label": "Show file attach box", "info": "Note: Shopify's native contact form cannot email attachments, the file name is passed as a text note. Use a form app for real uploads.", "default": true }
+  ],
+  "presets": [ { "name": "Contact Us" } ]
+}
 {% endschema %}
 
 {% stylesheet %}
-{% endstylesheet %}
+.mmc {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 28px 18px 64px;
+  color: #1f2328;
+  font-size: 16px;
+  line-height: 1.55;
+}
+.mmc * { box-sizing: border-box; }
 
-{% javascript %}
-{% endjavascript %}
+/* Hero */
+.mmc__hero { text-align: center; margin-bottom: 22px; }
+.mmc__title { font-size: 30px; line-height: 1.2; font-weight: 800; margin: 0 0 10px; }
+.mmc__sub { color: #5b636b; margin: 0 auto; max-width: 640px; }
+
+/* Trust badges */
+.mmc__trust {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 22px;
+  background: #f3f8f3;
+  border: 1px solid #e4efe4;
+  border-radius: 14px;
+  padding: 16px 20px;
+  margin-bottom: 24px;
+  font-size: 15px;
+}
+.mmc__badge { display: flex; align-items: center; gap: 8px; }
+.mmc__badge strong { font-weight: 700; }
+
+/* Card */
+.mmc__card {
+  background: #fff;
+  border: 1px solid #e7e9ec;
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 1px 2px rgba(0,0,0,.04);
+}
+.mmc__card-title { color: #2f6b34; font-size: 22px; font-weight: 800; margin: 0 0 4px; }
+.mmc__card-note { color: #5b636b; font-size: 14px; margin: 0 0 18px; padding-bottom: 16px; border-bottom: 1px solid #eef0f2; }
+.mmc__req { color: #c0392b; }
+.mmc__opt { color: #8a9199; font-weight: 400; }
+
+/* Fields */
+.mmc__field { margin-bottom: 16px; }
+.mmc__row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.mmc__label { display: block; font-weight: 700; font-size: 15px; margin-bottom: 7px; }
+.mmc__input {
+  width: 100%;
+  border: 1px solid #d6dbe0;
+  border-radius: 10px;
+  padding: 13px 14px;
+  font: inherit;
+  font-size: 16px;
+  background: #fcfdfc;
+  color: #1f2328;
+  transition: border-color .15s, box-shadow .15s;
+}
+.mmc__input::placeholder { color: #98a0a8; }
+.mmc__input:focus { outline: 0; border-color: #388138; box-shadow: 0 0 0 3px rgba(56,129,56,.15); background: #fff; }
+.mmc__textarea { min-height: 150px; resize: vertical; }
+.mmc__select { appearance: none; -webkit-appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%235b636b' stroke-width='2.5'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; padding-right: 40px; }
+
+/* File drop */
+.mmc__drop {
+  display: block;
+  text-align: center;
+  border: 2px dashed #bcd6bc;
+  border-radius: 12px;
+  padding: 18px;
+  margin: 4px 0 18px;
+  cursor: pointer;
+  background: #fbfdfb;
+  transition: border-color .15s, background .15s;
+}
+.mmc__drop:hover { border-color: #388138; background: #f5faf5; }
+.mmc__drop--has { border-color: #388138; background: #f0f7f0; }
+.mmc__drop-main { display: block; color: #4a525a; }
+.mmc__drop-main strong { color: #1f2328; }
+.mmc__drop-sub { display: block; font-size: 13.5px; color: #7b838b; margin-top: 6px; }
+
+/* Agree + submit */
+.mmc__agree { display: flex; align-items: flex-start; gap: 10px; font-weight: 600; font-size: 15px; margin: 4px 0 18px; }
+.mmc__agree input { margin-top: 3px; width: 18px; height: 18px; accent-color: #388138; flex-shrink: 0; }
+.mmc__agree a { color: #2f6b34; }
+.mmc__submit {
+  width: 100%;
+  border: 0;
+  border-radius: 12px;
+  background: #5aa15a;
+  color: #fff;
+  font-weight: 800;
+  font-size: 18px;
+  padding: 16px;
+  cursor: pointer;
+  transition: background .15s;
+}
+.mmc__submit:hover { background: #4c8f4c; }
+.mmc__secure { text-align: center; color: #6b737b; font-size: 14px; margin: 14px 0 0; }
+
+/* Alerts */
+.mmc__alert { border-radius: 10px; padding: 12px 14px; margin-bottom: 16px; font-size: 15px; }
+.mmc__alert--ok { background: #eaf6ea; border: 1px solid #bfe3bf; color: #256b28; }
+.mmc__alert--err { background: #fdecec; border: 1px solid #f3c2c2; color: #b3261e; }
+.mmc__alert ul { margin: 0; padding-left: 18px; }
+
+/* Rx callout */
+.mmc__rx {
+  display: flex;
+  gap: 14px;
+  background: #fdf6e3;
+  border: 1px solid #f0e2b6;
+  border-radius: 14px;
+  padding: 20px 22px;
+  margin: 26px 0;
+  color: #7a5a10;
+}
+.mmc__rx-icon { font-size: 22px; line-height: 1.4; }
+.mmc__rx-title { color: #8a6410; font-size: 19px; font-weight: 800; margin: 0 0 6px; }
+.mmc__rx-text { margin: 0; color: #7a5a10; }
+.mmc__rx-steps { margin: 10px 0 0; padding-left: 20px; color: #7a5a10; }
+.mmc__rx-steps li { margin-bottom: 6px; padding-left: 2px; }
+.mmc__rx-steps li:last-child { margin-bottom: 0; }
+.mmc__rx-steps strong { font-weight: 700; }
+
+/* FAQ */
+.mmc__faq { margin-top: 34px; }
+.mmc__faq-title { text-align: center; color: #2f6b34; font-size: 26px; font-weight: 800; margin: 0 0 6px; }
+.mmc__faq-sub { text-align: center; color: #5b636b; margin: 0 0 20px; }
+.mmc__q {
+  border: 1px solid #e7e9ec;
+  border-radius: 12px;
+  margin-bottom: 12px;
+  background: #fff;
+  overflow: hidden;
+}
+.mmc__q-head {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 20px;
+  font-weight: 700;
+  font-size: 17px;
+  color: #2f6b34;
+}
+.mmc__q-head::-webkit-details-marker { display: none; }
+.mmc__q-icon { position: relative; width: 18px; height: 18px; flex-shrink: 0; }
+.mmc__q-icon::before,
+.mmc__q-icon::after { content: ""; position: absolute; background: #388138; border-radius: 2px; transition: transform .2s, opacity .2s; }
+.mmc__q-icon::before { top: 8px; left: 0; width: 18px; height: 2px; }
+.mmc__q-icon::after { top: 0; left: 8px; width: 2px; height: 18px; }
+.mmc__q[open] .mmc__q-icon::after { transform: rotate(90deg); opacity: 0; }
+.mmc__q-body { margin: 0; padding: 0 20px 20px; color: #4a525a; }
+
+@media (max-width: 640px) {
+  .mmc__trust { grid-template-columns: 1fr; }
+  .mmc__row { grid-template-columns: 1fr; }
+  .mmc__title { font-size: 26px; }
+}
+{% endstylesheet %}

@@ -7,6 +7,23 @@
       Lazy-load the image. Outputs markup to connect with the rimg JS.
       Defaults to false.
 
+    @param defer (optional)
+      Only meaningful alongside `lazy`. Marks the image `data-rimg="deferred"`
+      rather than `data-rimg="lazy"`, so the boot-time
+      `rimg.init('[data-rimg="lazy"]')` in empire.js skips it entirely. The
+      caller then flips it back to "lazy" and fires `theme:rimg:watch` once the
+      element is in its final position, and the IntersectionObserver takes over
+      as normal.
+
+      This exists because rimg's initial track() loads anything already
+      overlapping the viewport, and a carousel stacks every slide on top of the
+      first until its own JS runs - so every slide qualifies and they all load
+      at once. Defaults to false.
+
+      Callers must clear this after the include: `include` parameters stay set
+      in the enclosing scope, so an unreset `defer` silently defers every later
+      rimg on the page. Clear it with nil, not blank - blank is truthy.
+
     @param background (optional)
       Output the image markup as a background image.
       Defaults to false.
@@ -166,9 +183,17 @@
 
     Setting the image's initial `srcset` attribute to this inline SVG allows the
     image to have the correct aspect ratio before we actually load the image.
+
+    The namespace has to be http://www.w3.org/2000/svg exactly. It is an
+    identifier rather than an address, so https:// is simply a different string
+    and the markup is not SVG - the browser fails to decode it and the image
+    reports naturalWidth/naturalHeight of 0. That silently defeated the whole
+    point of this placeholder: every lazy image in the theme reserved no space
+    at all and its container collapsed until the real file arrived. Verified in
+    a browser - https:// decodes to 0x0, http:// to 700x700.
   {% endcomment %}
   {% assign rimg_placeholder = 'data:image/svg+xml;utf8,'
-    | append: "<svg xmlns='https://www.w3.org/2000/svg' width='X' height='Y'></svg>"
+    | append: "<svg xmlns='http://www.w3.org/2000/svg' width='X' height='Y'></svg>"
     | replace: 'X', rimg_w
     | replace: 'Y', rimg_h
     | replace: ' ', '%20'
@@ -234,7 +259,7 @@
 {% comment %} Background image {% endcomment %}
 {% if background %}
   {% if lazy %}
-    data-rimg="lazy"
+    data-rimg="{% if defer %}deferred{% else %}lazy{% endif %}"
     data-rimg-scale="{{ rimg_scale }}"
     data-rimg-template="{{ rimg_url_template }}"
     data-rimg-max="{{ img.width }}x{{ img.height }}"
@@ -289,7 +314,7 @@
     alt="{{ rimg_alt }}"
 
     {% if lazy %}
-      data-rimg="lazy"
+      data-rimg="{% if defer %}deferred{% else %}lazy{% endif %}"
       data-rimg-scale="{{ rimg_scale }}"
       data-rimg-template="{{ rimg_url_template }}"
       data-rimg-max="{{ img.width }}x{{ img.height }}"

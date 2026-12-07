@@ -23,8 +23,20 @@
   {% assign requires_license = true %}
 {% endif %}
 
-{% comment %} Check if customer has a valid medical license (reuses existing 'doctor-only' customer tag) {% endcomment %}
-{% if customer.tags contains 'doctor-only' %}
+{% comment %}
+  Check if customer is allowed to buy a gated product.
+  ALLOWED only if the customer is tagged 'doctor-only'. Approval from the RX
+  Verification V2 flow is applied by Shopify Flow as the 'doctor-only' tag, so the
+  theme has a single source of truth and no longer tracks rx-verified / pending /
+  rejected states — those are backend (Shopify Flow) responsibilities.
+
+  Normalize customer tags to lowercase (+ pipe-joined so leading/trailing spaces on a
+  tag can't break the match). Liquid `contains` is exact & case-sensitive, so without
+  this a tag typed as 'Doctor-only' / 'DOCTOR-ONLY' / 'doctor-only ' would silently
+  fail to unlock.
+{% endcomment %}
+{% assign rx_customer_tags_norm = customer.tags | join: '|' | downcase %}
+{% if rx_customer_tags_norm contains 'doctor-only' or rx_customer_tags_norm contains 'rx-review-approved-auto' %}
   {% assign customer_has_license = true %}
 {% endif %}
 
@@ -32,6 +44,34 @@
 {% assign purchase_restricted = false %}
 {% if requires_license and customer_has_license == false %}
   {% assign purchase_restricted = true %}
+{% endif %}
+
+{% comment %}
+  rx_required = gated AND this customer not allowed → button stays VISIBLE; a JS
+  interceptor opens the verification modal instead of adding to cart. The buy
+  button is ALWAYS output (no server-side suppression); for rx_required we tag it
+  with data-rx-* attributes that the interceptor reads. The status pill itself
+  lives in snippets/rx-status-pill.liquid.
+{% endcomment %}
+{% assign rx_required = purchase_restricted %}
+
+{% comment %}
+  Display state for customers who are NOT allowed (mirrors rx-form-gate):
+    guest    (logged out)
+    review   ('rx-review-pending' — under MANUAL review)
+    verify   (everyone else / rejected — needs to submit the V2 form)
+  The transient 'rx-pending' (automation still running) is intentionally NOT checked
+  here — the buy area keys off the two result tags only
+  ('doctor-only' / 'rx-review-approved-auto' = allowed, 'rx-review-pending' = review).
+  While automation runs, the customer sits on the loading screen (rx-form-gate.liquid).
+{% endcomment %}
+{% assign rx_state = 'verify' %}
+{% if customer == nil %}
+  {% assign rx_state = 'guest' %}
+{% elsif rx_customer_tags_norm contains 'rx-review-rejected' %}
+  {% assign rx_state = 'verify' %}
+{% elsif rx_customer_tags_norm contains 'rx-review-pending' %}
+  {% assign rx_state = 'review' %}
 {% endif %}
 
 {% comment %} Store license state for JavaScript {% endcomment %}
@@ -54,6 +94,22 @@
 {% endif %}
 
 {% comment %}
+  Products we cannot sell through the site get a "Request to Buy" enquiry form
+  instead of "Notify Me" - being told when stock lands is no use when it never
+  will. Currently the out-of-stock Regenerative Medicine range.
+
+  Driven by collection membership, plus a request-to-buy tag so the list can be
+  extended from the admin without touching this file. Only ever applies while
+  the product is unavailable; if one of these ever goes buyable the normal flow
+  returns on its own.
+{% endcomment %}
+{% include 'rtb-eligible' %}
+{% assign show_request_to_buy = false %}
+{% if show_notify_me and rtb_product_eligible %}
+  {% assign show_request_to_buy = true %}
+{% endif %}
+
+{% comment %}
   =============================================================================
   PART B: Visibility Logic
   - Out of stock: Show Notify Me for everyone (hide ATC/Buy Now)
@@ -67,13 +123,40 @@
 {% if show_notify_me %}
   <div class="product-form--out-of-stock" data-out-of-stock-wrapper>
     <div class="product-form--out-of-stock-buttons">
+      {% comment %}
+        The disabled Sold Out button is suppressed when Request to Buy applies.
+        These products are not coming back into stock, so a dead button next to
+        the only working action just competes with it - and the price area
+        already carries a SOLD OUT badge, so the state is still stated.
+      {% endcomment %}
+      {% unless show_request_to_buy %}
       <button
         type="button"
         class="product-form--sold-out-button"
-        disabled
+        aria-disabled="true"
+        data-sold-out-hover
       >
         {{ 'product.buttons.sold_out' | t }}
       </button>
+      {% endunless %}
+      {% if show_request_to_buy %}
+        <button
+          type="button"
+          class="product-form--notify-me-trigger"
+          data-rtb-open
+          data-product-title="{{ product.title | escape }}"
+          data-product-url="{{ shop.url }}{{ product.url }}"
+          data-product-image="{{ product.featured_media | image_url: width: 160 }}"
+        >
+          Request to Buy
+        </button>
+      {% endif %}
+      {% comment %}
+        Notify Me is suppressed alongside Sold Out when Request to Buy applies.
+        These products are not restocking, so "tell me when it is back" promises
+        something that will not happen - the enquiry form is the only route.
+      {% endcomment %}
+      {% unless show_request_to_buy %}
       <button
         type="button"
         class="product-form--notify-me-trigger"
@@ -87,33 +170,26 @@
       >
         Notify Me
       </button>
+      {% endunless %}
     </div>
+
+    {% comment %}
+      Rendered here, inside the out-of-stock branch, so it only reaches pages
+      that need it - and because this sits above the product form further down
+      the file, the enquiry form is never nested inside another form.
+    {% endcomment %}
+    {% if show_request_to_buy %}
+      {% render 'request-to-buy-modal', product: product %}
+    {% endif %}
   </div>
 
-{% comment %} CASE 2: Product is in stock but customer lacks required license {% endcomment %}
-{% elsif purchase_restricted %}
-  <div class="alert alert-highme" style="font-size:14px; border: 2px solid red;">
-    <strong>
-      <span style="font-size:11px; text-align: center; display: inline-block;">*Mountainside Medical does not fill personal prescriptions</span>
-      <span style="font-size:22px; text-align: center; display: inline-block;">Medical Professional License Required to Unlock Account</span>
-    <br>
-    <br>
-    How to Order:
-    <br>
-    <br>
-    </strong>
-    <div style="display:flex;column-gap: 6px;">
-      <span style="color:green;font-weight: 600;">✔</span>
-      <span>Send an email request to: sales@mountainside-medical.com</span>
-    </div>
-    <br>
-    You will receive instructions on how to create an account along with Rx Ordering Details.
-    <br><br>
-      (Note: Acceptable licenses must have Prescriptive Authority in the license issuing state.)
-  <br>
-  </div>
-
-{% comment %} CASE 3: Product is available and customer can purchase {% endcomment %}
+{% comment %}
+  CASE 2: Product is available — render the normal buy button for EVERYONE, gated
+  or not. When the product is gated and this customer is not allowed (rx_required),
+  the button is tagged with data-rx-* attributes; a JS interceptor opens the
+  verification modal on click instead of adding to cart. Allowed customers
+  (tagged 'doctor-only') add directly with no popup.
+{% endcomment %}
 {% else %}
   {% comment %}
     Product form
@@ -140,6 +216,40 @@
   {% if product_smart_buttons or quickshop_smart_buttons %}
     {% assign product_form_class = 'smart-payment-enabled' %}
   {% endif %}
+
+  {% comment %}
+    Rx status pill — GATED products only. Compact chip above the buy button, keyed to
+    rx_allowed (verified) then rx_state (guest | review | verify). The buy button still
+    renders for everyone (CASE 2 above); this is an additive status indicator beside it.
+    Not shown on non-gated products. Self-contained, scoped classes so it never collides.
+  {% endcomment %}
+  {%- comment -%}
+    Rx status pill (gated products only). Markup lives in snippets/rx-status-pill.liquid.
+    On the product page it renders beside the "Product Details" link instead
+    (product.liquid sets pdp_pill_in_links); here is the fallback for templates
+    without that block (quick-shop, product.hylenex.json, …).
+  {%- endcomment -%}
+  {%- unless pdp_pill_in_links -%}
+    {% include 'rx-status-pill' %}
+  {%- endunless -%}
+
+  {%- comment -%}
+    "How to buy" link: Rx-gated (doctor-only) products only. Keyed to
+    requires_license (set at the top of this file); there is no rx_gated var.
+  {%- endcomment -%}
+  {%- if requires_license and how_to_buy_block and is_product_modal != true -%}
+    {% include 'product-how-to-buy', block: how_to_buy_block %}
+  {%- endif -%}
+
+  {%- comment -%}
+    Ship-to-business line: Rx-gated products only, one line under "How to buy".
+    "Why?" opens that popup (hidden when the popup block is absent).
+  {%- endcomment -%}
+  {%- if requires_license and is_product_modal != true -%}
+    {%- assign rx_ship_why = false -%}
+    {%- if how_to_buy_block -%}{%- assign rx_ship_why = true -%}{%- endif -%}
+    {% include 'rx-ship-notice', style: 'line' %}
+  {%- endif -%}
 
   {% form 'product', product, class: product_form_class, data-product-form: '' %}
     {% if product.has_only_default_variant %}
@@ -174,15 +284,16 @@
       <div class="product-form--buttons-row">
         <div class="product-form--atc-wrapper" data-product-page-atc-wrapper>
           <div class="product-form--qty-selector" data-product-page-qty-selector>
-            <button type="button" class="product-form--qty-btn" data-product-page-qty-decrease>-</button>
+            <button type="button" class="product-form--qty-btn" aria-label="Decrease quantity" data-product-page-qty-decrease>-</button>
             <input
               type="number"
               class="product-form--qty-input"
-              data-product-page-qty-value
+              aria-label="Quantity"
+              data-product-page-qty-value=""
               value="1"
               min="1"
             >
-            <button type="button" class="product-form--qty-btn" data-product-page-qty-increase>+</button>
+            <button type="button" class="product-form--qty-btn" aria-label="Increase quantity" data-product-page-qty-increase>+</button>
           </div>
         </div>
 
@@ -195,6 +306,13 @@
           data-product-page-atc
           data-variant-id="{{ selected_variant.id }}"
           {% if has_inventory_tracking %}data-inventory-quantity="{{ variant_inventory }}"{% endif %}
+          {%- comment -%} Rx click-intercept hooks: present only when gated AND customer not allowed. {%- endcomment -%}
+          {%- if rx_required %}
+            data-rx-required="true"
+            data-rx-state="{{ rx_state }}"
+            data-rx-verify-url="/pages/rx-apply?return_url={{ product.url | url_encode }}"
+            data-rx-login-url="/customer_authentication/login?return_to={{ product.url | url_encode }}"
+          {% endif -%}
         >
           <span class="atc-button--text">
             {% if selected_variant.available %}
@@ -208,6 +326,21 @@
           </span>
         </button>
       </div>
+
+      {%- for wishlist_block in section.blocks -%}
+        {%- if wishlist_block.type == 'wishlist' and wishlist_block.settings.enabled -%}
+          <div class="product-form--wishlist">
+            {%
+              include 'wishlist-button',
+              product: product,
+              style: wishlist_block.settings.style,
+              license_tag: wishlist_block.settings.license_tag,
+              bg_color: wishlist_block.settings.bg_color,
+              font_color: wishlist_block.settings.font_color
+            %}
+          </div>
+        {%- endif -%}
+      {%- endfor -%}
 
       <!-- Bulk Purchase Buttons -->
       {% if section.settings.show_bulk_call_button or section.settings.show_bulk_email_button %}
@@ -243,8 +376,46 @@
       width: 100%;
     }
 
+    {%- comment -%}
+      Match the FINAL layout that assets/custom.css enforces (with !important) so
+      first paint is identical and the qty + ATC row does not flip from stacked
+      (vertical) to side-by-side (row) when the deferred custom.css loads.
+      Keep in sync with custom.css ~line 89.
+    {%- endcomment -%}
     .product-form--buttons-row {
-      display: contents;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    @media screen and (max-width: 767px) {
+      .product-form--buttons-row {
+        flex-direction: row;
+        align-items: stretch;
+      }
+      .product-form--buttons-row > * {
+        flex: 1;
+        min-width: 0;
+      }
+    }
+
+    /* Desktop: qty stepper + Add to cart on one line (mirrors custom.css). */
+    @media screen and (min-width: 768px) {
+      .product-form--buttons-row {
+        flex-direction: row;
+        align-items: stretch;
+        margin-bottom: 20px;
+      }
+      .product-form--buttons-row .product-form--atc-wrapper {
+        flex: 0 0 140px;
+        width: 140px;
+      }
+      .product-form--buttons-row .product-form--atc-button {
+        flex: 1 1 auto;
+      }
+      .product-form--buttons-row .product-form--qty-selector {
+        height: 52px;
+      }
     }
 
     .product-form--atc-wrapper {
@@ -252,9 +423,60 @@
       display: flex;
     }
 
+    {%- comment -%}
+      Critical qty-selector styles inlined here (mirrors assets/custom.css ~2755)
+      so the quantity button renders fully styled on first paint. custom.css is
+      loaded deferred (media="print"), so relying on it alone made the button
+      appear unstyled and "pop" in late. Keep values in sync with custom.css.
+    {%- endcomment -%}
     .product-form--qty-selector {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background-color: #f5f5f5;
+      border: 1px solid #e0e0e0;
+      border-radius: 4px;
       height: 48px;
+      min-height: 44px;
       width: 100%;
+      overflow: hidden;
+    }
+
+    .product-form--qty-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      font-size: 18px;
+      font-weight: 600;
+      color: #333333;
+      padding: 10px 16px;
+      height: 100%;
+      transition: background-color 0.15s ease;
+    }
+
+    .product-form--qty-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .product-form--qty-input {
+      color: #333333;
+      font-size: 16px;
+      font-weight: 700;
+      min-width: 40px;
+      text-align: center;
+      border: none;
+      background: transparent;
+      -moz-appearance: textfield;
+    }
+
+    .product-form--qty-input::-webkit-outer-spin-button,
+    .product-form--qty-input::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
     }
 
     .product-form--atc-button {

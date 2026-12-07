@@ -1,0 +1,51 @@
+{% comment %}
+  Black Friday receipt totals in the cart drawer footer
+  (sections/cart-drawer.liquid, in place of the plain subtotal row):
+    Subtotal                      $671.85   (sum of the lines before any discount)
+    Black Friday, extra 10%       -$67.19   (the real Black Friday discount, found
+                                             by its title, once Shopify has applied
+                                             it; else percent of subtotal)
+    New subtotal                  $604.66
+    Free-shipping line            Taxes at checkout
+  Include black-friday-state first. assets/cart-drawer.js keeps it current.
+{% endcomment %}
+{%- if bf_active and settings.bf_cart_savings_enabled -%}
+  {%- assign bf_ct_sub = 0 -%}
+  {%- for bf_ct_item in cart.items -%}{%- assign bf_ct_sub = bf_ct_sub | plus: bf_ct_item.original_line_price -%}{%- endfor -%}
+  {%- comment -%} The Black Friday discount is found by its title; the store's other automatic discounts (volume tiers) are not it. {%- endcomment -%}
+  {%- assign bf_ct_match = settings.bf_discount_match | default: 'Black Friday' | downcase -%}
+  {%- assign bf_ct_applied = 0 -%}
+  {%- for bf_ct_app in cart.discount_applications -%}
+    {%- assign bf_ct_title = bf_ct_app.title | downcase -%}
+    {%- if bf_ct_title contains bf_ct_match -%}{%- assign bf_ct_applied = bf_ct_applied | plus: bf_ct_app.total_allocated_amount -%}{%- endif -%}
+  {%- endfor -%}
+  {%- if bf_ct_applied > 0 -%}
+    {%- assign bf_ct_off = bf_ct_applied -%}
+  {%- else -%}
+    {%- assign bf_ct_off = bf_ct_sub | times: bf_percent | plus: 50 | divided_by: 100 -%}
+  {%- endif -%}
+  {%- assign bf_ct_new = bf_ct_sub | minus: bf_ct_off -%}
+  {%- assign bf_ct_threshold = section.settings.free_shipping_threshold | default: 0 | times: 100 -%}
+  {%- assign bf_ct_ship_free = settings.bf_cart_ship_free | default: '' -%}
+  {%- assign bf_ct_ship_more = settings.bf_cart_ship_more | default: '' -%}
+  {%- assign bf_ct_label = settings.bf_cart_savings_label | default: 'Black Friday, extra {percent}%' | replace: '{percent}', bf_pct_str -%}
+  <div class="cart-drawer__bf-tots" data-cart-bf-tots data-bf-percent="{{ bf_percent }}" data-bf-match="{{ bf_ct_match | escape }}" data-threshold="{{ bf_ct_threshold }}" data-ship-free="{{ bf_ct_ship_free | escape }}" data-ship-more="{{ bf_ct_ship_more | escape }}">
+    <div class="cart-drawer__bf-tots-r"><span>{{ 'cart.general.subtotal' | t }}</span><b data-cart-bf-sub>{{ bf_ct_sub | money }}</b></div>
+    <div class="cart-drawer__bf-tots-r cart-drawer__bf-tots-r--d"><span>{{ bf_ct_label }}</span><b data-cart-bf-off>&minus;{{ bf_ct_off | money }}</b></div>
+    <div class="cart-drawer__bf-tots-r cart-drawer__bf-tots-r--y"><span>{{ settings.bf_cart_new_subtotal_label | default: 'New subtotal' }}</span><b data-cart-bf-new>{{ bf_ct_new | money }}</b></div>
+    <div class="cart-drawer__bf-tots-r cart-drawer__bf-tots-r--mt">
+      <span data-cart-bf-ship>
+        {%- if bf_ct_threshold > 0 -%}
+          {%- if bf_ct_new >= bf_ct_threshold -%}
+            {{ bf_ct_ship_free }}
+          {%- else -%}
+            {%- assign bf_ct_more = bf_ct_threshold | minus: bf_ct_new | money -%}
+            {%- assign bf_ct_ship_txt = bf_ct_ship_more | replace: '{amount}', bf_ct_more -%}
+            {{ bf_ct_ship_txt }}
+          {%- endif -%}
+        {%- endif -%}
+      </span>
+      <span>{{ settings.bf_cart_taxes_label }}</span>
+    </div>
+  </div>
+{%- endif -%}

@@ -1,0 +1,164 @@
+{% comment %}
+  Product Image Block
+  Renders a single merchant-chosen image inside the product details column,
+  optionally linked. Built to sit alongside the other product blocks
+  (icon_row, note_banner, shipping_info) and follows the same conventions:
+  a "show in right column" flag, and rendering delegated from the block loop
+  in snippets/product.liquid.
+
+  Receives: block
+{% endcomment %}
+
+{%- assign pib_img = block.settings.image -%}
+{%- assign pib_asset = block.settings.asset_image | strip -%}
+
+{%- comment -%}
+  A file shipped in the theme's assets folder can stand in for the picked
+  image, so a banner can be updated from the repo without going through the
+  admin Files library. No responsive variants exist for an asset, so it is
+  served as-is; keep such files reasonably sized.
+{%- endcomment -%}
+{%- if pib_asset != blank -%}
+  {%- assign pib_max = block.settings.max_width | default: 600 -%}
+  {%- assign pib_align = block.settings.align | default: 'center' -%}
+  {%- assign pib_alt = block.settings.alt_text -%}
+  {%- if pib_alt == blank -%}
+    {%- assign pib_alt = product.title -%}
+  {%- endif -%}
+
+  <div
+    class="product-image-block product-image-block--{{ pib_align }}"
+    style="--pib-max: {{ pib_max }}px; --pib-top: {{ block.settings.margin_top | default: 12 }}px; --pib-bottom: {{ block.settings.margin_bottom | default: 12 }}px;"
+    {{ block.shopify_attributes }}
+  >
+    {%- if block.settings.link != blank -%}
+      <a href="{{ block.settings.link }}" class="product-image-block__link">
+    {%- endif -%}
+    <img
+      src="{{ pib_asset | asset_url }}"
+      alt="{{ pib_alt | escape }}"
+      class="product-image-block__img"
+      loading="lazy"
+      decoding="async"
+    >
+    {%- if block.settings.link != blank -%}
+      </a>
+    {%- endif -%}
+    {%- if block.settings.caption != blank -%}
+      <span class="product-image-block__caption">{{ block.settings.caption }}</span>
+    {%- endif -%}
+  </div>
+{%- elsif pib_img != blank -%}
+  {%- assign pib_max = block.settings.max_width | default: 600 -%}
+  {%- assign pib_align = block.settings.align | default: 'center' -%}
+
+  {%- comment -%}
+    Alt text falls back to the product title rather than being left empty: an
+    empty alt marks an image decorative, and a merchant-placed banner here
+    usually is not.
+  {%- endcomment -%}
+  {%- assign pib_alt = block.settings.alt_text | default: pib_img.alt -%}
+  {%- if pib_alt == blank -%}
+    {%- assign pib_alt = product.title -%}
+  {%- endif -%}
+
+  {%- comment -%}
+    Only offer widths the source actually has. Asking image_url for more than
+    the file's own width returns the original, so without this the srcset ends
+    up with several entries pointing at one oversized file and the browser
+    picks the largest of them. Capped at 2x the display width - past that the
+    extra pixels are invisible even on a dense screen.
+  {%- endcomment -%}
+  {%- assign pib_cap = pib_max | times: 2 -%}
+  {%- if pib_cap > pib_img.width -%}
+    {%- assign pib_cap = pib_img.width -%}
+  {%- endif -%}
+  {%- capture pib_srcset -%}
+    {%- assign pib_widths = '200,300,400,500,600,700,800,1000,1200' | split: ',' -%}
+    {%- for w in pib_widths -%}
+      {%- assign wnum = w | times: 1 -%}
+      {%- comment -%}
+        Strictly less than the cap: the cap is always appended after the loop,
+        so `<=` here emitted it twice and the srcset carried a duplicate
+        candidate at the largest width.
+      {%- endcomment -%}
+      {%- if wnum < pib_cap -%}{{ pib_img | image_url: width: wnum }} {{ wnum }}w, {% endif -%}
+    {%- endfor -%}
+    {{ pib_img | image_url: width: pib_cap }} {{ pib_cap }}w
+  {%- endcapture -%}
+
+  <div
+    class="product-image-block product-image-block--{{ pib_align }}"
+    style="--pib-max: {{ pib_max }}px; --pib-top: {{ block.settings.margin_top | default: 12 }}px; --pib-bottom: {{ block.settings.margin_bottom | default: 12 }}px;"
+    {{ block.shopify_attributes }}
+  >
+    {%- if block.settings.link != blank -%}
+      <a href="{{ block.settings.link }}" class="product-image-block__link">
+    {%- endif -%}
+
+    {%- comment -%}
+      width/height are the source image's real dimensions and the aspect-ratio
+      repeats them for the CSS box. Both are here so the space is reserved
+      before the file decodes - this block sits low in the details column, so
+      without them everything under it jumps when the image lands.
+    {%- endcomment -%}
+    <img
+      src="{{ pib_img | image_url: width: pib_cap }}"
+      srcset="{{ pib_srcset | strip_newlines | strip }}"
+      sizes="(max-width: 1023px) 100vw, {{ pib_max }}px"
+      width="{{ pib_img.width }}"
+      height="{{ pib_img.height }}"
+      style="aspect-ratio: {{ pib_img.aspect_ratio }};"
+      alt="{{ pib_alt | escape }}"
+      class="product-image-block__img"
+      loading="lazy"
+      decoding="async"
+    >
+
+    {%- if block.settings.link != blank -%}
+      </a>
+    {%- endif -%}
+
+    {%- if block.settings.caption != blank -%}
+      <span class="product-image-block__caption">{{ block.settings.caption }}</span>
+    {%- endif -%}
+  </div>
+{%- endif -%}
+
+<style>
+  .product-image-block {
+    margin-top: var(--pib-top, 12px);
+    margin-bottom: var(--pib-bottom, 12px);
+  }
+
+  .product-image-block__link {
+    display: block;
+  }
+
+  .product-image-block__img {
+    display: block;
+    width: 100%;
+    max-width: var(--pib-max, 600px);
+    height: auto;
+  }
+
+  /* Alignment works on the image itself, not the container's text-align: the
+     image is a block so it centres with auto margins. */
+  .product-image-block--center .product-image-block__img { margin-left: auto; margin-right: auto; }
+  .product-image-block--right .product-image-block__img { margin-left: auto; margin-right: 0; }
+  .product-image-block--left .product-image-block__img { margin-left: 0; margin-right: auto; }
+
+  .product-image-block__caption {
+    display: block;
+    margin-top: 6px;
+    font-size: 13px;
+    line-height: 1.4;
+    opacity: .8;
+  }
+  .product-image-block--center .product-image-block__caption { text-align: center; }
+  .product-image-block--right .product-image-block__caption { text-align: right; }
+
+  /* The right column is narrow, so a block flagged into it ignores the
+     merchant's max width and simply fills the column. */
+  .product-image-block-sidebar .product-image-block__img { max-width: 100%; }
+</style>

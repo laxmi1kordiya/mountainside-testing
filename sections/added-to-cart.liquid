@@ -1,0 +1,295 @@
+{% comment %}
+  Amazon-style "Added to cart" confirmation page.
+
+  - The top card is populated client-side from sessionStorage ("msm-atc-item"),
+    written by assets/added-to-cart-redirect.js after a successful add.
+  - "Based on what you added" uses Shopify's recommendations API for the added
+    product.
+  - "Your browsing history" is rendered from localStorage ("msm-recently-viewed").
+
+  Cart subtotal / item count are rendered server-side from `cart` (fresh on load).
+{% endcomment %}
+
+{%- comment -%}
+  Rx gating needs no mirror here any more: every row renders product-grid-item, which
+  resolves the 'doctor-only' tag against the customer itself.
+{%- endcomment -%}
+<div class="atcp" data-atcp>
+  {%- comment -%} ---- Confirmation bar ---- {%- endcomment -%}
+  <div class="atcp__bar" data-atcp-bar>
+    <div class="atcp__confirm" data-atcp-confirm>
+      <a class="atcp__confirm-img" data-atcp-img href="{{ routes.cart_url }}"></a>
+      <div class="atcp__confirm-text">
+        <p class="atcp__confirm-title">
+          <svg class="atcp__check" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#067d62"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>Added to cart</span>
+        </p>
+        <p class="atcp__confirm-name" data-atcp-name></p>
+        <div class="atcp__confirm-opts" data-atcp-opts></div>
+      </div>
+    </div>
+
+    <div class="atcp__summary">
+      <p class="atcp__subtotal">
+        <span class="atcp__subtotal-label">Cart Subtotal:</span>
+        <span class="atcp__subtotal-value" data-atcp-subtotal>{{ cart.total_price | money }}</span>
+      </p>
+      <a class="atcp__btn atcp__btn--checkout" href="/checkout" data-atcp-checkout>
+        Proceed to checkout (<span data-atcp-checkout-count>{{ cart.item_count }}</span> item{% if cart.item_count != 1 %}s{% endif %})
+      </a>
+      <a class="atcp__btn atcp__btn--cart" href="{{ routes.cart_url }}">Go to Cart</a>
+    </div>
+  </div>
+
+  {%- comment -%}
+    Recommendation rows are theme-editor blocks; each is populated client-side
+    by assets/added-to-cart.js according to its data-atcp-mode. Reorder/toggle
+    them in the editor. Modes:
+      more_items           - other products in the added product's collection
+      related              - same brand (vendor) + same product type
+      browsing_collections - collections the shopper recently opened (localStorage)
+      best_sellers         - added product's collection, sorted best-selling
+      recently_viewed      - exact products the shopper viewed (localStorage handles,
+                             one card section request per handle)
+  {%- endcomment -%}
+  {%- for block in section.blocks -%}
+    <section class="atcp__row" data-atcp-block data-atcp-mode="{{ block.type }}" hidden {{ block.shopify_attributes }}>
+      <h2 class="atcp__row-title">{{ block.settings.title }}</h2>
+      <div class="atcp__carousel" data-atcp-carousel>
+        <button type="button" class="atcp__arrow atcp__arrow--prev" data-atcp-prev aria-label="Previous items" hidden>
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 4l-8 8 8 8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="atcp__track atcp__track--cards" data-atcp-track></div>
+        <button type="button" class="atcp__arrow atcp__arrow--next" data-atcp-next aria-label="Next items" hidden>
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 4l8 8-8 8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+    </section>
+  {%- endfor -%}
+
+  {%- comment -%} Empty fallback when opened directly (no add in session). {%- endcomment -%}
+  <div class="atcp__empty" data-atcp-empty hidden>
+    <p>Looks like you got here directly.</p>
+    <a class="atcp__btn atcp__btn--cart" href="{{ routes.cart_url }}">Go to Cart</a>
+  </div>
+</div>
+
+{%- style -%}
+  .atcp { max-width: 1280px; margin: 0 auto; padding: 16px; }
+  .atcp__bar {
+    display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start;
+    justify-content: space-between; background: #fff; border: 1px solid #e7e7e7;
+    border-radius: 8px; padding: 16px 20px; margin-bottom: 24px;
+  }
+  .atcp__confirm { display: flex; gap: 14px; align-items: flex-start; min-width: 0; }
+  .atcp__confirm-img { flex: 0 0 auto; width: 56px; height: 70px; display: block; }
+  .atcp__confirm-img img { width: 100%; height: 100%; object-fit: contain; }
+  .atcp__confirm-title { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; font-size: 18px; font-weight: 700; color: #0f1111; }
+  .atcp__confirm-name { margin: 0; font-size: 14px; color: #0f1111; max-width: 520px; }
+  .atcp__confirm-opts { margin-top: 2px; font-size: 13px; color: #565959; }
+  .atcp__confirm-opts span { display: block; }
+  .atcp__summary { text-align: center; min-width: 230px; }
+  .atcp__subtotal { margin: 0 0 10px; font-size: 14px; color: #0f1111; }
+  .atcp__subtotal-value { color: #b12704; font-weight: 700; }
+  .atcp__btn {
+    display: block; width: 100%; box-sizing: border-box; text-align: center;
+    padding: 8px 14px; border-radius: 999px; font-size: 14px; font-weight: 600;
+    text-decoration: none; border: 1px solid transparent; margin-bottom: 8px;
+  }
+  .atcp__btn--checkout { background: #367b36; color: #ffffff; border-color: #367b36; }
+  .atcp__btn--checkout:hover { background: #367b36; }
+  .atcp__btn--cart { background: #fff; color: #0f1111; border-color: #d5d9d9; }
+  .atcp__btn--cart:hover { background: #f7f8f8; }
+
+  .atcp__row { background: #fff; border: 1px solid #e7e7e7; border-radius: 8px; padding: 16px 20px; margin-bottom: 20px; }
+  .atcp__row-title { margin: 0 0 14px; font-size: 21px; font-weight: 700; color: #0f1111; }
+  /* Carousel wrapper positions the arrows over the track edges */
+  .atcp__carousel { position: relative; }
+  .atcp__track { gap: 16px; overflow-x: auto; padding-bottom: 8px; scroll-behavior: smooth; }
+  /* Hide the scrollbar while keeping horizontal scrolling functional */
+  .atcp__track { scrollbar-width: none; -ms-overflow-style: none; }
+  .atcp__track::-webkit-scrollbar { display: none; }
+
+  /* Prev / next arrows */
+  .atcp__arrow {
+    position: absolute; top: 50%; transform: translateY(-50%); z-index: 350;
+    display: flex; align-items: center; justify-content: center;
+    width: 40px; height: 40px; padding: 0; border-radius: 50%;
+    background: #fff; color: #0f1111; border: 1px solid #d5d9d9;
+    box-shadow: 0 2px 6px rgba(15,17,17,.15); cursor: pointer;
+    transition: background .15s ease, box-shadow .15s ease;
+  }
+  .atcp__arrow:hover { background: #f7f8f8; box-shadow: 0 3px 10px rgba(15,17,17,.22); }
+  .atcp__arrow[hidden] { display: none; }
+  .atcp__arrow--prev { left: -8px; }
+  .atcp__arrow--next { right: -8px; }
+  /* Real product cards - every row */
+  .atcp__track--cards { display: flex; }
+  .atcp__track--cards .productgrid--item {
+    flex: 0 0 210px; width: 210px; max-width: 210px; min-width: 0; margin: 0;
+    list-style: none; box-sizing: border-box;
+  }
+  .atcp__track--cards .productitem { display: flex; flex-direction: column; height: 100%; }
+  .atcp__track--cards .productitem--image { aspect-ratio: 1 / 1; overflow: hidden; }
+  .atcp__track--cards .productitem--image img,
+  .atcp__track--cards .productitem--image .rimg-canvas { width: 100%; height: 100%; object-fit: contain; }
+  .atcp__track--cards .productitem--description { display: none; }
+  .atcp__track--cards .productitem--buttons { margin-top: auto; display: flex; align-items: stretch; gap: 8px; flex-direction: column; }
+  .atcp__track--cards .productitem--atc-wrapper { flex: 0 0 auto; margin: 0; }
+  .atcp__track--cards .productitem--atc-btn { flex: 1 1 auto; min-width: 0; }
+
+  .atcp__empty { text-align: center; background: #fff; border: 1px solid #e7e7e7; border-radius: 8px; padding: 40px 20px; max-width: 360px; margin: 0 auto; }
+  .atcp__empty p { margin: 0 0 16px; color: #565959; }
+  .productitem--qty-input {
+    min-width: 20px;
+    max-width: 20px;
+  }
+  /* Mobile: confirmation card shows only image, name and "Go to Cart". */
+  @media (max-width: 749px) {
+    .atcp__bar { flex-direction: column; gap: 12px; padding: 14px 16px; }
+    .atcp__confirm-opts { display: none; }
+    .atcp__summary { min-width: 0; width: 100%; text-align: left; }
+    .atcp__subtotal { display: none; }
+    .atcp__btn--checkout { display: none; }
+    .atcp__btn--cart { margin-bottom: 0; }
+
+    /* Smaller recommendation cards on mobile */
+    .atcp__row { padding: 14px 12px; }
+    .atcp__row-title { font-size: 17px; margin-bottom: 10px; }
+    .atcp__track { gap: 10px; }
+    .atcp__track--cards .productgrid--item { flex: 0 0 180px; width: 180px; max-width: 180px; }
+    .atcp__track--cards .productitem--title,
+    .atcp__track--cards .productitem--price { font-size: 13px; }
+    .atcp__track--cards .productitem--vendor { font-size: 11px; }
+    .atcp__track--cards .productitem--buttons .productitem--action-atc,
+    .atcp__track--cards .productitem--buttons button { font-size: 12px; padding: 7px 8px; }
+    .atcp__track--cards .productitem--buttons { gap: 6px; }
+    .atcp__track--cards .productitem--qty-btn { padding: 0 6px; }
+    .atcp__track--cards .productitem--qty-input { width: 26px; }
+
+    .productitem {padding: 10px;}
+    .atcp__track--cards .productitem--image { aspect-ratio: 2 / 1; overflow: hidden; }
+
+    /* Smaller arrows tucked to the edges on mobile */
+    .atcp__arrow { width: 34px; height: 34px; }
+    .atcp__arrow--prev { left: -4px; }
+    .atcp__arrow--next { right: -4px; }
+  }
+{%- endstyle -%}
+
+<script>
+  window.MSM_ATC_PAGE_URL = "{{ page.url | default: '/pages/added-to-cart' }}";
+</script>
+<script src="{{ 'added-to-cart.js' | asset_url }}" defer></script>
+
+<script>
+  // Prev/next arrow controls for the recommendation carousels.
+  (function () {
+    function setup(carousel) {
+      var track = carousel.querySelector('[data-atcp-track]');
+      var prev = carousel.querySelector('[data-atcp-prev]');
+      var next = carousel.querySelector('[data-atcp-next]');
+      if (!track || !prev || !next) return;
+
+      // Scroll by ~90% of the visible width so a bit of context carries over.
+      function step() { return Math.max(track.clientWidth * 0.9, 200); }
+
+      function update() {
+        var max = track.scrollWidth - track.clientWidth;
+        var overflows = max > 4; // only show arrows when content overflows
+        prev.hidden = !overflows || track.scrollLeft <= 2;
+        next.hidden = !overflows || track.scrollLeft >= max - 2;
+      }
+
+      prev.addEventListener('click', function () {
+        track.scrollBy({ left: -step(), behavior: 'smooth' });
+      });
+      next.addEventListener('click', function () {
+        track.scrollBy({ left: step(), behavior: 'smooth' });
+      });
+
+      track.addEventListener('scroll', update, { passive: true });
+      window.addEventListener('resize', update);
+
+      // Tracks are filled asynchronously, so re-check when cards get added.
+      new MutationObserver(update).observe(track, { childList: true });
+      update();
+    }
+
+    function init() {
+      document.querySelectorAll('[data-atcp-carousel]').forEach(setup);
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', init);
+    } else {
+      init();
+    }
+  })();
+</script>
+
+{% schema %}
+{
+  "name": "Added to cart page",
+  "max_blocks": 8,
+  "blocks": [
+    {
+      "type": "more_items",
+      "name": "More items to consider",
+      "limit": 1,
+      "settings": [
+        { "type": "paragraph", "content": "Other products in the added product's collection." },
+        { "type": "text", "id": "title", "label": "Heading", "default": "More items to consider" }
+      ]
+    },
+    {
+      "type": "related",
+      "name": "Products related",
+      "limit": 1,
+      "settings": [
+        { "type": "paragraph", "content": "Same brand (vendor) and product type as the added product." },
+        { "type": "text", "id": "title", "label": "Heading", "default": "Products related to this item" }
+      ]
+    },
+    {
+      "type": "browsing_collections",
+      "name": "Browsing history",
+      "limit": 1,
+      "settings": [
+        { "type": "paragraph", "content": "Products from collections the shopper recently opened." },
+        { "type": "text", "id": "title", "label": "Heading", "default": "Inspired by your browsing history" }
+      ]
+    },
+    {
+      "type": "best_sellers",
+      "name": "Best sellers",
+      "limit": 1,
+      "settings": [
+        { "type": "paragraph", "content": "The added product's collection, sorted by best selling." },
+        { "type": "text", "id": "title", "label": "Heading", "default": "Best sellers" }
+      ]
+    },
+    {
+      "type": "recently_viewed",
+      "name": "Recently viewed",
+      "limit": 1,
+      "settings": [
+        { "type": "paragraph", "content": "Exact products the shopper viewed." },
+        { "type": "text", "id": "title", "label": "Heading", "default": "Recently viewed" }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Added to cart page",
+      "blocks": [
+        { "type": "more_items" },
+        { "type": "related" },
+        { "type": "browsing_collections" },
+        { "type": "best_sellers" },
+        { "type": "recently_viewed" }
+      ]
+    }
+  ]
+}
+{% endschema %}

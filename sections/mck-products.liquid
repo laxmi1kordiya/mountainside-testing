@@ -1,0 +1,211 @@
+{% comment %}
+  McKesson alternative page: product search + top products grid.
+  Grid source (setting "Products in the grid"):
+    (Top collection chips fetch /collections/<handle>?section_id=mck-products
+    and swap the grid in place; any collection template renders as a fragment.)
+    vendor      Every product whose vendor is "Vendor name", same list as
+                /collections/vendors?q=McKesson. The page fetches that vendor
+                page with ?section_id=mck-products, so this file also renders
+                there (the global `collection` is the vendor collection).
+    collection  Products from a picked collection.
+  Search renders this file on /search?q=vendor:"<brand>" <words>, so results
+  use the same theme product card. Logic in assets/mck-alt.js.
+{% endcomment %}
+
+{{ 'mck-alt.css' | asset_url | stylesheet_tag }}
+
+{%- liquid
+  assign s = section.settings
+  assign brand = s.brand_filter | strip
+  assign vendor = s.vendor | strip
+  assign limit = s.limit
+  assign list = blank
+  assign fetch_url = ''
+  assign all_count = ''
+  # Fragments: this file rendered by the fetches in mck-alt.js.
+  assign is_fragment = false
+  if template.name == 'collection'
+    assign list = collection.products
+    assign all_count = collection.products_count
+    assign is_fragment = true
+    assign limit = 24
+  elsif template.name == 'search'
+    assign list = search.results
+    assign is_fragment = true
+    assign limit = 24
+  elsif s.source == 'collection' and s.collection != blank
+    assign list = s.collection.products
+  endif
+  if s.source == 'collection' and s.collection != blank
+    assign all_url = s.collection.url
+    assign all_count = s.collection.products_count
+  elsif vendor != blank
+    assign all_url = vendor | url_encode | prepend: '/collections/vendors?q='
+    assign fetch_url = all_url | append: '&sort_by=' | append: s.sort | append: '&section_id=mck-products'
+  else
+    assign all_url = routes.all_products_collection_url
+  endif
+  assign see_all = s.see_all_label | replace: '[count]', all_count | replace: '  ', ' '
+-%}
+
+<section class="mck mck-blk" style="background:linear-gradient(180deg,#fff,var(--mint50))"
+  data-mck-products
+  data-brand="{{ brand | escape }}"
+  data-limit="{{ s.limit }}"
+  {%- if fetch_url != '' and is_fragment == false %} data-vendor-url="{{ fetch_url }}"{% endif %}
+  {%- if is_fragment %} data-count="{{ all_count }}"{% endif %}
+  data-search-url="{{ routes.search_url }}"
+  data-title="{{ s.grid_heading | escape }}"
+  data-sub="{{ s.grid_text | escape }}">
+  <div class="mck-wrap">
+    <div class="mck-sh">
+      {%- if s.eyebrow != blank -%}<span class="mck-eyebrow">{{ s.eyebrow }}</span>{%- endif -%}
+      <h2 class="mck-h2">{{ s.heading }}</h2>
+      {%- if s.text != blank -%}<p>{{ s.text }}</p>{%- endif -%}
+    </div>
+
+    {%- if s.show_search -%}
+      <form class="mck-search" action="{{ routes.search_url }}" method="get" role="search" data-mck-search>
+        {% render 'mck-icon', name: 'search' %}
+        <input type="search" name="mck_q" placeholder="{{ s.search_placeholder | escape }}" autocomplete="off" aria-label="{{ s.search_placeholder | escape }}">
+        <input type="hidden" name="type" value="product">
+        <button class="mck-btn mck-btn--p" type="submit">Search</button>
+      </form>
+      {%- assign chips = section.blocks | where: 'type', 'chip' -%}
+      {%- if chips.size > 0 -%}
+        <div class="mck-chips">
+          <span>{{ s.chips_label }}</span>
+          {%- for block in chips -%}
+            <button type="button" data-q="{{ block.settings.query | escape }}" {{ block.shopify_attributes }}>{{ block.settings.label }}</button>
+          {%- endfor -%}
+          <button type="button" data-q="">Show all</button>
+        </div>
+      {%- endif -%}
+    {%- endif -%}
+
+    {%- assign top_cols = section.blocks | where: 'type', 'top_collection' -%}
+    {%- if top_cols.size > 0 -%}
+      <div class="mck-chips mck-cols">
+        {%- if s.collections_label != blank -%}<span>{{ s.collections_label }}</span>{%- endif -%}
+        {%- for block in top_cols -%}
+          {%- assign c = block.settings.collection -%}
+          {%- if c == blank -%}{%- continue -%}{%- endif -%}
+          <a href="{{ c.url }}" data-col-url="{{ c.url }}?section_id=mck-products" data-col-title="{{ block.settings.label | default: c.title | escape }}" {{ block.shopify_attributes }}>{{ block.settings.label | default: c.title }}</a>
+        {%- endfor -%}
+      </div>
+    {%- endif -%}
+
+    {%- assign note_text = s.note | strip_html | strip -%}
+    {%- if note_text != blank -%}
+      <div class="mck-indep">{% render 'mck-icon', name: 'info' %}<span>{{ s.note }}</span></div>
+    {%- endif -%}
+
+    <div class="mck-pg-head">
+      <div>
+        <h3 data-mck-title>{{ s.grid_heading }}</h3>
+        <p data-mck-sub>{{ s.grid_text }}</p>
+      </div>
+      {%- if s.see_all_label != blank -%}<a href="{{ all_url }}" data-mck-all data-label="{{ s.see_all_label | escape }}">{{ see_all }} &rarr;</a>{%- endif -%}
+    </div>
+
+    {%- comment -%}
+      Theme's standard product card (same as collection pages): reviews, Rx /
+      licence gating, qty + Add to cart via the global product-card-buttons.js.
+    {%- endcomment -%}
+    <div class="mck-rail">
+    <button type="button" class="mck-arrow mck-arrow--prev" data-mck-prev aria-label="Previous products" disabled>&lsaquo;</button>
+    <ul class="productgrid--items mck-items{% if list == blank and fetch_url != '' %} is-loading{% endif %}" data-mck-grid>
+      {%- if list != blank -%}
+        {%- assign shown = 0 -%}
+        {%- for product in list -%}
+          {%- if product.object_type and product.object_type != 'product' -%}{%- continue -%}{%- endif -%}
+          {%- if shown >= limit -%}{%- break -%}{%- endif -%}
+          {% include 'product-grid-item', product: product, eager_images: true, hide_wishlist: true %}
+          {%- assign shown = shown | plus: 1 -%}
+        {%- endfor -%}
+      {%- elsif fetch_url == '' and request.design_mode -%}
+        <li class="mck-pnote">Pick a collection or enter a vendor name in this section's settings to show products.</li>
+      {%- endif -%}
+    </ul>
+    <button type="button" class="mck-arrow mck-arrow--next" data-mck-next aria-label="More products">&rsaquo;</button>
+    </div>
+
+    <div class="mck-nores" data-mck-nores hidden>{{ s.no_results }}</div>
+    {%- if s.footnote != blank -%}<p class="mck-pnote">{{ s.footnote }}</p>{%- endif -%}
+  </div>
+</section>
+
+<script src="{{ 'mck-alt.js' | asset_url }}" defer></script>
+
+{% schema %}
+{
+  "name": "McKesson alt: Products",
+  "tag": "div",
+  "class": "mck-section",
+  "settings": [
+    { "type": "text", "id": "eyebrow", "label": "Small label", "default": "Same products. No McKesson account needed." },
+    { "type": "text", "id": "heading", "label": "Heading", "default": "Find the McKesson products you already use" },
+    { "type": "text", "id": "text", "label": "Text", "default": "Type a product name or the part number from your McKesson invoice." },
+
+    { "type": "header", "content": "Search" },
+    { "type": "checkbox", "id": "show_search", "label": "Show search bar", "default": true },
+    { "type": "text", "id": "search_placeholder", "label": "Search placeholder", "default": "Search McKesson products" },
+    { "type": "text", "id": "brand_filter", "label": "Search only this brand (vendor)", "default": "McKesson", "info": "Results are limited to products whose vendor contains this word. Leave empty to search everything." },
+    { "type": "text", "id": "chips_label", "label": "Quick search label", "default": "Popular:" },
+    { "type": "richtext", "id": "no_results", "label": "No results text", "default": "<p>Not shown here? <a href=\"#mck-quote\">Send us your list</a> and we'll find it.</p>" },
+
+    { "type": "header", "content": "Top collections" },
+    { "type": "text", "id": "collections_label", "label": "Top collections label", "default": "Top collections:", "info": "Add collections with the \"Top collection\" block." },
+
+    { "type": "header", "content": "Note" },
+    { "type": "richtext", "id": "note", "label": "Info note", "info": "Leave empty to hide the note." },
+
+    { "type": "header", "content": "Product grid" },
+    {
+      "type": "select", "id": "source", "label": "Products in the grid", "default": "vendor",
+      "options": [
+        { "value": "vendor", "label": "All products from a vendor" },
+        { "value": "collection", "label": "Products from a collection" }
+      ]
+    },
+    { "type": "text", "id": "vendor", "label": "Vendor name", "default": "McKesson", "info": "Same list as /collections/vendors?q=McKesson. Must match the product vendor field." },
+    {
+      "type": "select", "id": "sort", "label": "Vendor products order", "default": "best-selling",
+      "options": [
+        { "value": "best-selling", "label": "Best selling" },
+        { "value": "manual", "label": "Featured" },
+        { "value": "price-ascending", "label": "Price, low to high" },
+        { "value": "price-descending", "label": "Price, high to low" },
+        { "value": "created-descending", "label": "Newest" },
+        { "value": "title-ascending", "label": "A to Z" }
+      ]
+    },
+    { "type": "collection", "id": "collection", "label": "Collection", "info": "Used when \"Products in the grid\" is set to a collection." },
+    { "type": "range", "id": "limit", "label": "Products to show", "min": 4, "max": 24, "step": 4, "default": 8 },
+    { "type": "text", "id": "grid_heading", "label": "Grid heading", "default": "Top McKesson products practices reorder" },
+    { "type": "text", "id": "grid_text", "label": "Grid text", "default": "Real Mountainside prices. Add to cart, no account needed." },
+    { "type": "text", "id": "see_all_label", "label": "See all link", "default": "See all [count] McKesson products", "info": "[count] = number of products in the collection or from the vendor." },
+    { "type": "text", "id": "footnote", "label": "Footnote" }
+  ],
+  "blocks": [
+    { "type": "chip", "name": "Quick search", "settings": [
+      { "type": "text", "id": "label", "label": "Label", "default": "Syringes" },
+      { "type": "text", "id": "query", "label": "Search words", "default": "syringe" }
+    ] },
+    { "type": "top_collection", "name": "Top collection", "settings": [
+      { "type": "collection", "id": "collection", "label": "Collection" },
+      { "type": "text", "id": "label", "label": "Label", "info": "Empty = collection title." }
+    ] }
+  ],
+  "max_blocks": 16,
+  "presets": [{
+    "name": "McKesson alt: Products",
+    "blocks": [
+      { "type": "chip", "settings": { "label": "Syringes", "query": "syringe" } },
+      { "type": "chip", "settings": { "label": "Alcohol pads", "query": "alcohol prep" } },
+      { "type": "chip", "settings": { "label": "Urine test strips", "query": "urine test strips" } },
+      { "type": "chip", "settings": { "label": "Bandages", "query": "bandage" } }
+    ]
+  }]
+}
+{% endschema %}

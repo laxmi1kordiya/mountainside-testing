@@ -1,33 +1,1131 @@
-{% assign continue_shopping_url = "/collections/all" %}
+{% comment %}
+  404 — recovery page.
 
-{% if settings.continue_shopping_url != blank %}
-  {% assign continue_shopping_url = settings.continue_shopping_url %}
-{% endif %}
+  A lost visitor should never hit a dead end. The error message leads the page, one
+  primary search sits directly under it, and every recovery path (search, category
+  chips, order/B2B/support shortcuts, category tiles, best sellers) is on the first
+  screen or just below it.
 
-<section class="fourohfour--container">
-  <header class="fourohfour-title">
-    <h1>{{ '404.general.title' | t }}</h1>
-  </header>
+  Live search is powered by the theme's existing DynamicSearch section handler — the
+  JSON script below registers this section with it, so the predictive flydown behaves
+  exactly as it does on the search page.
+{% endcomment %}
 
-  <div class="fourohfour--inner">
-    <p>{{ '404.general.text' | t }}</p>
+{%- assign brand = section.settings.brand_color -%}
+{%- assign accent = section.settings.accent_color -%}
+{%- assign surface = section.settings.surface_color -%}
+{%- assign home_url = routes.root_url | default: '/' -%}
 
-    {% if settings.continue_url_404 != blank %}
-      <a class="button-primary" href="{{ continue_shopping_url }}">
-        {{ '404.general.continue_shopping' | t }}
-      </a>
-    {% endif %}
-  </div>
-</section>
+{%- comment -%} Live search wiring — consumed by assets/DynamicSearch.bundle.js {%- endcomment -%}
+<script
+  type="application/json"
+  data-section-type="dynamic-search"
+  data-section-id="{{ section.id }}"
+  data-section-data>
+  {
+    "settings": {
+      "live_search": {
+        "enable": {{ section.settings.enable_live_search | json }},
+        "enable_images": {{ section.settings.enable_live_search_images | json }},
+        "enable_content": false,
+        "money_format": {{ shop.money_format | strip_html | json }},
+        "context": {
+          "view_all_results": {{ 'search.general.view_all_results' | t | json }},
+          "view_all_products": {{ 'search.general.view_all_products' | t | json }},
+          "content_results": {
+            "title": {{ 'search.general.pages_and_posts_title' | t | json }},
+            "no_results": {{ 'search.general.pages_and_posts_no_results' | t | json }}
+          },
+          "no_results_products": {
+            "title": {{ 'search.general.no_results_products_title' | t: terms: '*terms*' | json }},
+            "message": {{ 'search.general.no_results_products_message' | t | json }}
+          }
+        }
+      }
+    }
+  }
+</script>
+
+<style>
+  #shopify-section-{{ section.id }} {
+    --e404-brand: {{ brand }};
+    --e404-accent: {{ accent }};
+    --e404-surface: {{ surface }};
+    --e404-border: #e2e8dd;
+    --e404-heading: {{ settings.color_headings | default: '#1b1b1b' }};
+    --e404-text: {{ settings.color_text | default: '#4d4d4d' }};
+    --e404-radius: 14px;
+    --e404-max: 1200px;
+  }
+
+  #shopify-section-{{ section.id }} .e404 {
+    color: var(--e404-text);
+  }
+
+  #shopify-section-{{ section.id }} .e404__wrap {
+    max-width: var(--e404-max);
+    margin: 0 auto;
+    padding: 0 20px;
+  }
+
+  /* ---------- Hero: the error message leads the page ---------- */
+
+  #shopify-section-{{ section.id }} .e404__hero {
+    background: linear-gradient(180deg, #ffffff 0%, var(--e404-surface) 100%);
+    padding: 56px 0 48px;
+    text-align: center;
+  }
+
+  #shopify-section-{{ section.id }} .e404__eyebrow {
+    margin: 0 0 10px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--e404-accent);
+  }
+
+  #shopify-section-{{ section.id }} .e404__title {
+    margin: 0 0 14px;
+    font-size: 40px;
+    line-height: 1.15;
+    color: var(--e404-heading);
+  }
+
+  #shopify-section-{{ section.id }} .e404__lede {
+    max-width: 640px;
+    margin: 0 auto;
+    font-size: 17px;
+    line-height: 1.6;
+  }
+
+  /* ---------- One primary search ---------- */
+
+  {%- comment -%}
+    The shared search markup is built for the header: `.live-search-form` is absolutely
+    positioned (so the predictive flydown can overlay the page) and the input is sized
+    to `100% - 53px` to leave room for a square icon button. Here the border moves onto
+    the form itself and the input fills it, with the button overlaid — otherwise the
+    wider primary button is pushed outside the field.
+  {%- endcomment -%}
+  #shopify-section-{{ section.id }} .e404__search {
+    max-width: 620px;
+    margin: 28px auto 0;
+  }
+
+  #shopify-section-{{ section.id }} .e404__search .live-search {
+    position: relative;
+    display: block;
+    height: 56px;
+    margin: 0;
+  }
+
+  #shopify-section-{{ section.id }} .e404__search .live-search-form {
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
+    display: block;
+    max-width: none;
+    margin: 0;
+    text-align: left;
+    background: #fff;
+    border: 2px solid var(--e404-brand);
+    border-radius: var(--e404-radius);
+    box-shadow: none;
+  }
+
+  #shopify-section-{{ section.id }} .e404__search .live-search-form:hover,
+  #shopify-section-{{ section.id }} .e404__search.live-search--focused .live-search-form {
+    border-color: var(--e404-brand);
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.08);
+  }
+
+  #shopify-section-{{ section.id }} .e404__search .form-field {
+    position: relative;
+    display: block;
+    width: 100%;
+    margin: 0;
+    white-space: normal;
+  }
+
+  #shopify-section-{{ section.id }} .e404__search .live-search-form-field {
+    width: 100%;
+    height: 52px;
+    padding: 0 158px 0 18px;
+    border: 0;
+    border-radius: var(--e404-radius);
+    font-size: 16px;
+    background: transparent;
+  }
+
+  #shopify-section-{{ section.id }} .e404__search .live-search-takeover-cancel {
+    display: none;
+  }
+
+  {%- comment -%}
+    Searchanise injects its voice-search mic absolutely at `right: 58px`, sized against
+    the header's 53px square button — on this wider primary button it lands on top of
+    the label. Re-place it inside the field, left of the button, with a hairline divider.
+    The header also inverts the icon to white globally above 1025px (it sits on dark
+    green there), so that has to be undone for this light field.
+  {%- endcomment -%}
+  #shopify-section-{{ section.id }} .e404__search .snize-voice-search-trigger {
+    right: 122px !important;
+    width: 34px !important;
+    height: 34px !important;
+    border-left: 1px solid var(--e404-border) !important;
+    padding-left: 10px !important;
+    border-radius: 0 !important;
+  }
+
+  #shopify-section-{{ section.id }} .e404__search .snize-voice-search-trigger svg,
+  #shopify-section-{{ section.id }} .e404__search .snize-voice-search-trigger img,
+  #shopify-section-{{ section.id }} .e404__search .snize-voice-search-trigger i {
+    filter: none !important;
+    opacity: 0.5;
+    transition: opacity 0.15s ease;
+  }
+
+  #shopify-section-{{ section.id }} .e404__search .snize-voice-search-trigger:hover svg,
+  #shopify-section-{{ section.id }} .e404__search .snize-voice-search-trigger:hover img,
+  #shopify-section-{{ section.id }} .e404__search .snize-voice-search-trigger:hover i {
+    opacity: 1;
+  }
+
+  #shopify-section-{{ section.id }} .e404__search .live-search-button {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    bottom: 4px;
+    width: 106px;
+    height: auto;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 0;
+    border: 0;
+    border-radius: 10px;
+    background: var(--e404-accent);
+    color: #fff;
+    cursor: pointer;
+  }
+
+  {%- comment -%}
+    The shared search snippet renders an icon-only button. The label is added here
+    so the primary action reads as a button, and stays translatable.
+  {%- endcomment -%}
+  #shopify-section-{{ section.id }} .e404__search .live-search-button::after {
+    content: {{ 'general.accessibility.search' | t | json }};
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1;
+  }
+
+  #shopify-section-{{ section.id }} .e404__search .live-search-button:hover,
+  #shopify-section-{{ section.id }} .e404__search .live-search-button:focus {
+    background: var(--e404-brand);
+  }
+
+  #shopify-section-{{ section.id }} .e404__search .live-search-button svg {
+    width: 19px;
+    height: 19px;
+    fill: currentColor;
+  }
+
+  /* ---------- Category shortcut chips ---------- */
+
+  #shopify-section-{{ section.id }} .e404__chips {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    margin: 22px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  #shopify-section-{{ section.id }} .e404__chip {
+    display: inline-block;
+    padding: 9px 18px;
+    border: 1px solid var(--e404-border);
+    border-radius: 999px;
+    background: #fff;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--e404-brand);
+    text-decoration: none;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  }
+
+  #shopify-section-{{ section.id }} .e404__chip:hover,
+  #shopify-section-{{ section.id }} .e404__chip:focus {
+    background: var(--e404-brand);
+    border-color: var(--e404-brand);
+    color: #fff;
+  }
+
+  /* ---------- Recovery shortcuts (B2C + B2B) ---------- */
+
+  #shopify-section-{{ section.id }} .e404__shortcuts {
+    padding: 36px 0 32px;
+    background: #fff;
+  }
+
+  /* ---------- Trust marquee ---------- */
+
+  {%- comment -%}
+    Matches the store's `scrolling-text-bar` section: a pure-CSS marquee, no JS. The
+    track holds four copies of the message set and slides from -25% to 0, so the loop
+    is seamless. Class names and the keyframe are scoped to this section so they can
+    never collide with the shared bar if both end up on one page.
+  {%- endcomment -%}
+  #shopify-section-{{ section.id }} .e404__marquee {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    height: {{ section.settings.trust_height }}px;
+    background: {{ section.settings.trust_background }};
+    overflow: hidden;
+  }
+
+  #shopify-section-{{ section.id }} .e404__marquee-track {
+    display: flex;
+    align-items: center;
+    white-space: nowrap;
+    animation: e404-marquee-{{ section.id }} {{ section.settings.trust_speed }}s linear infinite;
+    will-change: transform;
+  }
+
+  {% if section.settings.trust_pause_on_hover %}
+    #shopify-section-{{ section.id }} .e404__marquee-track:hover {
+      animation-play-state: paused;
+    }
+  {% endif %}
+
+  @keyframes e404-marquee-{{ section.id }} {
+    0%   { transform: translateX(-25%); }
+    100% { transform: translateX(0); }
+  }
+
+  #shopify-section-{{ section.id }} .e404__marquee-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+    color: {{ section.settings.trust_text_color }};
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  #shopify-section-{{ section.id }} .e404__marquee-sep {
+    flex-shrink: 0;
+    margin: 0 40px;
+    color: {{ section.settings.trust_text_color }};
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    #shopify-section-{{ section.id }} .e404__marquee-track { animation: none; }
+  }
+
+  @media screen and (max-width: 770px) {
+    #shopify-section-{{ section.id }} .e404__marquee { height: 36px; }
+    #shopify-section-{{ section.id }} .e404__marquee-item { font-size: 12px; }
+    #shopify-section-{{ section.id }} .e404__marquee-track { animation-duration: {{ section.settings.trust_speed | times: 0.75 | round }}s; }
+    #shopify-section-{{ section.id }} .e404__marquee-sep { margin: 0 24px; }
+  }
+
+  #shopify-section-{{ section.id }} .e404__shortcut-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  #shopify-section-{{ section.id }} .e404__shortcut {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px 18px;
+    border: 1px solid var(--e404-border);
+    border-radius: var(--e404-radius);
+    background: #fff;
+    text-decoration: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  #shopify-section-{{ section.id }} .e404__shortcut:hover,
+  #shopify-section-{{ section.id }} .e404__shortcut:focus {
+    border-color: var(--e404-brand);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
+  }
+
+  #shopify-section-{{ section.id }} .e404__shortcut-icon {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 10px;
+    background: var(--e404-surface);
+    color: var(--e404-brand);
+  }
+
+  #shopify-section-{{ section.id }} .e404__shortcut-icon svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  #shopify-section-{{ section.id }} .e404__shortcut-title {
+    display: block;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--e404-heading);
+  }
+
+  #shopify-section-{{ section.id }} .e404__shortcut-sub {
+    display: block;
+    margin-top: 2px;
+    font-size: 13px;
+    color: var(--e404-text);
+  }
+
+  /* ---------- Popular categories ---------- */
+
+  #shopify-section-{{ section.id }} .e404__cats {
+    padding: 44px 0;
+    background: var(--e404-surface);
+  }
+
+  #shopify-section-{{ section.id }} .e404__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 0 0 20px;
+  }
+
+  #shopify-section-{{ section.id }} .e404__head h2 {
+    margin: 0;
+    font-size: 24px;
+    color: var(--e404-heading);
+  }
+
+  #shopify-section-{{ section.id }} .e404__head-link {
+    flex: 0 0 auto;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--e404-brand);
+    text-decoration: none;
+  }
+
+  #shopify-section-{{ section.id }} .e404__head-link:hover {
+    text-decoration: underline;
+  }
+
+  #shopify-section-{{ section.id }} .e404__cat-grid {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  #shopify-section-{{ section.id }} .e404__cat {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding: 18px 12px;
+    border: 1px solid var(--e404-border);
+    border-radius: var(--e404-radius);
+    background: #fff;
+    text-align: center;
+    text-decoration: none;
+    transition: border-color 0.15s ease, transform 0.15s ease;
+  }
+
+  #shopify-section-{{ section.id }} .e404__cat:hover,
+  #shopify-section-{{ section.id }} .e404__cat:focus {
+    border-color: var(--e404-brand);
+    transform: translateY(-2px);
+  }
+
+  #shopify-section-{{ section.id }} .e404__cat-media {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 62px;
+    height: 62px;
+    border-radius: 50%;
+    background: var(--e404-surface);
+    overflow: hidden;
+  }
+
+  #shopify-section-{{ section.id }} .e404__cat-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  #shopify-section-{{ section.id }} .e404__cat-media svg {
+    width: 26px;
+    height: 26px;
+    color: var(--e404-brand);
+  }
+
+  #shopify-section-{{ section.id }} .e404__cat-title {
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--e404-heading);
+  }
+
+  /* ---------- Best sellers ---------- */
+
+  #shopify-section-{{ section.id }} .e404__best {
+    padding: 44px 0;
+    background: #fff;
+  }
+
+  #shopify-section-{{ section.id }} .e404__product-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 20px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  {%- comment -%}
+    The theme sizes `.productgrid--item` with percentage widths plus nth-child margins
+    for its own flex-wrap layout (and a full-width row layout in list view). Inside a
+    real grid all of that has to be neutralised, or the cards spill out of their cells
+    and the columns stop lining up — most visibly on mobile.
+  {%- endcomment -%}
+  #shopify-section-{{ section.id }} .e404__product-grid > .productgrid--item,
+  #shopify-section-{{ section.id }} .e404__product-grid > .productgrid--item:nth-child(n) {
+    width: auto;
+    max-width: none;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    flex: none;
+  }
+
+  #shopify-section-{{ section.id }} .e404__product-grid .productitem {
+    width: 100%;
+    height: 100%;
+  }
+
+  #shopify-section-{{ section.id }} .e404__product-grid .productitem--image-link {
+    width: 100%;
+  }
+
+  /* ---------- Responsive ---------- */
+
+  @media screen and (max-width: 960px) {
+    #shopify-section-{{ section.id }} .e404__shortcut-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #shopify-section-{{ section.id }} .e404__cat-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    #shopify-section-{{ section.id }} .e404__product-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  }
+
+  @media screen and (max-width: 767px) {
+    #shopify-section-{{ section.id }} .e404__product-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    {%- comment -%}
+      Two cards across a phone is a narrow column, so keep the card's own controls from
+      forcing horizontal overflow.
+    {%- endcomment -%}
+    #shopify-section-{{ section.id }} .e404__product-grid .productitem--info,
+    #shopify-section-{{ section.id }} .e404__product-grid .productitem--price-row,
+    #shopify-section-{{ section.id }} .e404__product-grid .productitem--actions,
+    #shopify-section-{{ section.id }} .e404__product-grid .productitem--atc-wrapper,
+    #shopify-section-{{ section.id }} .e404__product-grid .productitem--option-select-wrapper {
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    #shopify-section-{{ section.id }} .e404__product-grid .productitem--option-select,
+    #shopify-section-{{ section.id }} .e404__product-grid .productitem--atc-btn,
+    #shopify-section-{{ section.id }} .e404__product-grid .productitem--notify-me-btn {
+      width: 100%;
+      max-width: 100%;
+    }
+  }
+
+  @media screen and (max-width: 620px) {
+    #shopify-section-{{ section.id }} .e404__hero { padding: 36px 0 32px; }
+    #shopify-section-{{ section.id }} .e404__title { font-size: 28px; }
+    #shopify-section-{{ section.id }} .e404__lede { font-size: 15px; }
+    #shopify-section-{{ section.id }} .e404__search .live-search-form-field { padding-right: 104px; }
+    #shopify-section-{{ section.id }} .e404__search .live-search-button { width: 52px; }
+    #shopify-section-{{ section.id }} .e404__search .live-search-button::after { content: none; }
+    #shopify-section-{{ section.id }} .e404__search .snize-voice-search-trigger {
+      right: 64px !important;
+      width: 30px !important;
+      padding-left: 8px !important;
+    }
+    #shopify-section-{{ section.id }} .e404__shortcut-grid { grid-template-columns: 1fr; }
+    #shopify-section-{{ section.id }} .e404__cat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #shopify-section-{{ section.id }} .e404__product-grid { gap: 12px; }
+    #shopify-section-{{ section.id }} .e404__head { flex-direction: column; align-items: flex-start; gap: 6px; }
+  }
+</style>
+
+<div class="e404">
+  {%- comment -%} 1. Error message first — nobody should scroll to learn the page is broken. {%- endcomment -%}
+  <section class="e404__hero">
+    <div class="e404__wrap">
+      {% if section.settings.eyebrow != blank %}
+        <p class="e404__eyebrow">{{ section.settings.eyebrow | escape }}</p>
+      {% endif %}
+
+      <h1 class="e404__title">
+        {% if section.settings.heading != blank %}
+          {{ section.settings.heading | escape }}
+        {% else %}
+          {{ '404.general.title' | t }}
+        {% endif %}
+      </h1>
+
+      <p class="e404__lede">
+        {% if section.settings.subtext != blank %}
+          {{ section.settings.subtext | escape }}
+        {% else %}
+          {{ '404.general.text' | t }}
+        {% endif %}
+      </p>
+
+      {%- comment -%} 2. One primary search, styled as the hero action. {%- endcomment -%}
+      <div class="e404__search">
+        {%- assign enable_live_search = section.settings.enable_live_search -%}
+        {%- assign enable_images = section.settings.enable_live_search_images -%}
+        {%- assign enable_content = false -%}
+        {%- assign placeholder = section.settings.search_placeholder -%}
+        {% include 'live-search-form' %}
+        {%- comment -%}
+          `include` leaks its variables into the rest of the template, and `placeholder`
+          is also an rimg param. Left set, every lazy image below this point gets a
+          `data-rimg-placeholder` built from the search copy and never loads. Assigning
+          an undefined variable is the Liquid idiom for clearing it back to nil —
+          `blank` is truthy here, so it does not work.
+        {%- endcomment -%}
+        {%- assign placeholder = nil -%}
+      </div>
+
+      {%- comment -%} Category chips — recover in one tap instead of hunting the mega-menu. {%- endcomment -%}
+      {% assign chip_blocks = section.blocks | where: 'type', 'chip' %}
+      {% if chip_blocks.size > 0 %}
+        <ul class="e404__chips">
+          {% for block in chip_blocks %}
+            {% if block.settings.label != blank %}
+              <li>
+                <a
+                  class="e404__chip"
+                  href="{{ block.settings.link | default: home_url }}"
+                  {{ block.shopify_attributes }}
+                >
+                  {{ block.settings.label | escape }}
+                </a>
+              </li>
+            {% endif %}
+          {% endfor %}
+        </ul>
+      {% endif %}
+    </div>
+  </section>
+
+  {%- comment -%}
+    3. Recovery shortcuts for both buyer types — a lost facility buyer wants order
+    status or bulk pricing, not a product grid.
+  {%- endcomment -%}
+  {% assign shortcut_blocks = section.blocks | where: 'type', 'shortcut' %}
+  {% if shortcut_blocks.size > 0 %}
+    <section class="e404__shortcuts">
+      <div class="e404__wrap">
+        <div class="e404__shortcut-grid">
+          {% for block in shortcut_blocks %}
+            <a
+              class="e404__shortcut"
+              href="{{ block.settings.link | default: home_url }}"
+              {{ block.shopify_attributes }}
+            >
+              <span class="e404__shortcut-icon" aria-hidden="true">
+                {% case block.settings.icon %}
+                  {% when 'box' %}
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg>
+                  {% when 'building' %}
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V5a2 2 0 012-2h6a2 2 0 012 2v16"/><path d="M15 9h4a2 2 0 012 2v10"/><path d="M9 7h2M9 11h2M9 15h2"/></svg>
+                  {% when 'chat' %}
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 01-9 8.4 8.9 8.9 0 01-4-.9L3 21l1.9-4.6A8.4 8.4 0 013 11.5a8.4 8.4 0 019-8.4 8.4 8.4 0 019 8.4z"/></svg>
+                  {% when 'home' %}
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10l9-7 9 7v10a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><path d="M9 22V12h6v10"/></svg>
+                  {% when 'truck' %}
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 3h15v13H1z"/><path d="M16 8h4l3 3v5h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+                  {% else %}
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+                {% endcase %}
+              </span>
+              <span>
+                <span class="e404__shortcut-title">{{ block.settings.title | escape }}</span>
+                {% if block.settings.subtitle != blank %}
+                  <span class="e404__shortcut-sub">{{ block.settings.subtitle | escape }}</span>
+                {% endif %}
+              </span>
+            </a>
+          {% endfor %}
+        </div>
+      </div>
+    </section>
+  {% endif %}
+
+  {%- comment -%}
+    4. Trust marquee — a 404 shakes confidence, so the reassurance lands before we ask
+    the visitor to start browsing again.
+  {%- endcomment -%}
+  {% assign trust_blocks = section.blocks | where: 'type', 'trust' %}
+  {% if trust_blocks.size > 0 %}
+    <div class="e404__marquee" role="complementary" aria-label="{{ section.settings.trust_label | escape }}">
+      <div class="e404__marquee-track">
+        {%- comment -%} Four copies so the -25% slide loops seamlessly. {%- endcomment -%}
+        {% for i in (1..4) %}
+          {% for block in trust_blocks %}
+            {% if block.settings.text != blank %}
+              <span
+                class="e404__marquee-item"
+                {% if i > 1 %}aria-hidden="true"{% endif %}
+                {{ block.shopify_attributes }}
+              >
+                {% if block.settings.icon != 'none' %}
+                  {% case block.settings.icon %}
+                    {% when 'truck' %}
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="1" y="3" width="15" height="13"></rect><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg>
+                    {% when 'check' %}
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                    {% when 'shield' %}
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><polyline points="9 12 11 14 15 10"></polyline></svg>
+                    {% when 'star' %}
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+                    {% when 'return' %}
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v5h5"></path><path d="M3.05 13A9 9 0 1 0 6 5.3L3 8"></path><path d="M12 7v5l4 2"></path></svg>
+                    {% when 'users' %}
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+                    {% when 'lock' %}
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"></rect><path d="M8 10V7a4 4 0 018 0v3"></path></svg>
+                  {% endcase %}
+                {% endif %}
+                {{ block.settings.text | escape }}
+              </span>
+              <span class="e404__marquee-sep" aria-hidden="true">{{ section.settings.trust_separator }}</span>
+            {% endif %}
+          {% endfor %}
+        {% endfor %}
+      </div>
+    </div>
+  {% endif %}
+
+  {%- comment -%}
+    5. Named category tiles — a map of the store instead of an unframed product dump,
+    and internal links pointing at the money pages.
+  {%- endcomment -%}
+  {% assign cat_blocks = section.blocks | where: 'type', 'category' %}
+  {% if cat_blocks.size > 0 %}
+    <section class="e404__cats">
+      <div class="e404__wrap">
+        <div class="e404__head">
+          <h2>{{ section.settings.categories_heading | escape }}</h2>
+          {% if section.settings.categories_link != blank %}
+            <a class="e404__head-link" href="{{ section.settings.categories_link }}">
+              {{ section.settings.categories_link_label | escape }} &rarr;
+            </a>
+          {% endif %}
+        </div>
+
+        <div class="e404__cat-grid">
+          {% for block in cat_blocks %}
+            {% assign cat = collections[block.settings.collection] %}
+            {% if cat != empty and cat.handle != blank %}
+              {% assign cat_title = block.settings.title | default: cat.title %}
+              <a class="e404__cat" href="{{ cat.url }}" {{ block.shopify_attributes }}>
+                {%- comment -%}
+                  Collection images here are wide, text-heavy banners that are unreadable
+                  cropped into a small circle, so tiles default to an icon and only use an
+                  image when one is set deliberately on the block. Plain `img` rather than
+                  `rimg` — no JS has to run for the tile to render.
+                {%- endcomment -%}
+                <span class="e404__cat-media">
+                  {% if block.settings.image %}
+                    <img
+                      src="{{ block.settings.image | img_url: '180x180', crop: 'center' }}"
+                      alt="{{ cat_title | escape }}"
+                      width="90"
+                      height="90"
+                      loading="lazy">
+                  {% else %}
+                    {% case block.settings.icon %}
+                      {% when 'syringe' %}
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 2l4 4"/><path d="M15 5l4 4"/><path d="M17.5 6.5L9 15l-4 1 1-4 8.5-8.5"/><path d="M5 16l-3 3"/><path d="M11 9l2 2"/><path d="M8 12l2 2"/></svg>
+                      {% when 'bandage' %}
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.5" y="7" width="21" height="10" rx="5" transform="rotate(-45 12 12)"/><circle cx="12" cy="12" r="1"/><circle cx="9" cy="9" r="1"/><circle cx="15" cy="15" r="1"/></svg>
+                      {% when 'drop' %}
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5S5.5 10 5.5 14.5a6.5 6.5 0 0013 0C18.5 10 12 2.5 12 2.5z"/></svg>
+                      {% when 'pill' %}
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.8" y="7.5" width="20.4" height="9" rx="4.5" transform="rotate(-45 12 12)"/><path d="M8.5 8.5l7 7"/></svg>
+                      {% when 'vial' %}
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2h8"/><path d="M9.5 2v14a2.5 2.5 0 005 0V2"/><path d="M9.5 11h5"/></svg>
+                      {% when 'stethoscope' %}
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3v6a4 4 0 008 0V3"/><path d="M5 3H3.5M13 3h1.5"/><path d="M9 13v2a5 5 0 0010 0v-1"/><circle cx="19" cy="11" r="2"/></svg>
+                      {% when 'heart' %}
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.4 5.6a5 5 0 00-7.1 0L12 6.9l-1.3-1.3a5 5 0 10-7.1 7.1L12 21l8.4-8.3a5 5 0 000-7.1z"/></svg>
+                      {% else %}
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/></svg>
+                    {% endcase %}
+                  {% endif %}
+                </span>
+                <span class="e404__cat-title">{{ cat_title | escape }}</span>
+              </a>
+            {% endif %}
+          {% endfor %}
+        </div>
+      </div>
+    </section>
+  {% endif %}
+
+  {%- comment -%}
+    6. Curated, labelled product row using the theme's real product card, so a
+    recovering shopper can add to cart without ever leaving the 404.
+  {%- endcomment -%}
+  {% assign best = collections[section.settings.best_sellers_collection] %}
+  {% if best != empty and best.products.size > 0 %}
+    <section class="e404__best">
+      <div class="e404__wrap">
+        <div class="e404__head">
+          <h2>{{ section.settings.best_sellers_heading | escape }}</h2>
+          <a class="e404__head-link" href="{{ best.url }}">
+            {{ section.settings.best_sellers_link_label | escape }} &rarr;
+          </a>
+        </div>
+
+        {%- comment -%}
+          `productgrid--items`, not `product-row` — the latter is the flickity carousel
+          container and without the carousel JS its cards keep their natural width and
+          leave the row short.
+        {%- endcomment -%}
+        <ul class="productgrid--items e404__product-grid">
+          {% for product in best.products limit: 4 %}
+            {% include 'product-grid-item', product: product %}
+          {% endfor %}
+        </ul>
+      </div>
+    </section>
+  {% endif %}
+
+</div>
 
 {% schema %}
-  {
-    "name": "Main",
-    "settings": [],
-    "presets":[
-      {
-        "name":"404 Page"
-      }
-    ]
-  }
+{
+  "name": "Main",
+  "settings": [
+    {
+      "type": "header",
+      "content": "Error message"
+    },
+    {
+      "type": "text",
+      "id": "eyebrow",
+      "label": "Eyebrow",
+      "default": "Error 404",
+      "info": "Small label above the heading. Confirms to shoppers (and Google) that this is a real 404."
+    },
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading",
+      "default": "We couldn't find that page",
+      "info": "Leave blank to use the theme translation."
+    },
+    {
+      "type": "textarea",
+      "id": "subtext",
+      "label": "Text",
+      "default": "The link may be broken or the product moved. No worries — search below or jump straight to what you need."
+    },
+    {
+      "type": "header",
+      "content": "Search"
+    },
+    {
+      "type": "text",
+      "id": "search_placeholder",
+      "label": "Search placeholder",
+      "default": "Try \"insulin syringes\", \"gauze\", \"BD needles\"…"
+    },
+    {
+      "type": "checkbox",
+      "id": "enable_live_search",
+      "label": "Enable predictive search",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "enable_live_search_images",
+      "label": "Show images in predictive results",
+      "default": true
+    },
+    {
+      "type": "header",
+      "content": "Trust bar",
+      "info": "Scrolling bar shown between the shortcut cards and Popular categories. Add \"Trust item\" blocks below."
+    },
+    {
+      "type": "text",
+      "id": "trust_label",
+      "label": "Accessible label",
+      "default": "Why shop with us"
+    },
+    {
+      "type": "color",
+      "id": "trust_background",
+      "label": "Background",
+      "default": "#367b36"
+    },
+    {
+      "type": "color",
+      "id": "trust_text_color",
+      "label": "Text",
+      "default": "#ffffff"
+    },
+    {
+      "type": "text",
+      "id": "trust_separator",
+      "label": "Separator",
+      "default": "✦"
+    },
+    {
+      "type": "range",
+      "id": "trust_height",
+      "label": "Height",
+      "min": 28,
+      "max": 72,
+      "step": 2,
+      "unit": "px",
+      "default": 40
+    },
+    {
+      "type": "range",
+      "id": "trust_speed",
+      "label": "Scroll duration",
+      "min": 5,
+      "max": 60,
+      "step": 1,
+      "unit": "s",
+      "default": 20,
+      "info": "Higher is slower."
+    },
+    {
+      "type": "checkbox",
+      "id": "trust_pause_on_hover",
+      "label": "Pause on hover",
+      "default": true
+    },
+    {
+      "type": "header",
+      "content": "Popular categories"
+    },
+    {
+      "type": "text",
+      "id": "categories_heading",
+      "label": "Heading",
+      "default": "Popular categories"
+    },
+    {
+      "type": "text",
+      "id": "categories_link_label",
+      "label": "Link label",
+      "default": "Browse all"
+    },
+    {
+      "type": "url",
+      "id": "categories_link",
+      "label": "Link"
+    },
+    {
+      "type": "header",
+      "content": "Best sellers"
+    },
+    {
+      "type": "text",
+      "id": "best_sellers_heading",
+      "label": "Heading",
+      "default": "Best sellers"
+    },
+    {
+      "type": "collection",
+      "id": "best_sellers_collection",
+      "label": "Collection"
+    },
+    {
+      "type": "text",
+      "id": "best_sellers_link_label",
+      "label": "Link label",
+      "default": "See all best sellers"
+    },
+    {
+      "type": "header",
+      "content": "Colors"
+    },
+    {
+      "type": "color",
+      "id": "brand_color",
+      "label": "Brand",
+      "default": "#227622"
+    },
+    {
+      "type": "color",
+      "id": "accent_color",
+      "label": "Primary action",
+      "default": "#f8971c"
+    },
+    {
+      "type": "color",
+      "id": "surface_color",
+      "label": "Panel background",
+      "default": "#f4f7f2"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "chip",
+      "name": "Category chip",
+      "settings": [
+        {
+          "type": "text",
+          "id": "label",
+          "label": "Label",
+          "default": "Syringes & Needles"
+        },
+        {
+          "type": "url",
+          "id": "link",
+          "label": "Link"
+        }
+      ]
+    },
+    {
+      "type": "shortcut",
+      "name": "Recovery shortcut",
+      "settings": [
+        {
+          "type": "select",
+          "id": "icon",
+          "label": "Icon",
+          "options": [
+            { "value": "box", "label": "Box" },
+            { "value": "building", "label": "Facility" },
+            { "value": "chat", "label": "Chat" },
+            { "value": "home", "label": "Home" },
+            { "value": "truck", "label": "Shipping" },
+            { "value": "search", "label": "Search" }
+          ],
+          "default": "box"
+        },
+        {
+          "type": "text",
+          "id": "title",
+          "label": "Title",
+          "default": "Track my order"
+        },
+        {
+          "type": "text",
+          "id": "subtitle",
+          "label": "Subtitle",
+          "default": "Check status & shipping"
+        },
+        {
+          "type": "url",
+          "id": "link",
+          "label": "Link"
+        }
+      ]
+    },
+    {
+      "type": "category",
+      "name": "Category tile",
+      "settings": [
+        {
+          "type": "collection",
+          "id": "collection",
+          "label": "Collection",
+          "info": "The tile is hidden if the collection is missing."
+        },
+        {
+          "type": "text",
+          "id": "title",
+          "label": "Title",
+          "info": "Leave blank to use the collection title."
+        },
+        {
+          "type": "select",
+          "id": "icon",
+          "label": "Icon",
+          "options": [
+            { "value": "syringe", "label": "Syringe" },
+            { "value": "bandage", "label": "Bandage" },
+            { "value": "drop", "label": "Drop / IV" },
+            { "value": "pill", "label": "Pill" },
+            { "value": "vial", "label": "Vial" },
+            { "value": "stethoscope", "label": "Stethoscope" },
+            { "value": "heart", "label": "Heart" },
+            { "value": "box", "label": "Box" }
+          ],
+          "default": "box"
+        },
+        {
+          "type": "image_picker",
+          "id": "image",
+          "label": "Image",
+          "info": "Optional. Replaces the icon. Use a square image — collection banners crop badly here."
+        }
+      ]
+    },
+    {
+      "type": "trust",
+      "name": "Trust item",
+      "settings": [
+        {
+          "type": "text",
+          "id": "text",
+          "label": "Text",
+          "default": "Free Shipping on Orders Over $125"
+        },
+        {
+          "type": "select",
+          "id": "icon",
+          "label": "Icon",
+          "options": [
+            { "value": "none", "label": "None" },
+            { "value": "truck", "label": "Truck (Shipping)" },
+            { "value": "check", "label": "Checkmark" },
+            { "value": "shield", "label": "Shield (FDA / Verified)" },
+            { "value": "star", "label": "Star (Reviews)" },
+            { "value": "return", "label": "Return (Days Return)" },
+            { "value": "users", "label": "Users (Customers Served)" },
+            { "value": "lock", "label": "Lock (Secure Checkout)" }
+          ],
+          "default": "none"
+        }
+      ]
+    }
+  ],
+  "max_blocks": 30,
+  "presets": [
+    {
+      "name": "404 Page"
+    }
+  ]
+}
 {% endschema %}

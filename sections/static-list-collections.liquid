@@ -1,29 +1,25 @@
-{% assign using_linklist = false %}
-{% assign pagination = 12 %}
-{% assign linklist = 'all-collections' %}
-
-{% if linklists[linklist] and linklists[linklist].links.size > 0 %}
-  {% assign using_linklist = true %}
-  {% assign pagination = 48 %}
-{% endif %}
+{% comment %} Collections per page. Rows shown = this number / columns (4 on
+   desktop, 3 on tablet, 2 on mobile). 40 = 10 rows on desktop. {% endcomment %}
+{% assign pagination = 40 %}
 
 {% include 'breadcrumbs' %}
 
 <h1 class="visually-hidden">{{ 'general.breadcrumbs.collections' | t }}</h1>
+{% comment %}
+  Paginate over `collections` directly. The paginate tag can only slice arrays it
+  supports (collections, products, articles, etc.) — it cannot paginate a link
+  list's `links`, so iterating linklists[...].links inside paginate rendered the
+  full, unpaginated list on every page (all pages showed the same collections).
+{% endcomment %}
 {% paginate collections by pagination %}
   <div class="listcollections--container">
     <ul class="listcollections--inner">
-      {% if using_linklist %}
-        {% for link in linklists[linklist].links %}
-          {% assign link_handle = link.handle %}
-          {% assign collection = collections[link_handle] %}
+      {% for collection in collections %}
+        {% comment %} Skip empty collections (no products). {% endcomment %}
+        {% if collection.all_products_count > 0 %}
           {% include 'collection-list-item', first_item: forloop.first %}
-        {% endfor %}
-      {% else %}
-        {% for collection in collections %}
-          {% include 'collection-list-item', first_item: forloop.first %}
-        {% endfor %}
-      {% endif %}
+        {% endif %}
+      {% endfor %}
     </ul>
   </div>
 

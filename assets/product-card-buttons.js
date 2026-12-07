@@ -7,8 +7,6 @@
   'use strict';
 
   var currentCartCount = 0;
-  var cartNotification = null;
-  var notificationTimeout = null;
   var cartItems = {}; // Store cart items by variant ID for quick lookup
 
   function initProductCardButtons() {
@@ -29,9 +27,6 @@
     // Load current cart state on page load and set initial quantities
     loadCartStateAndSyncQuantities();
 
-    // Initialize cart notification
-    cartNotification = document.getElementById('cart-notification');
-
     // Initialize grid variant availability - with small delay to ensure all elements are in DOM
     var initGridVariants = function() {
       var gridVariantRows = document.querySelectorAll('[data-product-variants-grid]');
@@ -43,6 +38,7 @@
       }
 
       gridVariantRows.forEach(function(row) {
+        row.setAttribute('data-pcb-init', '1');
         var productId = row.dataset.productVariantsGrid;
         // Scope all queries to this specific product card to avoid conflicts
         // when the same product appears in multiple places (grid + recently viewed, etc.)
@@ -60,19 +56,47 @@
     initGridVariants();
     document.addEventListener('DOMContentLoaded', initGridVariants);
 
-    // Watch for dynamically added content (carousels, recommendations, etc.)
-    var observer = new MutationObserver(function(mutations) {
-      var hasNewVariants = mutations.some(function(mutation) {
-        return Array.from(mutation.addedNodes).some(function(node) {
-          return node.nodeType === 1 && // Element node
-                 (node.hasAttribute && node.hasAttribute('data-product-variants-grid') ||
-                  node.querySelector && node.querySelector('[data-product-variants-grid]'));
-        });
-      });
+    // Black Friday pills: fit once now, again when web fonts land, and on resize.
+    fitBfPills();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function() { fitBfPills(); });
+    var bfFitTimer = null;
+    window.addEventListener('resize', function() {
+      clearTimeout(bfFitTimer);
+      bfFitTimer = setTimeout(function() { fitBfPills(); }, 150);
+    });
 
-      if (hasNewVariants) {
-        initGridVariants();
+    // Watch for dynamically added content (carousels, recommendations, etc.)
+    // Coalesced and pushed to idle time: this observes the whole body, and
+    // apps and the cart drawer mutate it in bursts. Running querySelector
+    // per added node, synchronously inside the mutation callback, was work
+    // that landed on the main thread right after the user's tap, before the
+    // frame could paint. An idle callback runs after that paint instead
+    // (requestAnimationFrame would not - it runs before it).
+    var pendingScan = false;
+    var scheduleScan = function(fn) {
+      if ('requestIdleCallback' in window) {
+        requestIdleCallback(fn, { timeout: 500 });
+      } else {
+        setTimeout(fn, 50);
       }
+    };
+    var observer = new MutationObserver(function(mutations) {
+      if (pendingScan) return;
+      var hasElementNodes = mutations.some(function(mutation) {
+        for (var i = 0; i < mutation.addedNodes.length; i++) {
+          if (mutation.addedNodes[i].nodeType === 1) return true;
+        }
+        return false;
+      });
+      if (!hasElementNodes) return;
+
+      pendingScan = true;
+      scheduleScan(function() {
+        pendingScan = false;
+        var unInit = document.querySelector('[data-product-variants-grid]:not([data-pcb-init])');
+        if (unInit) initGridVariants();
+        fitBfPills();
+      });
     });
 
     observer.observe(document.body, {
@@ -137,14 +161,6 @@
         updateGridVariantAvailability(productId, cardEl);
         updateATCButtonWithSelectedVariant(productId, cardEl);
         updateGridVariantPrice(productId, cardEl);
-      }
-    });
-
-    // Close notification button
-    document.addEventListener('click', function(e) {
-      var closeBtn = e.target.closest('[data-cart-notification-close]');
-      if (closeBtn) {
-        hideCartNotification();
       }
     });
 
@@ -297,8 +313,9 @@
         cartItems[item.variant_id] = item;
       });
 
-      // Set initial quantities based on cart state
-      setInitialQuantitiesFromCart();
+      // NOTE: Quantity selectors intentionally start at their default (1) and are
+      // NOT pre-filled from the cart. They mean "how many to add", not "how many are
+      // in the cart" — pre-filling caused repeated adds to multiply the quantity.
     })
     .catch(function(error) {
     });
@@ -651,6 +668,24 @@
         el.textContent = formattedPrice;
       });
 
+      // Black Friday box (snippets/black-friday-card.liquid) follows the
+      // selected variant: Retail / Sale N% off / price after the extra percent.
+      productCard.querySelectorAll('[data-bf-card-price]').forEach(function(box) {
+        var pct = parseInt(box.getAttribute('data-bf-percent'), 10) || 0;
+        var p = selectedVariant.price, cmp = selectedVariant.compare_at_price || 0;
+        var off = Math.floor((p * pct + 50) / 100); // percent of price, rounded half up (Shopify's rounding)
+        var salePct = cmp > p ? Math.round((cmp - p) * 100 / cmp) : 0;
+        var set = function(sel, txt) { var el = box.querySelector(sel); if (el) el.textContent = txt; };
+        set('[data-bf-card-price-value]', formatMoney(p - off));
+        set('[data-bf-card-sale-value]', formatMoney(p));
+        set('[data-bf-card-sale-label]', salePct ? 'Sale' : 'Price');
+        set('[data-bf-card-sale-pct]', salePct ? salePct + '% off' : '');
+        set('[data-bf-card-retail-value]', formatMoney(cmp));
+        var retail = box.querySelector('[data-bf-card-retail]');
+        if (retail) retail.hidden = !salePct;
+      });
+      fitBfPills(productCard);
+
       // Update compare-at price
       var hasComparePrice = selectedVariant.compare_at_price && selectedVariant.compare_at_price > selectedVariant.price;
 
@@ -793,11 +828,30 @@
     }
     button.disabled = true;
 
-    // Check current cart to see if item already exists
-    fetch('/cart.js')
-    .then(function(response) {
-      return response.json();
-    })
+    // Read the cart first ONLY when it is going to be used. The read exists to
+    // add the desired quantity on top of whatever is already in the cart and
+    // reject the result if it exceeds available stock - and that check is gated
+    // on maxQty, which is only present when the variant tracks inventory
+    // (data-inventory-quantity is rendered under has_inventory_tracking).
+    //
+    // With no tracking there is nothing to validate against, and the branch below
+    // would only be choosing between /cart/change.js and /cart/add.js - a choice
+    // that does not matter, because /cart/add.js already increments an existing
+    // line for the same variant. Verified on the dev store: adding 2 then 3 of
+    // one variant leaves a single line of 5.
+    //
+    // So for untracked variants this was a wholly wasted round trip in front of
+    // every add, and each one costs ~700-800ms against this shop. Resolving an
+    // empty cart keeps existingItem null, so the plain-add branch runs and the
+    // behaviour is unchanged.
+    //
+    // When the variant IS tracked, this is byte-for-byte what it did before: the
+    // real cart is fetched and the oversell check runs exactly as it always has.
+    var cartLookup = (maxQty && !isNaN(maxQty))
+      ? fetch('/cart.js').then(function (response) { return response.json(); })
+      : Promise.resolve({ items: [] });
+
+    cartLookup
     .then(function(cart) {
       // Find if this variant is already in cart
       var existingItem = null;
@@ -832,7 +886,7 @@
           return Promise.reject('Inventory limit exceeded');
         }
 
-        return fetch('/cart/change.js', {
+        return fetch('/cart/change.js?sections=cart-drawer', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -875,8 +929,10 @@
           return response.json();
         })
         .then(function(addedItem) {
-          // cart/add returns the item, fetch the full cart
-          return fetch('/cart.js')
+          // cart/add returns the item, fetch the full cart WITH section render
+          // so the cart drawer can re-render synchronously (no second fetch)
+          // and the shipping bar / recs are visible the moment the drawer opens.
+          return fetch('/cart.js?sections=cart-drawer')
             .then(function(res) { return res.json(); })
             .then(function(fullCart) {
               return {
@@ -905,15 +961,25 @@
       data.cart.items.forEach(function(item) {
         cartItems[item.variant_id] = item;
       });
+      // Reset the "amount to add" selectors back to 1 after a successful add.
+      // The input represents how many to add on the NEXT click, NOT the cart total,
+      // so syncing it to the cart total would make repeated adds multiply the quantity.
+      syncQuantityAcrossSelectors(variantId, 1);
 
-      // Sync ALL quantity selectors for this variant to match cart (INCLUDING Best Selling & Featured Carousel)
-      syncQuantityAcrossSelectors(variantId, data.item.quantity);
-
-      // Show cart notification with correct data
-      showCartNotification(data.item, data.cart);
-
-      // Dispatch custom event
+      // Dispatch custom event (so cart drawer / header counts refresh)
       document.dispatchEvent(new CustomEvent('cart:updated', { detail: data.cart }));
+
+      // Open the "Added to cart" page on EVERY add — including repeat adds of an
+      // item already in the cart, which go through /cart/change.js and are missed
+      // by the global /cart/add interceptor. If it navigates, skip the drawer.
+      if (typeof window.MSM_goToAddedPage === 'function' && window.MSM_goToAddedPage(data.item)) {
+        return;
+      }
+
+      // Fallback: open the cart drawer (e.g. when the redirect is suppressed).
+      if (typeof window.openCartDrawer === 'function') {
+        window.openCartDrawer();
+      }
     })
     .catch(function(error) {
       // Revert button state
@@ -925,9 +991,9 @@
       button.disabled = false;
 
       // Don't show alert if it's inventory limit exceeded (we already showed a modal)
-      if (error !== 'Inventory limit exceeded') {
-        alert('Error adding product to cart. Please try again.');
-      }
+      // if (error !== 'Inventory limit exceeded') {
+      //   alert('Error adding product to cart. Please try again.');
+      // }
     });
   }
 
@@ -1363,88 +1429,6 @@
     }
   }
 
-  function showCartNotification(itemData, cart) {
-    if (!cartNotification || !cart || !itemData) return;
-
-    // Clear any existing timeout
-    if (notificationTimeout) clearTimeout(notificationTimeout);
-
-    // Position notification directly below the (possibly shrunk) sticky header.
-    var cartNotificationWrapper = cartNotification.closest('[data-cart-notification-wrapper]');
-    var headerEl = document.querySelector('[data-site-header]');
-    if (cartNotificationWrapper && headerEl) {
-      var headerHeight = Math.ceil(headerEl.getBoundingClientRect().height);
-      cartNotificationWrapper.style.top = headerHeight + 'px';
-    }
-
-    // Update notification content
-    var imageContainer = cartNotification.querySelector('[data-cart-notification-image]');
-    var titleEl = cartNotification.querySelector('[data-cart-notification-title]');
-    var variantEl = cartNotification.querySelector('[data-cart-notification-variant]');
-    var qtyEl = cartNotification.querySelector('[data-cart-notification-qty]');
-    var subtotalEl = cartNotification.querySelector('[data-cart-notification-subtotal]');
-    var viewCartBtn = cartNotification.querySelector('.cart-notification__btn--view-cart');
-
-    // Set product image
-    if (imageContainer) {
-      if (itemData.featured_image && itemData.featured_image.url) {
-        imageContainer.innerHTML = '<img src="' + itemData.featured_image.url + '" alt="' + (itemData.product_title || '') + '">';
-      } else if (itemData.image) {
-        imageContainer.innerHTML = '<img src="' + itemData.image + '" alt="' + (itemData.product_title || itemData.title || '') + '">';
-      }
-    }
-
-    // Set product title
-    if (titleEl) {
-      titleEl.textContent = itemData.product_title || itemData.title || '';
-    }
-
-    // Set variant (if not default)
-    if (variantEl) {
-      if (itemData.variant_title && itemData.variant_title !== 'Default Title') {
-        variantEl.textContent = itemData.variant_title;
-        variantEl.style.display = 'block';
-      } else {
-        variantEl.style.display = 'none';
-      }
-    }
-
-    // Set quantity
-    if (qtyEl && itemData.quantity && itemData.price) {
-      qtyEl.textContent = itemData.quantity + ' x ' + formatMoney(itemData.price);
-    }
-
-    // Set cart subtotal
-    if (subtotalEl && cart.total_price !== undefined) {
-      subtotalEl.textContent = formatMoney(cart.total_price);
-    }
-
-    // Update View Cart button
-    if (viewCartBtn && cart.item_count !== undefined) {
-      viewCartBtn.textContent = 'View cart (' + cart.item_count + ')';
-    }
-
-    // Show notification after a brief delay to allow scroll to start
-    setTimeout(function() {
-      cartNotification.classList.add('cart-notification--visible');
-    }, 300);
-
-    // Auto-hide after 5 seconds
-    notificationTimeout = setTimeout(function() {
-      hideCartNotification();
-    }, 5300);
-  }
-
-  function hideCartNotification() {
-    if (cartNotification) {
-      cartNotification.classList.remove('cart-notification--visible');
-    }
-    if (notificationTimeout) {
-      clearTimeout(notificationTimeout);
-      notificationTimeout = null;
-    }
-  }
-
   function updateCartCountDisplay(count) {
     // Update header cart count badge
     var headerCartCount = document.querySelector('[data-header-cart-count]');
@@ -1477,6 +1461,51 @@
     if (typeof cents === 'undefined' || cents === null) return '$0.00';
     var dollars = (cents / 100).toFixed(2);
     return '$' + dollars;
+  }
+
+  // Black Friday card badge (snippets/black-friday-card.liquid): keep each
+  // row on one line whatever width the device's font renders at. The badge
+  // font sizes in black-friday.css are calc(Npx * var(--bf-k, 1)); this sets
+  // --bf-k below 1 on any pill whose two halves do not fit its box. Reads all
+  // pills first, then writes, then one check pass, so it forces a handful of
+  // layouts per call instead of one per pill.
+  function fitBfPills(root) {
+    var pills = (root || document).querySelectorAll('.bf-cb, .bf-cp, .bf-pb');
+    if (!pills.length) return;
+    var list = [];
+    pills.forEach(function(pill) {
+      if (pill.offsetWidth) { pill.style.removeProperty('--bf-k'); list.push(pill); }
+    });
+    var pass = function(nudge) {
+      // Two ways a pill can be too wide: its halves overflow its own box
+      // (scrollWidth), or the content-sized pill itself runs past the card's
+      // inner edge (right edge vs the host's padding edge, mirroring the
+      // pill's own left inset).
+      var reads = list.map(function(pill) {
+        var host = pill.closest('.productitem--info') || pill.closest('.productitem--image');
+        var r = pill.getBoundingClientRect();
+        var limit = Infinity;
+        if (host) {
+          var h = host.getBoundingClientRect();
+          limit = h.right - (r.left - h.left);
+        }
+        var excess = Math.max(0, r.right - limit);
+        return [pill.scrollWidth, pill.clientWidth - excess];
+      });
+      var again = false;
+      list.forEach(function(pill, i) {
+        var content = reads[i][0], box = reads[i][1];
+        if (content <= box + 1) return; // sub-pixel rounding is not a cut
+        var k = parseFloat(pill.style.getPropertyValue('--bf-k')) || 1;
+        // Padding, gaps and the plus icon do not scale with the font, so the
+        // text has to shrink by more than the overflow ratio alone.
+        var next = nudge ? k - 0.04 : k * (box / content - 0.3) / 0.7;
+        next = Math.max(0.6, Math.floor(next * 100) / 100);
+        if (next < k) { pill.style.setProperty('--bf-k', next); again = true; }
+      });
+      return again;
+    };
+    if (pass(false)) { if (pass(true)) pass(true); }
   }
 
   // Initialize when DOM is ready

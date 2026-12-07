@@ -103,4 +103,11 @@
       {% endif %}
     </li>
   {% endfor %}
+
+  {%- comment -%} Logged-in only: "Buy Again" entry (opt-in via buy_again_link). {%- endcomment -%}
+  {%- if buy_again_link and customer != blank -%}
+    <li class="navmenu-item navmenu-id-buy-again" data-test-linkthing>
+      <a class="navmenu-link" href="/pages/buy-again">{{ buy_again_label | default: 'Buy Again' }}</a>
+    </li>
+  {%- endif -%}
 </ul>
