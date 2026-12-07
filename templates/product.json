@@ -30,7 +30,7 @@
             "paddingTop": 0,
             "paddingRight": 0,
             "paddingBottom": 0,
-            "paddingLeft": 10,
+            "paddingLeft": 43,
             "spaceBetween": 0,
             "marginBottom": 0,
             "menu": "",
@@ -55,10 +55,6 @@
     "f422a9af-a63e-4d96-994e-c7f9acb97689": {
       "type": "static-product",
       "blocks": {
-        "judge_me_reviews_preview_badge_pLChxM": {
-          "type": "shopify://apps/judge-me-reviews/blocks/preview_badge/61ccd3b1-a9f2-4160-9fe9-4fec8413e5d8",
-          "settings": {}
-        },
         "judge_me_rj3BgW": {
           "type": "judge_me",
           "disabled": true,
@@ -66,6 +62,10 @@
         },
         "title_yApNCN": {
           "type": "title",
+          "settings": {}
+        },
+        "judge_me_reviews_preview_badge_pLChxM": {
+          "type": "shopify://apps/judge-me-reviews/blocks/preview_badge/61ccd3b1-a9f2-4160-9fe9-4fec8413e5d8",
           "settings": {}
         },
         "vendor_eARyDt": {
@@ -84,21 +84,34 @@
           "type": "form",
           "settings": {}
         },
+        "wb_frequently_bought_together_single_product_PQnT4b": {
+          "type": "shopify://apps/wb-frequently-bought-together/blocks/single-product/5f9bd783-09d5-43d2-bb37-85281ca56a6b",
+          "settings": {}
+        },
         "icon_features_XifYBr": {
           "type": "icon_features",
           "settings": {
             "heading": "",
             "columns_desktop": "2",
             "columns_mobile": "2",
-            "icon_size": 50
+            "icon_size": 30
           }
         },
-        "subheading_6Ciga9": {
-          "type": "subheading",
+        "discount_banner_JK379y": {
+          "type": "discount_banner",
+          "disabled": true,
           "settings": {
-            "text": "{{ product.metafields.custom.subheading.value }}",
-            "enable_read_more": true,
-            "max_lines": 3
+            "display_format": "both",
+            "show_icon": true
+          }
+        },
+        "shipping_info_7t3Db9": {
+          "type": "shipping_info",
+          "settings": {
+            "show_icon": true,
+            "text": "Free Shipping on orders above $125",
+            "text_2": "",
+            "text_3": ""
           }
         },
         "icon_row_gwCjRd": {
@@ -123,20 +136,24 @@
             "swap_icon_text": "No Returns"
           }
         },
-        "discount_banner_JK379y": {
-          "type": "discount_banner",
+        "icon_row_DiiXPa": {
+          "type": "icon_row",
           "settings": {
-            "display_format": "both",
-            "show_icon": true
-          }
-        },
-        "shipping_info_7t3Db9": {
-          "type": "shipping_info",
-          "settings": {
-            "show_icon": true,
-            "text": "Free Shipping on orders above $100",
-            "text_2": "",
-            "text_3": ""
+            "columns_desktop": "3",
+            "columns_mobile": "3",
+            "icon_size": 50,
+            "hide_text_mobile": true,
+            "icon_image_1": "shopify://shop_images/family.png",
+            "icon_text_1": "Service-Disabled Veteran-Owned Small Business",
+            "icon_image_2": "shopify://shop_images/mountain.png",
+            "icon_text_2": "Located in Adirondack Mountains in NY",
+            "icon_image_3": "shopify://shop_images/vereran.png",
+            "icon_text_3": "Family Owned Business 2002",
+            "icon_text_4": "",
+            "icon_text_5": "",
+            "swap_icon_slot": "none",
+            "swap_product_tag": "doctor-only",
+            "swap_icon_text": "Non-Returnable"
           }
         },
         "refund_policy_NDrMea": {
@@ -162,43 +179,23 @@
             "policy_link_3": "",
             "policy_link_text_3": "Read shipping policy"
           }
-        },
-        "icon_row_DiiXPa": {
-          "type": "icon_row",
-          "settings": {
-            "columns_desktop": "3",
-            "columns_mobile": "3",
-            "icon_size": 50,
-            "hide_text_mobile": true,
-            "icon_image_1": "shopify://shop_images/family.png",
-            "icon_text_1": "Service-Disabled Veteran-Owned Small Business",
-            "icon_image_2": "shopify://shop_images/mountain.png",
-            "icon_text_2": "Located in Adirondack Mountains in NY",
-            "icon_image_3": "shopify://shop_images/vereran.png",
-            "icon_text_3": "Family Owned Business 2002",
-            "icon_text_4": "",
-            "icon_text_5": "",
-            "swap_icon_slot": "none",
-            "swap_product_tag": "doctor-only",
-            "swap_icon_text": "Non-Returnable"
-          }
         }
       },
       "block_order": [
-        "judge_me_reviews_preview_badge_pLChxM",
         "judge_me_rj3BgW",
         "title_yApNCN",
+        "judge_me_reviews_preview_badge_pLChxM",
         "vendor_eARyDt",
         "sku_bF9Lgn",
         "price_gPHiRV",
         "form_iVLMBX",
+        "wb_frequently_bought_together_single_product_PQnT4b",
         "icon_features_XifYBr",
-        "subheading_6Ciga9",
-        "icon_row_gwCjRd",
         "discount_banner_JK379y",
         "shipping_info_7t3Db9",
-        "refund_policy_NDrMea",
-        "icon_row_DiiXPa"
+        "icon_row_gwCjRd",
+        "icon_row_DiiXPa",
+        "refund_policy_NDrMea"
       ],
       "custom_css": [
         ".price--main .money {font-weight: bold;}"
@@ -220,7 +217,7 @@
       "settings": {
         "show_product_recommendations": true,
         "product_recommendations_heading": "Similar Product's",
-        "product_recommendations_limit": 10
+        "product_recommendations_limit": 8
       }
     },
     "related_collections_carousel_section": {
@@ -231,7 +228,7 @@
       "settings": {
         "show_related_collections": true,
         "max_collections": 3,
-        "products_per_collection": 10
+        "products_per_collection": 6
       }
     },
     "1772172907192831e2": {
@@ -241,32 +238,15 @@
           "type": "shopify://apps/wb-frequently-bought-together/blocks/single-product/5f9bd783-09d5-43d2-bb37-85281ca56a6b",
           "disabled": true,
           "settings": {}
-        },
-        "wb_frequently_bought_together_frequently_buy_NM6mRf": {
-          "type": "shopify://apps/wb-frequently-bought-together/blocks/frequently-buy/5f9bd783-09d5-43d2-bb37-85281ca56a6b",
-          "settings": {}
         }
       },
       "block_order": [
-        "wb_frequently_bought_together_single_product_JB9jpy",
-        "wb_frequently_bought_together_frequently_buy_NM6mRf"
+        "wb_frequently_bought_together_single_product_JB9jpy"
       ],
       "settings": {}
     },
     "17659843895d28a075": {
       "type": "apps",
-      "blocks": {
-        "dealeasy_vd_cards_VywK3t": {
-          "type": "shopify://apps/dealeasy/blocks/vd-cards/e47a8634-0496-480d-9e46-6f7fafd34b30",
-          "settings": {
-            "lb-product-handle": "",
-            "lb-product-id": ""
-          }
-        }
-      },
-      "block_order": [
-        "dealeasy_vd_cards_VywK3t"
-      ],
       "settings": {}
     },
     "1772171996e9dafcc4": {
@@ -285,10 +265,13 @@
             "active_tab_title_text_color": "#ffffff",
             "tab_background_color": "#f8f9fa",
             "tab_active_background_color": "#388138",
-            "tab_border_color": "#e9ecef",
+            "tab_border_color": "#367b36",
             "classic_underline_color": "#4ecdc4",
             "classic_underline_thickness": 3,
             "tab_content_background_color": "#ffffff",
+            "accordion_icon_style": "plus",
+            "accordion_hide_container_border": false,
+            "accordion_hide_inner_border": false,
             "accordion_title_font_size": 16,
             "accordion_title_text_color": "#212529",
             "accordion_active_title_text_color": "#212529",
@@ -296,20 +279,10 @@
             "accordion_active_title_bg_color": "#ffffff",
             "accordion_content_background_color": "#ffffff"
           }
-        },
-        "judge_me_reviews_review_widget_ByCciY": {
-          "type": "shopify://apps/judge-me-reviews/blocks/review_widget/61ccd3b1-a9f2-4160-9fe9-4fec8413e5d8",
-          "settings": {
-            "review_data": "real_data",
-            "max_width": 1200,
-            "show_shop_reviews": false,
-            "empty_state": "empty_widget"
-          }
         }
       },
       "block_order": [
-        "webrex_ai_seo_optimizer_product_description_tabs_nHaTTU",
-        "judge_me_reviews_review_widget_ByCciY"
+        "webrex_ai_seo_optimizer_product_description_tabs_nHaTTU"
       ],
       "settings": {}
     },
@@ -372,6 +345,9 @@
             "show_sample_reviews": true,
             "reviews_selection": "current_product",
             "products": [],
+            "filter_pinned": false,
+            "filter_featured": false,
+            "filter_custom_tags": "",
             "star_rating": "all",
             "show_review_media": true,
             "display_order": "media_first",
@@ -394,7 +370,8 @@
             "arrows_color": "#000000",
             "transition_speed": 3,
             "header_text": "Reviewed by 16K+ Customers",
-            "show_average_rating": true
+            "show_average_rating": true,
+            "rating_display": "default"
           }
         }
       },
@@ -414,38 +391,6 @@
     },
     "17592414505b6a7931": {
       "type": "apps",
-      "blocks": {
-        "webrex_seo_schema_faq_section_A9icrH": {
-          "type": "shopify://apps/webrex-ai-seo-schema/blocks/FAQSection/283875bf-bf86-4e78-831b-502ad0c4a5c2",
-          "settings": {
-            "section_align": "align-center",
-            "max_width": 1300,
-            "box_border": 4,
-            "faq_border_thickness": 1,
-            "faq_border_color": "#dddddd",
-            "faq_border_style": "solid",
-            "icon_color": "#333333",
-            "top_margin": 20,
-            "bottom_margin": 20,
-            "top_padding": 20,
-            "bottom_padding": 20,
-            "left_padding": 20,
-            "right_padding": 20,
-            "heading_title": "Frequently asked questions",
-            "heading_align": "center",
-            "heading_font_size": 20,
-            "heading_color": "#333333",
-            "question_color": "#333333",
-            "question_font_size": 16,
-            "answer_color": "#666666",
-            "answer_font_size": 14,
-            "hover_color": "#388138"
-          }
-        }
-      },
-      "block_order": [
-        "webrex_seo_schema_faq_section_A9icrH"
-      ],
       "name": "FAQs",
       "settings": {}
     }
