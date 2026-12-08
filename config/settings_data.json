@@ -1045,21 +1045,21 @@
         "disabled": false,
         "settings": {}
       },
-      "10557767768680663964": {
-        "type": "shopify://apps/recurpay-subscriptions-app/blocks/recurpay-widget/c600a513-dad8-4030-8697-de47c18881f2",
-        "disabled": false,
-        "settings": {
-          "enable_date_range": true,
-          "start_date": "",
-          "end_date": ""
-        }
-      },
       "341186785192672687": {
         "type": "shopify://apps/seal-subscriptions/blocks/subscription-script-append/13b25004-a140-4ab7-b5fe-29918f759699",
         "disabled": false,
         "settings": {
           "disable_on_selected_pages": false,
           "excluded_page_urls": ""
+        }
+      },
+      "10557767768680663964": {
+        "type": "shopify://apps/recurpay-subscriptions-app/blocks/recurpay-widget/c600a513-dad8-4030-8697-de47c18881f2",
+        "disabled": true,
+        "settings": {
+          "enable_date_range": true,
+          "start_date": "",
+          "end_date": ""
         }
       }
     }
