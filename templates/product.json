@@ -55,6 +55,10 @@
     "f422a9af-a63e-4d96-994e-c7f9acb97689": {
       "type": "static-product",
       "blocks": {
+        "recurpay_subscriptions_app_recurpay_app_block_widget_JUXWbV": {
+          "type": "shopify://apps/recurpay-subscriptions-app/blocks/recurpay-app-block-widget/c600a513-dad8-4030-8697-de47c18881f2",
+          "settings": {}
+        },
         "judge_me_rj3BgW": {
           "type": "judge_me",
           "disabled": true,
@@ -79,20 +83,6 @@
         "price_gPHiRV": {
           "type": "price",
           "settings": {}
-        },
-        "subscriptions_app_block_9QjAUQ": {
-          "type": "shopify://apps/subscriptions/blocks/app-block/a3bfe9ec-96f8-4508-a003-df608a36d2ad",
-          "settings": {
-            "widget_style": "card",
-            "widget_style_card_selector": "radio_button",
-            "subscription_policy_url": "",
-            "color_text_body": "#6D7175",
-            "dividers_color": "#8F8D8D",
-            "background_color": "#FFFFFF",
-            "border_thickness": 1,
-            "border_radius": 0,
-            "product": "{{product}}"
-          }
         },
         "form_iVLMBX": {
           "type": "form",
@@ -190,13 +180,13 @@
         }
       },
       "block_order": [
+        "recurpay_subscriptions_app_recurpay_app_block_widget_JUXWbV",
         "judge_me_rj3BgW",
         "title_yApNCN",
         "judge_me_reviews_preview_badge_pLChxM",
         "vendor_eARyDt",
         "sku_bF9Lgn",
         "price_gPHiRV",
-        "subscriptions_app_block_9QjAUQ",
         "form_iVLMBX",
         "wb_frequently_bought_together_single_product_PQnT4b",
         "icon_features_XifYBr",
