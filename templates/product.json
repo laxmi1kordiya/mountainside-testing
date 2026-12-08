@@ -55,6 +55,10 @@
     "f422a9af-a63e-4d96-994e-c7f9acb97689": {
       "type": "static-product",
       "blocks": {
+        "recurpay_subscriptions_app_recurpay_app_block_widget_myBdGY": {
+          "type": "shopify://apps/recurpay-subscriptions-app/blocks/recurpay-app-block-widget/c600a513-dad8-4030-8697-de47c18881f2",
+          "settings": {}
+        },
         "judge_me_rj3BgW": {
           "type": "judge_me",
           "disabled": true,
@@ -180,6 +184,7 @@
         }
       },
       "block_order": [
+        "recurpay_subscriptions_app_recurpay_app_block_widget_myBdGY",
         "judge_me_rj3BgW",
         "title_yApNCN",
         "judge_me_reviews_preview_badge_pLChxM",
